@@ -389,7 +389,7 @@ test("pace, gates, labels, exams and content limits key off the stage prefix for
   assert.equal(core30PaceFor("foundation-electrician"), CORE30_FOUNDATION_PACE);
   assert.equal(core30PaceFor("master-electrician"), CORE30_MASTER_PACE);
   assert.equal(foundationAccess("foundation-electrician", "core30", { loading: false, signedIn: false }), "sign-in");
-  assert.equal(foundationAccess("foundation-electrician", "speak", { loading: false, signedIn: true }), "free");
+  assert.equal(foundationAccess("foundation-electrician", "speak", { loading: false, signedIn: true }), "paid");
   assert.equal(foundationAccess("master-electrician", "core30", { loading: false, signedIn: true }), "paid");
   assert.equal(stageLessonLabel("master-electrician", 3), "Master Lesson 3");
   assert.equal(stageLessonShort("foundation-electrician", 2), "Foundation 2");

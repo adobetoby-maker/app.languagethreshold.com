@@ -11,6 +11,7 @@ import type {
 
 /** Optional per-playback routing and callbacks; every callback is dropped once ownership is lost. */
 export interface OwnedSpeakEvents {
+  cloudAllowed?: boolean;
   /** Told when this playback fails; with `cloudOnly`, also why HD audio could not play. */
   onerror?: (reason?: ListeningIssueReason) => void;
   /** HD only: never substitute a device voice. */
@@ -103,6 +104,7 @@ export function useOwnedPlayback(
         rate,
         signal: controller.signal,
         onerror: playbackError,
+        cloudAllowed: events?.cloudAllowed,
         cloudOnly: hdOnly || events?.cloudOnly,
         hdOnly,
         recordedGender: events?.recordedGender,

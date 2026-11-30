@@ -84,14 +84,14 @@ test("default pace is unchanged: lesson 30 on day 88, reviews to day 89, 90-day 
 test("foundationAccess: free for signed-in learners on lesson tabs only", () => {
   const guest = { loading: false, signedIn: false };
   const member = { loading: false, signedIn: true };
-  for (const tab of ["core30", "speak", "reader"]) {
+  for (const tab of ["core30", "reader"]) {
     assert.equal(foundationAccess("foundation-roofing", tab, member), "free", tab);
     assert.equal(foundationAccess("foundation-roofing", tab, guest), "sign-in", tab);
-    // Auth still loading: render the page like the paid path does, never flash a prompt.
-    assert.equal(foundationAccess("foundation-roofing", tab, { loading: true, signedIn: false }), "free");
+    // An unresolved account cannot unlock starter content.
+    assert.equal(foundationAccess("foundation-roofing", tab, { loading: true, signedIn: false }), "sign-in");
   }
   // Other tabs of a Foundation, and every tab of any other module, keep today's rules.
-  for (const tab of ["dashboard", "dictionary", "games", "flashcards"]) {
+  for (const tab of ["dashboard", "dictionary", "games", "flashcards", "speak", "discussions", "fieldPrep"]) {
     assert.equal(foundationAccess("foundation-roofing", tab, member), "paid", tab);
   }
   for (const id of ["roofing", "plumber", null, undefined]) {

@@ -334,3 +334,20 @@ test("cloud-only conversation playback never downgrades to a device voice", () =
     assert.equal(failures, 2);
     assert.equal(c.utterances.length, 0);
   }));
+
+test("starter playback never requests cloud synthesis, even with a saved cloud voice or Pashto fallback", () =>
+  fixture(async ({ m, c, owner, preference }) => {
+    for (const locale of ["es-CR", "ps-AF"]) {
+      const playback = m.speakRemote("Synthetic starter no-cloud sample", locale, {
+        cloudAllowed: false,
+        voiceURI: preference,
+        owner,
+      });
+      await tick();
+      assert.equal(c.sessions.length, 0, "no cloud auth preflight");
+      assert.equal(c.requests.length, 0, "no paid provider request");
+      assert.ok(c.utterances.length > 0, "device practice remains available");
+      c.utterances.at(-1).onend();
+      await playback;
+    }
+  }));

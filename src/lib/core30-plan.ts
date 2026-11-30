@@ -85,8 +85,8 @@ export function isFoundationModule(moduleId: string | null | undefined): boolean
   return Boolean(moduleId?.startsWith("foundation-"));
 }
 
-/** Tabs a Foundation lesson uses: the lesson page (Core 30), Say it (Speak) and the Reader. */
-export const FOUNDATION_FREE_TABS: ReadonlySet<string> = new Set(["core30", "speak", "reader"]);
+/** Free starter practice uses authored lessons and readings. Speak remains paid. */
+export const FOUNDATION_FREE_TABS: ReadonlySet<string> = new Set(["core30", "reader"]);
 
 /**
  * Access rule for a Foundation tab (SubscriptionGate): free for any signed-in learner, a sign-in
@@ -98,7 +98,7 @@ export function foundationAccess(
   auth: { loading: boolean; signedIn: boolean },
 ): "paid" | "free" | "sign-in" {
   if (!isFoundationModule(moduleId) || !FOUNDATION_FREE_TABS.has(tab)) return "paid";
-  return auth.loading || auth.signedIn ? "free" : "sign-in";
+  return !auth.loading && auth.signedIn ? "free" : "sign-in";
 }
 
 export function core30PaceFor(moduleId: string | null | undefined): Core30Pace {

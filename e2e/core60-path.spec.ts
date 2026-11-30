@@ -402,7 +402,8 @@ test.describe("Data-driven Core 60 stage (fixture trade)", { tag: "@dev-only" },
     // A guest gets the free-account prompt (never the paid trial), named after the derived module.
     const prompt = page.getByTestId("foundation-signin-prompt");
     await expect(prompt).toContainText("Free with a free account");
-    await expect(prompt).toContainText("The Test Trade Foundation is free.");
+    await expect(prompt).toContainText("Test Trade Foundation");
+    await expect(prompt).toContainText("The first 10 lessons are free, with no ads or AI calls.");
     await expect(page.getByText("Start Free Trial")).toHaveCount(0);
   });
 
@@ -474,7 +475,8 @@ test.describe("Generated Electrician Core 60 (pilot)", () => {
     await expect(page).toHaveURL(/module=foundation-electrician/);
     const prompt = page.getByTestId("foundation-signin-prompt");
     await expect(prompt).toContainText("Free with a free account");
-    await expect(prompt).toContainText("The Electrician Foundation is free.");
+    await expect(prompt).toContainText("Electrician Foundation");
+    await expect(prompt).toContainText("The first 10 lessons are free, with no ads or AI calls.");
     await expect(page.getByText("Start Free Trial")).toHaveCount(0);
   });
 });

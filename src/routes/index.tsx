@@ -30,7 +30,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { SaveProgressBanner } from "@/components/SaveProgressBanner";
 import { MobilePwaPrompt } from "@/components/MobilePwaPrompt";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
-import { SubscriptionProvider } from "@/state/subscription-state";
+import { SubscriptionProvider, useSubscription } from "@/state/subscription-state";
 import { catalogLessonPack } from "@/data/language-packs/catalog-lessons";
 import { onrampFor } from "@/lib/language-onramp";
 import { AiGateProvider } from "@/state/ai-gate-state";
@@ -312,6 +312,7 @@ function UrlModuleBridge() {
 
 function SpeechBridge({ children }: { children: ReactNode }) {
   const { state, dispatch } = useApp();
+  const { isActive } = useSubscription();
   const finance = financeTrack(state.activeModuleId ?? "");
   const financeCourse = useFinanceCourse(
     finance?.authoredPair?.target === state.selectedLanguage &&
@@ -331,6 +332,7 @@ function SpeechBridge({ children }: { children: ReactNode }) {
   return (
     <HdAudioPolicy.Provider value={hdOnly}>
       <SpeechProvider
+        allowRemoteSpeech={isActive}
         language={state.selectedLanguage}
         hdOnly={
           finance?.authoredPair?.target === state.selectedLanguage &&

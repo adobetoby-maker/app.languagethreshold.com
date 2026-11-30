@@ -1,3 +1,4 @@
+import { useSubscription } from "@/state/subscription-state";
 import { useCallback } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { readHandwriting } from "@/fns/handwriting-read.functions";
@@ -8,8 +9,15 @@ const READ_TIMEOUT_MS = 12_000;
 
 export function useHandwritingReader(language: string) {
   const read = useServerFn(readHandwriting);
+  const { isActive: paidAccess } = useSubscription();
   return useCallback(
     async (imageBase64: string, expected?: string): Promise<WriteOutcome> => {
+      if (!paidAccess)
+        return {
+          kind: "manual",
+          message:
+            "Free writing practice uses self-check. AI handwriting feedback requires a subscription.",
+        };
       if (!isHandwritingReadLanguage(language)) {
         return {
           kind: "manual",
@@ -54,6 +62,6 @@ export function useHandwritingReader(language: string) {
         if (timer) clearTimeout(timer);
       }
     },
-    [read, language],
+    [read, language, paidAccess],
   );
 }

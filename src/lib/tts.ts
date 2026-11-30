@@ -203,6 +203,7 @@ export async function speakRemote(
     owner?: SpeakingRequestOwner;
     /** Protected QA listening text must never fall back to a remote provider. */
     deviceOnly?: boolean;
+    cloudAllowed?: boolean;
     /** HD only: never substitute a device voice. */
     cloudOnly?: boolean;
     hdOnly?: boolean;
@@ -275,7 +276,7 @@ export async function speakRemote(
         signedIn: true,
       });
     let recordingFailed = false;
-    if (opts?.cloudOnly && !googleVoice && !recorded) {
+    if (opts?.cloudOnly && (!googleVoice || opts?.cloudAllowed === false) && !recorded) {
       notify(false, noCloudVoiceReason());
       return;
     }
@@ -319,12 +320,12 @@ export async function speakRemote(
       // A missing or unplayable clip follows the existing Google/device fallback.
       source = "device";
       recordingFailed = true;
-      if (opts?.cloudOnly && !googleVoice) {
+      if (opts?.cloudOnly && (!googleVoice || opts?.cloudAllowed === false)) {
         notify(false, failedRecordingReason());
         return;
       }
     }
-    if (googleVoice) {
+    if (googleVoice && opts?.cloudAllowed !== false) {
       if (opts?.owner && !opts.owner.userId) {
         if (opts.cloudOnly) {
           // Text with no recording needs the cloud voice, and that needs an account.
@@ -423,7 +424,7 @@ export async function speakRemote(
     }
 
     const lang =
-      !opts?.deviceOnly && needsRemoteTTS(locale, opts?.voiceURI)
+      !opts?.deviceOnly && opts?.cloudAllowed !== false && needsRemoteTTS(locale, opts?.voiceURI)
         ? remoteFallbackLanguage(locale)
         : undefined;
     if (!lang) {

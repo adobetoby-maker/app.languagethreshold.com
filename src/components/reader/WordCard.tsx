@@ -1,3 +1,4 @@
+import { useSubscription } from "@/state/subscription-state";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { useReaderSidePanel } from "@/hooks/use-reader-side-panel";
 import { curriculumVocabulary, type CurriculumWordMatch } from "@/lib/curriculum-vocabulary";
@@ -97,6 +98,7 @@ export function WordCard({
   onXp: (n: number) => void;
 }) {
   const lookup = useServerFn(lookupWord);
+  const { isActive: paidAccess } = useSubscription();
   useOverlayHistory(true, onClose);
   const cache = useWordCardCache();
   const { setLastWord } = useSpeech();
@@ -258,6 +260,12 @@ export function WordCard({
             error: null,
           };
         if (cached) return { card: cached, error: null };
+        if (!paidAccess)
+          return {
+            card: null,
+            error:
+              "AI word details require a subscription. Your lesson vocabulary remains available.",
+          };
         if (typeof navigator !== "undefined" && navigator.onLine === false)
           return { card: null, error: "offline" };
         return lookup({
@@ -296,6 +304,7 @@ export function WordCard({
     };
   }, [
     lookupKey,
+    paidAccess,
     cache,
     request.word,
     request.sentence,
@@ -330,13 +339,15 @@ export function WordCard({
         // the island when the definition is long.
         maxHeight:
           "calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
-        ...(sidePanel ? {
-          left: sidePanel.left,
-          top: sidePanel.top,
-          width: sidePanel.width,
-          maxHeight: sidePanel.maxHeight,
-          transform: "none",
-        } : {}),
+        ...(sidePanel
+          ? {
+              left: sidePanel.left,
+              top: sidePanel.top,
+              width: sidePanel.width,
+              maxHeight: sidePanel.maxHeight,
+              transform: "none",
+            }
+          : {}),
       }}
       className="word-card-pop z-50 flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-gold/50 bg-card/85 shadow-luxe backdrop-blur-2xl"
     >

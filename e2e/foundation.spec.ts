@@ -118,7 +118,7 @@ test.describe("Roofing Foundation: signed out", () => {
     const prompt = page.getByTestId("foundation-signin-prompt");
     await expect(prompt).toContainText("Free with a free account");
     await expect(prompt).toContainText(
-      "The Roofing Foundation is free. Create a free account or sign in to start Lesson 1.",
+      "The first 10 lessons are free, with no ads or AI calls. Create an account with your email or sign in to start Lesson 1.",
     );
     await expect(page.getByText("Start Free Trial")).toHaveCount(0);
     await expect(page.getByText("Start your free 7-day trial")).toHaveCount(0);

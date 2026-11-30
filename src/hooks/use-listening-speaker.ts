@@ -83,6 +83,7 @@ export function useListeningSpeaker(
       const plan = listeningPlan(locale);
       speakOwned(text, locale, plan.voiceURI, options?.rate ?? rate, {
         cloudOnly: plan.strict,
+        cloudAllowed: plan.cloudAllowed,
         recordedGender: plan.recordedGender ?? undefined,
         unavailableReason: plan.pending ?? undefined,
         onstart: noteListeningPlayed,

@@ -1,9 +1,11 @@
+import { developmentDemoAccess, scopedPaidAccess } from "@/lib/starter-subscription-access";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -27,6 +29,11 @@ const Ctx = createContext<SubscriptionContextValue | null>(null);
 
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
+  const actor = user?.id ?? null;
+  const actorRef = useRef(actor);
+  actorRef.current = actor;
+  const loadSerial = useRef(0);
+  const [resolvedActor, setResolvedActor] = useState<string | null>(null);
   const [status, setStatus] = useState<SubscriptionStatus>("none");
   const [appleAccess, setAppleAccess] = useState<{ userId: string; expiresAt: string } | null>(
     null,
@@ -41,11 +48,18 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async (userId: string | null) => {
+    const serial = ++loadSerial.current;
+    const current = () => loadSerial.current === serial && actorRef.current === userId;
+    setLoading(true);
+    setStatus("none");
+    setTeamActive(false);
+    setPromoAccess(null);
     setAppleAccess(null);
     if (!userId) {
       setStatus("none");
       setTeamActive(false);
       setPromoAccess(null);
+      setResolvedActor(null);
       setLoading(false);
       return;
     }
@@ -54,6 +68,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         supabase.from("profiles").select("data").eq("id", userId).single(),
         supabase.auth.getSession(),
       ]);
+      if (!current() || session.data.session?.user.id !== userId) return;
       const s = (data?.data as Record<string, unknown>)?.subscription_status;
       setStatus(s === "active" || s === "trialing" || s === "canceled" ? s : "none");
       if (session.data.session?.access_token) {
@@ -70,11 +85,13 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
               )
               .catch(() => null),
           ]);
+          if (!current()) return;
           const currentApple = apple.data as { expires_at: string } | null;
           if (currentApple) setAppleAccess({ userId, expiresAt: currentApple.expires_at });
           setTeamActive(team?.active === true);
           setPromoAccess({ userId, expiresAt: promo?.redemption?.expires_at ?? null });
         } catch {
+          if (!current()) return;
           setTeamActive(false);
           setPromoAccess(null);
         }
@@ -83,11 +100,15 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         setPromoAccess(null);
       }
     } catch {
+      if (!current()) return;
       setStatus("none");
       setTeamActive(false);
       setPromoAccess(null);
     } finally {
-      setLoading(false);
+      if (current()) {
+        setResolvedActor(userId);
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -112,15 +133,22 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     );
     return () => clearTimeout(timer);
   }, [promoExpiresAt, appleAccess, expiryTick]);
-  // Preserve the existing public demo until the operator explicitly enables paid gating.
-  const demoMode = import.meta.env.VITE_DEMO_MODE !== "false";
+  // Public builds require real paid access; the local demo is only a development tool.
+  const demoMode = developmentDemoAccess(import.meta.env.DEV, import.meta.env.VITE_DEMO_MODE);
   const isActive =
     demoMode ||
-    (appleAccess?.userId === user?.id && promoActive(appleAccess?.expiresAt)) ||
-    teamActive ||
-    promoActive(promoExpiresAt) ||
-    status === "active" ||
-    status === "trialing";
+    scopedPaidAccess({
+      actor,
+      resolvedActor,
+      authLoading,
+      loading,
+      active:
+        (appleAccess?.userId === user?.id && promoActive(appleAccess?.expiresAt)) ||
+        teamActive ||
+        promoActive(promoExpiresAt) ||
+        status === "active" ||
+        status === "trialing",
+    });
 
   const value = useMemo<SubscriptionContextValue>(
     () => ({ status, loading, isActive, teamActive, promoExpiresAt, demoMode, refresh }),

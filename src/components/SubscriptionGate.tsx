@@ -36,7 +36,8 @@ const PAYWALL_SEEN_KEY = "lt.paywallSeen";
 function FoundationSignInPrompt({ moduleId }: { moduleId: string }) {
   const { state } = useApp();
   const [authOpen, setAuthOpen] = useState(false);
-  const lessons = getCurriculum(moduleId, state.selectedLanguage, state.nativeLanguage)?.lessons ?? [];
+  const lessons =
+    getCurriculum(moduleId, state.selectedLanguage, state.nativeLanguage)?.lessons ?? [];
   return (
     <div
       data-testid="foundation-signin-prompt"
@@ -47,7 +48,8 @@ function FoundationSignInPrompt({ moduleId }: { moduleId: string }) {
       </p>
       <h2 className="text-xl font-bold text-foreground mb-2">Free with a free account</h2>
       <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-        The {moduleName(moduleId)} is free. Create a free account or sign in to start Lesson 1.
+        The first 10 lessons are free, with no ads or AI calls. Create an account with your email or
+        sign in to start Lesson 1.
       </p>
       <button
         type="button"
@@ -115,7 +117,7 @@ export function SubscriptionGate({ currentTab, children }: Props) {
   // prompt, not the paid trial. Auth loading is waited out the same way as on the paid path.
   const foundation = foundationAccess(activeModuleId, currentTab, {
     loading: authLoading,
-    signedIn: !!user,
+    signedIn: Boolean(user?.email),
   });
   if (foundation === "free") return <>{children}</>;
   if (foundation === "sign-in")
@@ -127,7 +129,12 @@ export function SubscriptionGate({ currentTab, children }: Props) {
     );
 
   // Wait for both auth + subscription to resolve
-  if (authLoading || subLoading) return <>{children}</>;
+  if (authLoading || subLoading)
+    return (
+      <p role="status" className="py-6 text-sm text-muted-foreground">
+        Checking your access…
+      </p>
+    );
 
   // Subscribed or trialing — full access
   if (isActive) return <>{children}</>;

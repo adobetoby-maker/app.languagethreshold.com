@@ -83,7 +83,7 @@ async function retired(response) {
 }
 test("disabled client email gate has no contact-writing POST even with synthetic backend configuration", () =>
   fixture(async (post, c, keys) => {
-    assert.equal(checkGate(false), "open");
+    assert.equal(checkGate(false), "paywall");
     assert.equal(checkGate(true), "open");
     for (const key of keys)
       process.env[key] =

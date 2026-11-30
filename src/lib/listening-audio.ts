@@ -93,6 +93,8 @@ export interface ListeningPlanInput {
 }
 
 export interface ListeningPlan {
+  /** Free starter playback can use recordings and the device, never cloud synthesis. */
+  cloudAllowed?: boolean;
   /**
    * What the learner is told is reading aloud.
    * "hd": recorded HD audio and the HD cloud voice.

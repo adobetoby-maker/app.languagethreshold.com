@@ -63,7 +63,7 @@ test('actual guest banner ignores legacy activity, unmounts across auth boundari
     assert.equal(render(), null);
     controls.unmount();
     assert.equal(render(), null, 'device presentation dismissal survives remount');
-    assert.equal(checkGate(false), 'open');
+    assert.equal(checkGate(false), 'paywall');
     assert.equal(checkGate(true), 'open');
     assert.deepEqual(writes, ['lt.save-progress-dismissed']);
     assert.ok(reads.every(key => key === 'lt.save-progress-dismissed'));

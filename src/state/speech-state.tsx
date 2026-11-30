@@ -132,6 +132,7 @@ const RECENT_WORDS_CAP = 20;
 
 export function SpeechProvider({
   children,
+  allowRemoteSpeech = true,
   language,
   hdOnly = false,
   onXp,
@@ -139,6 +140,7 @@ export function SpeechProvider({
   hasAchievement,
 }: {
   children: ReactNode;
+  allowRemoteSpeech?: boolean;
   language: Language;
   hdOnly?: boolean;
   onXp: (n: number) => void;
@@ -340,7 +342,7 @@ export function SpeechProvider({
 
   useEffect(() => {
     stop();
-  }, [hdOnly, stop]);
+  }, [hdOnly, allowRemoteSpeech, stop]);
 
   const setVoiceSettings = useCallback(
     (patch: Partial<StandardVoiceSettings>) => {
@@ -366,7 +368,7 @@ export function SpeechProvider({
   useEffect(() => {
     if (!settingsHydrated) return;
     const controller = new AbortController();
-    if (!actor) {
+    if (!actor || !allowRemoteSpeech) {
       setVoiceURIState(DEVICE_DEFAULT_VOICE);
       return () => controller.abort();
     }
@@ -411,6 +413,7 @@ export function SpeechProvider({
         window.removeEventListener("online", refresh);
     };
   }, [
+    allowRemoteSpeech,
     actor,
     accent,
     voiceSettings.listeningGender,
@@ -468,14 +471,14 @@ export function SpeechProvider({
     source: voiceSettings.listeningAudioSource,
     gender: voiceSettings.listeningGender,
     voiceURI,
-    signedIn: actor !== null,
+    signedIn: actor !== null && allowRemoteSpeech,
   });
   listeningInputsRef.current = {
     locale: accent,
     source: voiceSettings.listeningAudioSource,
     gender: voiceSettings.listeningGender,
     voiceURI,
-    signedIn: actor !== null,
+    signedIn: actor !== null && allowRemoteSpeech,
   };
   const listeningPlan = useCallback(
     (locale?: string): ListeningPlan => {
@@ -484,18 +487,19 @@ export function SpeechProvider({
         ...listeningInputsRef.current,
         locale: requestedLocale,
         learningLocale: listeningInputsRef.current.locale,
-        deviceFallback: listeningFallbackRef.current,
+        deviceFallback: !allowRemoteSpeech || listeningFallbackRef.current,
       });
       return hdOnly
         ? {
             ...plan,
+            cloudAllowed: allowRemoteSpeech,
             mode: "hd",
             strict: true,
             voiceURI: hdCourseVoice(requestedLocale, plan.voiceURI),
           }
-        : plan;
+        : { ...plan, cloudAllowed: allowRemoteSpeech };
     },
-    [hdOnly],
+    [hdOnly, allowRemoteSpeech],
   );
   const listening = useMemo(
     () =>
@@ -506,8 +510,8 @@ export function SpeechProvider({
             source: voiceSettings.listeningAudioSource,
             gender: voiceSettings.listeningGender,
             voiceURI,
-            signedIn: actor !== null,
-            deviceFallback: listeningFallback,
+            signedIn: actor !== null && allowRemoteSpeech,
+            deviceFallback: !allowRemoteSpeech || listeningFallback,
           }),
     [
       accent,
@@ -517,6 +521,7 @@ export function SpeechProvider({
       actor,
       listeningFallback,
       hdOnly,
+      allowRemoteSpeech,
       listeningPlan,
     ],
   );
@@ -652,6 +657,7 @@ export function SpeechProvider({
           rate,
           voiceURI: plan.voiceURI,
           cloudOnly: plan.strict,
+          cloudAllowed: allowRemoteSpeech,
           hdOnly,
           recordedGender: plan.recordedGender ?? undefined,
           unavailableReason: plan.pending ?? undefined,
@@ -690,7 +696,17 @@ export function SpeechProvider({
         finish(false);
       }
     },
-    [accent, rate, incListened, ownsPlayback, actor, listeningPlan, noteListeningPlayed, hdOnly],
+    [
+      accent,
+      rate,
+      incListened,
+      ownsPlayback,
+      actor,
+      listeningPlan,
+      noteListeningPlayed,
+      hdOnly,
+      allowRemoteSpeech,
+    ],
   );
 
   // Retries started from the notice call the newest controls, never a stale closure.

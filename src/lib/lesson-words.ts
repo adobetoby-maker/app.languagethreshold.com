@@ -1,3 +1,4 @@
+import { useSubscription } from "@/state/subscription-state";
 // Built by TAC — 2026-10-15
 // Client side of per-lesson word lists. Order: authored words (Spanish stages, or English for the
 // English-for-work stages; no network)
@@ -150,6 +151,7 @@ export function useLessonWords(
   nativeLanguage: string,
 ): UseLessonWords {
   const generate = useServerFn(generateLessonWords) as unknown as Generate;
+  const { isActive: paidAccess } = useSubscription();
   // Held in a ref so a new function identity never re-runs the effect (and never re-requests).
   const generateRef = useRef(generate);
   generateRef.current = generate;
@@ -171,8 +173,23 @@ export function useLessonWords(
     const show = (words: LessonWord[]) => {
       if (live) setFetched({ key, words, error: null });
     };
-    const generateWords = () =>
-      requestWords(key, generateRef.current, { moduleId, lessonNumber, language, nativeLanguage })
+    const generateWords = () => {
+      if (!paidAccess) {
+        if (live)
+          setFetched({
+            key,
+            words: [],
+            error:
+              "This word list is not available in the free starter yet. Choose another lesson.",
+          });
+        return Promise.resolve();
+      }
+      return requestWords(key, generateRef.current, {
+        moduleId,
+        lessonNumber,
+        language,
+        nativeLanguage,
+      })
         .then(show)
         .catch((error: unknown) => {
           if (live) {
@@ -183,6 +200,7 @@ export function useLessonWords(
             });
           }
         });
+    };
     // A retry always goes to the server. A first try reads the static deck, then the cache.
     if (attempt > 0) {
       void generateWords();
@@ -238,7 +256,7 @@ export function useLessonWords(
     return () => {
       live = false;
     };
-  }, [authored, key, attempt, moduleId, lessonNumber, language, nativeLanguage]);
+  }, [authored, key, attempt, moduleId, lessonNumber, language, nativeLanguage, paidAccess]);
 
   const retry = useCallback(() => {
     setFetched(null);

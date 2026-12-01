@@ -1,3 +1,4 @@
+import { financeTeaching, FINANCE_VERSION } from "./finance.ts";
 import { interestTeaching, INTERESTS_SPANISH_VERSION } from "./interests-spanish.ts";
 import { orCleaningTeaching, OR_CLEANING_VERSION } from "./or-cleaning.ts";
 import { placeTeaching, PLACE_VERSION } from "./place-directions.ts";
@@ -35,6 +36,8 @@ export function moduleTeachingSettings(
   target: string,
   native: string,
 ) {
+  const finance = financeTeaching(moduleId, n, target, native);
+  if (finance) return finance;
   const interest = interestTeaching(moduleId, n, target, native);
   if (interest) return interest;
   const cleaning = orCleaningTeaching(moduleId, n, target, native);
@@ -63,6 +66,7 @@ export function moduleTeachingSettings(
 
 export const ROOFING_PRACTICE_VERSION = "roofing-es-en-2026-10-16-draft";
 export function modulePracticeVersion(moduleId: string, target: string, native: string) {
+  if (financeTeaching(moduleId, 1, target, native)) return FINANCE_VERSION;
   if (interestTeaching(moduleId, 1, target, native)) return INTERESTS_SPANISH_VERSION;
   if (orCleaningTeaching(moduleId, 1, target, native)) return OR_CLEANING_VERSION;
   if (

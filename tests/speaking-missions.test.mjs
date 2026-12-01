@@ -171,12 +171,12 @@ test("speaking preview covers every authored topic in every speaking language", 
   const master = MASTER_ROOFING_LESSONS.length;
   const expected = {
     Spanish: withGenerated("Spanish", {
-      modules: 73,
-      challenges: 426,
-      lessons: 2170 + master,
+      modules: 76,
+      challenges: 435,
+      lessons: 2260 + master,
       curated: 6,
       core: 153,
-      total: 2749 + 6 + master,
+      total: 2749 + 6 + master + 99,
     }),
     // Italian is offered missions only for the 20 modules of its own Study library that have
     // Say it scenarios (owner decision 1, round-3 D-5): core speaking plus those modules.
@@ -184,12 +184,12 @@ test("speaking preview covers every authored topic in every speaking language", 
     Japanese: { modules: 57, challenges: 366, lessons: 1710, curated: 0, core: 156, total: 2232 },
     Chinese: { modules: 56, challenges: 354, lessons: 1650, curated: 0, core: 153, total: 2163 },
     English: withGenerated("English", {
-      modules: 59,
-      challenges: 370,
-      lessons: 1740,
+      modules: 62,
+      challenges: 379,
+      lessons: 1830,
       curated: 0,
       core: 153,
-      total: 2263,
+      total: 2362,
     }),
   };
 
@@ -265,7 +265,7 @@ test("speaking preview covers every authored topic in every speaking language", 
   // Dance Team and Cosmetology add two base courses: 60 lessons plus six challenges.
   // Italian keeps only its own Study library's modules (2,157 → 864 missions, round-3 D-5).
   const allMissions =
-    11030 + 34 + 6 + 36 + 34 + 192 + 33 + master + generated + 72 + 33 + 34 + 66 - (2157 - 864);
+    11030 + 34 + 6 + 36 + 34 + 192 + 33 + master + generated + 72 + 33 + 34 + 66 + 198 - (2157 - 864);
 
   assert.equal(SPEAKING_MISSIONS.length, allMissions);
   assert.equal(new Set(SPEAKING_MISSIONS.map((mission) => mission.id)).size, allMissions);
@@ -363,7 +363,7 @@ test("Travel is a large daily-interaction zone with the Rome gaps covered", () =
       assert.equal(travelMissions.length, 0, "Italian Travel mission count");
       continue;
     }
-    const expectedTravelMissions = language === "Spanish" ? 1338 : 644;
+    const expectedTravelMissions = language === "Spanish" ? 1407 : language === "English" ? 713 : 644;
     assert.equal(travelMissions.length, expectedTravelMissions, `${language} Travel mission count`);
     // Stage missions (Foundation / Master) belong to their base module's trade, not a zone of
     // their own, so they do not count toward a zone's size here.

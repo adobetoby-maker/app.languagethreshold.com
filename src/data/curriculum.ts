@@ -1,3 +1,4 @@
+import { getFinanceCurriculum } from "./finance.ts";
 import { OR_CLEANING_CURRICULA } from "./or-cleaning.ts";
 import { catalogLessonPack, loadedCatalogCurriculum } from "./language-packs/catalog-lessons.ts";
 import { PLACE_CURRICULUM } from "./place-directions.ts";
@@ -88,7 +89,6 @@ export interface ModuleCurriculum {
 }
 
 // ─── Language code map ────────────────────────────────────────────────────────
-
 
 const MODULE_PATTERNS: Record<string, string[]> = {
   "lds-missionary": ["seed-{lang}-lds-teaching"],
@@ -4274,6 +4274,16 @@ export function getCurriculum(
   targetLanguage: string,
   nativeLanguage: string,
 ): ModuleCurriculum | null {
+  const finance = getFinanceCurriculum(moduleId);
+  if (finance) {
+    if (!targetLanguage && !nativeLanguage) return finance;
+    const pair = getModule(moduleId)?.authoredPair;
+    return pair &&
+      sameLanguage(pair.target, targetLanguage) &&
+      sameLanguage(pair.native, nativeLanguage)
+      ? finance
+      : null;
+  }
   const catalogPack = catalogLessonPack(targetLanguage);
   if (catalogPack) return loadedCatalogCurriculum(moduleId, catalogPack) ?? null;
   // Every other language reads the hand-written curricula exactly as it always has.
@@ -4292,7 +4302,8 @@ export function moduleAuthoredPair(moduleId: string): { target: string; native: 
   if (module?.authoredPair)
     return { target: module.authoredPair.target, native: module.authoredPair.native };
   const stage = dataStageOf(moduleId);
-  if (stage) return { target: stage.entry.language, native: entryNativeLanguage(stage.entry) ?? "" };
+  if (stage)
+    return { target: stage.entry.language, native: entryNativeLanguage(stage.entry) ?? "" };
   const nativeOf = (target: string) => packFor(packFor(target)?.native.default)?.name ?? "";
   if (module?.learnDirection === "en-target") {
     const target = workplaceCoursePack().name;

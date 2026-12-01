@@ -1,3 +1,4 @@
+import { financeTrack } from "@/data/finance-courses";
 import { useState } from "react";
 import { moduleMatchesSearch } from "@/lib/module-search";
 import { Search, X, Check, Clock } from "lucide-react";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 const FILTER_TABS = [
   { id: "ALL" as const, label: "All" },
   { id: "Core Basics" as const, label: "Core Basics" },
+  { id: "Finance" as const, label: "Finance" },
   { id: "Faith" as const, label: "Faith" },
   { id: "Medical" as const, label: "Medical" },
   { id: "Trades" as const, label: "Trades" },
@@ -53,7 +55,13 @@ export function ModulePickerDialog({ open, onClose, onSelect }: Props) {
 
   function select(id: string | null, openPath = false) {
     dispatch({ type: "SET_ACTIVE_MODULE", payload: id });
-    if (id && openPath && (getCurriculum(id, state.selectedLanguage, state.nativeLanguage) || /^(foundation|master)-/.test(id)))
+    if (
+      id &&
+      openPath &&
+      (financeTrack(id) ||
+        getCurriculum(id, state.selectedLanguage, state.nativeLanguage) ||
+        /^(foundation|master)-/.test(id))
+    )
       dispatch({ type: "SET_TAB", payload: "core30" });
     if (id) {
       const mod = getModule(id);
@@ -214,7 +222,9 @@ function ModCard({
         <h3 className="flex-1 text-sm font-semibold">{mod.name}</h3>
         {active && <Check className="h-4 w-4 text-gold" aria-label="Active module" />}
       </div>
-      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{moduleBlurbFor(mod, state.selectedLanguage)}</p>
+      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        {moduleBlurbFor(mod, state.selectedLanguage)}
+      </p>
       <ModuleLearningStages
         path={path}
         activeId={activeId}

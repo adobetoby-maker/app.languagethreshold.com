@@ -1,3 +1,5 @@
+import { financeTrack } from "./finance-courses.ts";
+import { financeLesson } from "./finance.ts";
 import { orCleaningLesson } from "./or-cleaning.ts";
 import { placeLesson } from "./place-directions.ts";
 import { soundLesson } from "./sound-like-a-native.ts";
@@ -696,6 +698,10 @@ function openingLineFor(
   language: SpeakingMissionLanguage,
   category: SpeakingMissionSpecialty,
 ): string {
+  if (category === "Finance")
+    return language === "Spanish"
+      ? "Hola. ¿Qué consulta financiera quiere hacer?"
+      : "Hello. Which money question would you like to discuss?";
   return missionLines(language).opening[category];
 }
 
@@ -835,6 +841,11 @@ function safetyRulesFor(category: SpeakingMissionSpecialty): string[] {
       ];
     case "Education":
       return [practiceOnly, "Use fictional student details and do not expose educational records."];
+    case "Finance":
+      return [
+        practiceOnly,
+        "Use fictional figures and records; do not request credentials or invent live exchange rates, tax rules or guaranteed returns.",
+      ];
     case "Travel":
       return [practiceOnly, "Use fictional personal, passport, payment, and location details."];
     case "English for Work":
@@ -1097,6 +1108,12 @@ function missionFromLesson(
     language,
     catalog ? nativeDefault : language === "English" ? "Spanish" : "English",
   );
+  const finance = financeLesson(
+    module.id,
+    lesson.n,
+    language,
+    module.authoredPair?.native ?? helperNative,
+  );
   const interest = interestLesson(module.id, lesson.n, language, helperNative);
   const military = language === "English" ? militaryLessonPractice(module.id, lesson.n) : null;
   const basics =
@@ -1127,6 +1144,7 @@ function missionFromLesson(
     moduleEmoji: module.emoji,
     learnerRole: projectTextForLanguage(module.userRole, language),
     partnerRole:
+      finance?.partnerRole ??
       interest?.partnerRole ??
       cleaning?.partnerRole ??
       place?.partnerRole ??
@@ -1134,27 +1152,28 @@ function missionFromLesson(
       basics?.partnerRole ??
       military?.partnerRole ??
       partnerRoleFor(module, language),
-    level: interest
-      ? interest.stage === "foundation"
-        ? "A1"
-        : interest.stage === "master"
-          ? "B1"
-          : "A2"
-      : basics &&
-          (module.id.includes("spanish-102") ||
-            (module.id.includes("spanish-conjugation-patterns") && basics.stage === "master"))
-        ? "B1"
-        : basics
-          ? basics.stage === "foundation"
-            ? "A1"
+    level:
+      (finance ?? interest)
+        ? (finance ?? interest)!.stage === "foundation"
+          ? "A1"
+          : (finance ?? interest)!.stage === "master"
+            ? "B1"
             : "A2"
-          : sound?.stage === "foundation"
-            ? "A1"
-            : military?.stage === "foundation"
+        : basics &&
+            (module.id.includes("spanish-102") ||
+              (module.id.includes("spanish-conjugation-patterns") && basics.stage === "master"))
+          ? "B1"
+          : basics
+            ? basics.stage === "foundation"
               ? "A1"
-              : isMasterModule(module.id)
-                ? "B1"
-                : "A2",
+              : "A2"
+            : sound?.stage === "foundation"
+              ? "A1"
+              : military?.stage === "foundation"
+                ? "A1"
+                : isMasterModule(module.id)
+                  ? "B1"
+                  : "A2",
     quickMinutes: 7,
     targetMinutes: 12,
     language,
@@ -1192,6 +1211,7 @@ function missionFromLesson(
       },
     ],
     openingLine:
+      finance?.openingLine ??
       interest?.openingLine ??
       cleaning?.openingLine ??
       place?.openingLine ??
@@ -1386,19 +1406,21 @@ function getSpecialtySpeakingModules(
   return MODULES.filter((module): module is SpecialtySpeakingModule =>
     CATALOG_LIBRARY_MODULE_IDS.has(module.id)
       ? false
-      : catalog
-        ? module.learnDirection !== "en-target" &&
-          module.category !== "English for Work" &&
-          moduleSupportsLanguage(module, language as Language)
-        : language === "English" && nativeLanguage
-          ? moduleSupportsLearningPair(module, language, nativeLanguage)
-          : language === "English"
-            ? module.learnDirection === "en-target" ||
-              (module.learnDirection !== "en-target" &&
-                (!module.languages || module.languages.includes(language)))
-            : module.learnDirection !== "en-target" &&
-              module.category !== "English for Work" &&
-              (!module.languages || module.languages.includes(language)),
+      : nativeLanguage && financeTrack(module.id)
+        ? moduleSupportsLearningPair(module, language, nativeLanguage)
+        : catalog
+          ? module.learnDirection !== "en-target" &&
+            module.category !== "English for Work" &&
+            moduleSupportsLanguage(module, language as Language)
+          : language === "English" && nativeLanguage
+            ? moduleSupportsLearningPair(module, language, nativeLanguage)
+            : language === "English"
+              ? module.learnDirection === "en-target" ||
+                (module.learnDirection !== "en-target" &&
+                  (!module.languages || module.languages.includes(language)))
+              : module.learnDirection !== "en-target" &&
+                module.category !== "English for Work" &&
+                (!module.languages || module.languages.includes(language)),
   );
 }
 

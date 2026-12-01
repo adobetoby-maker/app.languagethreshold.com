@@ -23,8 +23,8 @@ test("every current catalog module has one picture/action profile; stages reuse 
   const base = MODULES.filter(
     (m) => !m.id.startsWith("foundation-") && !m.id.startsWith("master-") && !catalogLanguage(m),
   );
-  assert.equal(base.length, 76);
-  assert.equal(MODULES.filter((m) => !catalogLanguage(m)).length, 226);
+  assert.equal(base.length, 82);
+  assert.equal(MODULES.filter((m) => !catalogLanguage(m)).length, 244);
   assert.equal(MODULES.filter(catalogLanguage).length, 2 * (2 * 34 + 14));
   const profileIds = new Set(profiles.modules.map((m) => m.id));
   for (const m of MODULES.filter(catalogLanguage))

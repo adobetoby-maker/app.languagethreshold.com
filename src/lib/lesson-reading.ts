@@ -1,3 +1,4 @@
+import { financeLesson } from "../data/finance.ts";
 import { interestLesson } from "../data/interests-spanish.ts";
 import { orCleaningLesson } from "../data/or-cleaning.ts";
 import { placeLesson } from "../data/place-directions.ts";
@@ -83,6 +84,8 @@ export function authoredLessonReading(
   instructionLanguage: string,
 ) {
   if (lessonNumber) {
+    const finance = financeLesson(moduleId, lessonNumber, targetLanguage, instructionLanguage);
+    if (finance) return asReading(moduleId, lessonNumber, finance.reading);
     // Pair-aware authored sources decide for themselves whether they cover the pair.
     const interest = interestLesson(moduleId, lessonNumber, targetLanguage, instructionLanguage);
     if (interest) return asReading(moduleId, lessonNumber, interest.reading);
@@ -129,6 +132,7 @@ export function exactLessonLibraryId(
 }
 
 export function libraryTranslationLanguage(id: string | null) {
+  if (/^seed-en-(?:foundation-|master-)?(?:accounting|personal-money|travel-money)-english-lesson-/.test(id ?? "")) return "Spanish";
   const pack = eslPack();
   const eslNative = nativeLanguageName(pack?.native.default);
   const eslOwn = pack

@@ -1,3 +1,4 @@
+import { hdCourseVoice } from "@/lib/hd-course-voice";
 import {
   DEFAULT_STANDARD_VOICES,
   readStandardVoiceSettings,
@@ -132,12 +133,14 @@ const RECENT_WORDS_CAP = 20;
 export function SpeechProvider({
   children,
   language,
+  hdOnly = false,
   onXp,
   onAchievement,
   hasAchievement,
 }: {
   children: ReactNode;
   language: Language;
+  hdOnly?: boolean;
   onXp: (n: number) => void;
   onAchievement: (name: string) => void;
   hasAchievement: (name: string) => boolean;
@@ -335,6 +338,10 @@ export function SpeechProvider({
     setActiveSentenceIndex(-1);
   }, [invalidatePlayback]);
 
+  useEffect(() => {
+    stop();
+  }, [hdOnly, stop]);
+
   const setVoiceSettings = useCallback(
     (patch: Partial<StandardVoiceSettings>) => {
       stop();
@@ -471,27 +478,37 @@ export function SpeechProvider({
     signedIn: actor !== null,
   };
   const listeningPlan = useCallback(
-    (locale?: string) =>
-      planListening({
+    (locale?: string): ListeningPlan => {
+      const requestedLocale = locale ?? listeningInputsRef.current.locale;
+      const plan = planListening({
         ...listeningInputsRef.current,
-        locale: locale ?? listeningInputsRef.current.locale,
-        // The learner's real account state and choice apply to any requested locale; the HD
-        // choice itself covers the language being learned.
+        locale: requestedLocale,
         learningLocale: listeningInputsRef.current.locale,
         deviceFallback: listeningFallbackRef.current,
-      }),
-    [],
+      });
+      return hdOnly
+        ? {
+            ...plan,
+            mode: "hd",
+            strict: true,
+            voiceURI: hdCourseVoice(requestedLocale, plan.voiceURI),
+          }
+        : plan;
+    },
+    [hdOnly],
   );
   const listening = useMemo(
     () =>
-      planListening({
-        locale: accent,
-        source: voiceSettings.listeningAudioSource,
-        gender: voiceSettings.listeningGender,
-        voiceURI,
-        signedIn: actor !== null,
-        deviceFallback: listeningFallback,
-      }),
+      hdOnly
+        ? listeningPlan(accent)
+        : planListening({
+            locale: accent,
+            source: voiceSettings.listeningAudioSource,
+            gender: voiceSettings.listeningGender,
+            voiceURI,
+            signedIn: actor !== null,
+            deviceFallback: listeningFallback,
+          }),
     [
       accent,
       voiceSettings.listeningAudioSource,
@@ -499,6 +516,8 @@ export function SpeechProvider({
       voiceURI,
       actor,
       listeningFallback,
+      hdOnly,
+      listeningPlan,
     ],
   );
 
@@ -633,6 +652,7 @@ export function SpeechProvider({
           rate,
           voiceURI: plan.voiceURI,
           cloudOnly: plan.strict,
+          hdOnly,
           recordedGender: plan.recordedGender ?? undefined,
           unavailableReason: plan.pending ?? undefined,
           owner: { userId: actor ?? "", isCurrent: valid },
@@ -670,7 +690,7 @@ export function SpeechProvider({
         finish(false);
       }
     },
-    [accent, rate, incListened, ownsPlayback, actor, listeningPlan, noteListeningPlayed],
+    [accent, rate, incListened, ownsPlayback, actor, listeningPlan, noteListeningPlayed, hdOnly],
   );
 
   // Retries started from the notice call the newest controls, never a stale closure.

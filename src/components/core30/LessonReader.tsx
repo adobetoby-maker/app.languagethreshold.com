@@ -1,3 +1,4 @@
+import { financeReaderId } from "@/data/finance.ts";
 import { interestLesson } from "@/data/interests-spanish";
 import { orCleaningLesson } from "@/data/or-cleaning";
 import { placeLesson } from "@/data/place-directions";
@@ -201,6 +202,7 @@ export function LessonReader({
     onOpenFullReader(id);
   };
   const fullReaderId =
+    financeReaderId(moduleId, lessonNumber, language, state.nativeLanguage) ??
     catalogReader?.id ??
     cleaningReaderId ??
     japaneseReaderId ??

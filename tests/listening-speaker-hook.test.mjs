@@ -25,6 +25,7 @@ const FIXTURE = `
  ${NOTICE_STANDIN}
  export const controls={actor:'a',host:null,jobs:[],issues:[],played:[],planned:[],
   speech:{accent:'es-CR',rate:1,voiceURI:null,voiceChoice:0,source:'hd',gender:'woman',fallback:false}};
+ export const createContext=value=>({value}),useContext=context=>context.value;
  const changed=(a,b)=>!a||a.length!==b.length||a.some((v,i)=>v!==b[i]);
  export function useRef(initial){const h=controls.host,i=h.cursor++;if(!(i in h.slots))h.slots[i]={current:initial};return h.slots[i];}
  export function useCallback(fn,deps){const h=controls.host,i=h.cursor++,old=h.slots[i];if(!old||changed(old.deps,deps))h.slots[i]={deps,fn};return h.slots[i].fn;}

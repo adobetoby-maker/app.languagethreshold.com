@@ -1,3 +1,4 @@
+import { recordedSpanishHdPath } from "./recorded-spanish";
 import { recordedPathForGender, recordedPathForVoice } from "./recorded-audio";
 import {
   listeningIssueReason,
@@ -204,6 +205,7 @@ export async function speakRemote(
     deviceOnly?: boolean;
     /** HD only: never substitute a device voice. */
     cloudOnly?: boolean;
+    hdOnly?: boolean;
     /**
      * Public recorded audio for this accent and voice gender may play even when no cloud
      * voice is selected (signed out, offline, voices still loading).
@@ -247,11 +249,15 @@ export async function speakRemote(
     const recorded =
       opts?.deviceOnly || opts?.usage === "mission"
         ? null
-        : googleVoice
-          ? recordedPathForVoice(text, googleVoice.voiceName, googleVoice.languageCode)
-          : opts?.recordedGender
-            ? recordedPathForGender(text, locale, opts.recordedGender)
-            : null;
+        : opts?.hdOnly
+          ? googleVoice
+            ? recordedSpanishHdPath(text, googleVoice.voiceName, googleVoice.languageCode)
+            : null
+          : googleVoice
+            ? recordedPathForVoice(text, googleVoice.voiceName, googleVoice.languageCode)
+            : opts?.recordedGender
+              ? recordedPathForGender(text, locale, opts.recordedGender)
+              : null;
     const noCloudVoiceReason = () =>
       opts?.unavailableReason ??
       listeningIssueReason({

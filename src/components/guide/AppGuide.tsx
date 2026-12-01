@@ -1,3 +1,4 @@
+import { financeLesson } from "@/data/finance";
 import {
   LessonWorkspaceHeader,
   LessonModeBar,
@@ -843,7 +844,11 @@ function OwnedLessonRunner({
   const coursePractice = basics ?? japanese ?? catalogPractice;
   // French and Italian course lessons show the same Grammar focus and verb games as Spanish's.
   const catalogCourse = catalogCourseLesson(moduleId, lesson.n, state.selectedLanguage);
-  const grammar = (basics ?? japanese)?.grammar ?? catalogCourse?.grammar ?? lesson.grammar;
+  const grammar =
+    financeLesson(moduleId, lesson.n, state.selectedLanguage, state.nativeLanguage)?.grammar ??
+    (basics ?? japanese)?.grammar ??
+    catalogCourse?.grammar ??
+    lesson.grammar;
   const [grammarPassed, setGrammarPassed] = useState(false);
   const [marking, setMarking] = useState(false);
   // In-flight guard: a completion (team post + counter + chain) must never run twice at once.

@@ -26,6 +26,8 @@ async function openCatalog(page: Page) {
   await page.goto("/?module=roofing&target=Spanish&native=English&tab=core30");
   await page.getByRole("button", { name: /^Choose course,/ }).click();
   const dialog = page.getByRole("dialog");
+  const courses = dialog.getByRole("button", { name: "Back to modules", exact: true });
+  if (await courses.isVisible()) await courses.click();
   await dialog.getByRole("button", { name: "Finance", exact: true }).click();
   await expect(dialog.locator('[data-stage-module-id="accounting"]')).toBeVisible();
   return dialog;

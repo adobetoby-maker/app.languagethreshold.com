@@ -628,8 +628,8 @@
     "summary": {
       "Spanish": {
         "uniqueTexts": 6227,
-        "existingVerifiedHdClips": 2162,
-        "missingVoiceClips": 10292,
+        "existingVerifiedHdClips": 2230,
+        "missingVoiceClips": 10224,
         "targetCharactersPerVoice": 254007
       },
       "English": {
@@ -662,5 +662,22 @@
       "reviewedFlags": false
     },
     "runtimeLimits": "Remote checks verify the exact Git deployment, app HTML and all 18 public lesson files. Interactive mode/Reader/navigation checks ran locally in Chrome and an iPhone viewport; live AI providers, real microphone recording and Safari were not exercised."
+  },
+  "mainIntegration": {
+    "date": "2026-12-01",
+    "mainBase": "d2ef27e488a1531fdb18cbc0f53d40b3959b22fd",
+    "reconciledCode": "0e1db035f8fcb0d631073ed47ea7c6c55d1bda0d",
+    "contentChanged": false,
+    "humanReview": "pending; unchanged",
+    "nodeTestsPassed": 3163,
+    "typecheck": "passed",
+    "lint": "passed; one existing fast-refresh warning",
+    "browser": "76 Finance checks passed: first/last lesson of every stage in both directions, six modes, Reader handoff, cold course selection and retry; desktop and iPhone-sized Chromium.",
+    "notes": [
+      "Keep current language-pack catalogs and incoming-link identity handling",
+      "Preserve new listening routing, voice gender, error reasons and playback callbacks",
+      "Finance remains HD-only without device fallback; exact-pair course content and stable IDs are unchanged",
+      "Audio inventory refreshed: 2,230 verified existing Spanish clips; no new synthesis"
+    ]
   }
 }

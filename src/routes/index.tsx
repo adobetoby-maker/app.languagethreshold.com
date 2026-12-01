@@ -1,3 +1,4 @@
+import { HdAudioPolicy } from "@/state/hd-audio-policy";
 import { useFinanceCourse } from "@/hooks/use-finance-course";
 import { financeTrack } from "@/data/finance-courses.ts";
 import { V6AppNavigation } from "@/components/core30/V6AppChrome";
@@ -8,7 +9,7 @@ import { consumeSpeakingAuthNavigation } from "@/lib/speaking-auth-return";
 import { legacyExamsLocation } from "@/lib/exam-navigation";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { AppProvider, useApp } from "@/state/app-state";
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { LibraryProvider } from "@/state/library-state";
@@ -30,6 +31,8 @@ import { SaveProgressBanner } from "@/components/SaveProgressBanner";
 import { MobilePwaPrompt } from "@/components/MobilePwaPrompt";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import { SubscriptionProvider } from "@/state/subscription-state";
+import { catalogLessonPack } from "@/data/language-packs/catalog-lessons";
+import { onrampFor } from "@/lib/language-onramp";
 import { AiGateProvider } from "@/state/ai-gate-state";
 import { TabShell } from "@/components/TabShell";
 import { TutorPanel } from "@/components/tutor/TutorPanel";
@@ -42,8 +45,13 @@ import { FirstRunEntry } from "@/components/onboarding/FirstRunEntry";
 import { PushReminderSync } from "@/components/PushReminderSync";
 import { GlobalVocabCapture } from "@/components/vocab/GlobalVocabCapture";
 import { TeamActivityBridge } from "@/components/team/TeamActivityBridge";
-import { getModule, moduleSupportsLearningPair } from "@/data/modules";
-import { LANGUAGES, NATIVE_LANGUAGES, type Language, type NativeLanguage } from "@/data/languages";
+import {
+  getModule,
+  linkLearningPair,
+  moduleSupportsLearningPair,
+  packCourseModuleId,
+} from "@/data/modules";
+import type { Language, NativeLanguage } from "@/data/languages";
 import { learningLinkIdentity } from "@/lib/learning-link";
 import { appNavigationLocation, appTab } from "@/lib/app-navigation";
 import { useLessonReturnGuard } from "@/lib/lesson-return";
@@ -113,6 +121,10 @@ function GatedTabShell() {
 }
 
 function ProductIntro() {
+  // A French or Italian learner is pointed at their own 101 course, never at Spanish 101.
+  const { state } = useApp();
+  const catalogPack = catalogLessonPack(state.selectedLanguage);
+  const onramp = catalogPack ? onrampFor(state.selectedLanguage, state.nativeLanguage) : null;
   return (
     <section className="mx-auto mb-8 mt-4 max-w-5xl rounded-3xl border border-gold/25 bg-card/60 px-6 py-10 sm:px-10">
       <p className="mb-3 text-sm font-semibold text-gold-ink">
@@ -123,8 +135,16 @@ function ProductIntro() {
       </h1>
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground">
         Build enough confidence to hold a basic conversation, then use it while you are learning it.
-        Choose role-specific lessons, practice with an AI speaking partner, and rehearse real
-        situations in Field Prep.
+        {catalogPack ? (
+          // French and Italian have no Field Prep scenarios yet: the intro promises only what opens.
+          " Choose role-specific lessons and practice with an AI speaking partner."
+        ) : (
+          <>
+            {" "}
+            Choose role-specific lessons, practice with an AI speaking partner, and rehearse real
+            situations in Field Prep.
+          </>
+        )}
       </p>
       <div className="mt-7 flex flex-wrap gap-3">
         <Link
@@ -139,12 +159,21 @@ function ProductIntro() {
         >
           Try the free lessons
         </a>
-        <a
-          href="/?tab=core30&module=foundation-spanish-basics&target=Spanish&native=English"
-          className="rounded-xl border border-gold/50 px-5 py-3 font-semibold text-foreground hover:bg-gold/10"
-        >
-          New to Spanish? Start Spanish 101
-        </a>
+        {!catalogPack ? (
+          <a
+            href="/?tab=core30&module=foundation-spanish-basics&target=Spanish&native=English"
+            className="rounded-xl border border-gold/50 px-5 py-3 font-semibold text-foreground hover:bg-gold/10"
+          >
+            New to Spanish? Start Spanish 101
+          </a>
+        ) : onramp ? (
+          <a
+            href={onramp.start.href}
+            className="rounded-xl border border-gold/50 px-5 py-3 font-semibold text-foreground hover:bg-gold/10"
+          >
+            New to {catalogPack.name}? Start {onramp.start.label}
+          </a>
+        ) : null}
       </div>
       <div className="mt-8 grid gap-3 text-sm sm:grid-cols-3">
         {[
@@ -187,10 +216,24 @@ function UrlModuleBridge() {
     const moduleId = params.get("module");
     const coreLink = moduleId === "core";
     const tab = appTab(params.get("tab"));
-    const linkedModule = getModule(moduleId);
+    if (!tab && state.currentTab === "speak") dispatch({ type: "SET_TAB", payload: "core30" });
+    // A French or Italian link may leave out `native` (the pack default is used).
+    const linkPair = linkLearningPair(params.get("target"), params.get("native"));
+    const requestedPair = linkPair !== null;
+    const requestedTarget = (linkPair?.target ?? "") as Language,
+      requestedNative = (linkPair?.native ?? "") as NativeLanguage;
+    // A French or Italian learner (or a link that asks for French or Italian) opens the same
+    // course in their own language ("roofing" → "roofing-fr"); a module their library does not
+    // have is not opened, so the link never switches them to another language's course.
+    const packModuleId =
+      moduleId && !coreLink
+        ? packCourseModuleId(moduleId, requestedPair ? requestedTarget : state.selectedLanguage)
+        : undefined;
+    const linkedModule = getModule(packModuleId === undefined ? moduleId : packModuleId);
     const targetLanguage =
       linkedModule?.learnDirection === "en-target" ? "English" : linkedModule?.languages?.[0];
     if (
+      packModuleId === undefined &&
       targetLanguage &&
       (linkedModule?.learnDirection === "en-target" ||
         !linkedModule?.languages?.includes(state.selectedLanguage)) &&
@@ -198,12 +241,10 @@ function UrlModuleBridge() {
     ) {
       dispatch({ type: "SET_LANGUAGE", payload: targetLanguage });
     }
-    const requestedTarget = params.get("target") as Language,
-      requestedNative = params.get("native") as NativeLanguage;
     if (
-      LANGUAGES.includes(requestedTarget) &&
-      NATIVE_LANGUAGES.includes(requestedNative) &&
+      requestedPair &&
       (coreLink ||
+        packModuleId !== undefined ||
         (linkedModule &&
           moduleSupportsLearningPair(linkedModule, requestedTarget, requestedNative)))
     ) {
@@ -228,6 +269,16 @@ function UrlModuleBridge() {
     // Apply the URL once per identity, after local and cloud state are ready.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.hydrated, authLoading, userId, profileReadyUserId]);
+
+  // A French or Italian learner never keeps another language's module active (a course switch
+  // from Spanish with Soccer open, or older saved state): the same course in their language opens
+  // instead, or none when their library has no such module.
+  useEffect(() => {
+    if (navigationReadyFor === null || !state.hydrated) return;
+    const own = packCourseModuleId(state.activeModuleId, state.selectedLanguage);
+    if (own === undefined || own === state.activeModuleId) return;
+    dispatch({ type: "SET_ACTIVE_MODULE", payload: own });
+  }, [navigationReadyFor, state.hydrated, state.activeModuleId, state.selectedLanguage, dispatch]);
 
   useEffect(() => {
     const identity = userId ?? "guest";
@@ -269,49 +320,59 @@ function SpeechBridge({ children }: { children: ReactNode }) {
       : null,
     state.currentTab,
   );
+  const hdOnly =
+    finance?.authoredPair?.target === state.selectedLanguage &&
+    finance?.authoredPair?.native === state.nativeLanguage;
+  useEffect(() => {
+    const report = (event: Event) => toast.error((event as CustomEvent<string>).detail);
+    window.addEventListener("lt:finance-hd-unavailable", report);
+    return () => window.removeEventListener("lt:finance-hd-unavailable", report);
+  }, []);
   return (
-    <SpeechProvider
-      language={state.selectedLanguage}
-      hdOnly={
-        finance?.authoredPair?.target === state.selectedLanguage &&
-        finance?.authoredPair?.native === state.nativeLanguage
-      }
-      onXp={(n) => dispatch({ type: "ADD_XP", payload: n })}
-      onAchievement={(name) => dispatch({ type: "ADD_ACHIEVEMENT", payload: name })}
-      hasAchievement={(name) => state.achievements.includes(name)}
-    >
-      {financeCourse.status === "ready" ? (
-        children
-      ) : (
-        <main className="mx-auto max-w-3xl p-8 text-foreground">
-          <h1 className="mb-4 font-serif text-2xl font-semibold">{finance?.name}</h1>
-          <p role="status">
-            {financeCourse.status === "error"
-              ? "This course could not load. Check your connection and try again."
-              : "Loading your money conversations…"}
-          </p>
-          {financeCourse.status === "error" && (
+    <HdAudioPolicy.Provider value={hdOnly}>
+      <SpeechProvider
+        language={state.selectedLanguage}
+        hdOnly={
+          finance?.authoredPair?.target === state.selectedLanguage &&
+          finance?.authoredPair?.native === state.nativeLanguage
+        }
+        onXp={(n) => dispatch({ type: "ADD_XP", payload: n })}
+        onAchievement={(name) => dispatch({ type: "ADD_ACHIEVEMENT", payload: name })}
+        hasAchievement={(name) => state.achievements.includes(name)}
+      >
+        {financeCourse.status === "ready" ? (
+          children
+        ) : (
+          <main className="mx-auto max-w-3xl p-8 text-foreground">
+            <h1 className="mb-4 font-serif text-2xl font-semibold">{finance?.name}</h1>
+            <p role="status">
+              {financeCourse.status === "error"
+                ? "This course could not load. Check your connection and try again."
+                : "Loading your money conversations…"}
+            </p>
+            {financeCourse.status === "error" && (
+              <button
+                type="button"
+                className="mt-4 min-h-11 rounded-lg border border-border px-4 py-2"
+                onClick={financeCourse.retry}
+              >
+                Retry course
+              </button>
+            )}
             <button
               type="button"
               className="mt-4 min-h-11 rounded-lg border border-border px-4 py-2"
-              onClick={financeCourse.retry}
+              onClick={() => {
+                dispatch({ type: "SET_ACTIVE_MODULE", payload: null });
+                dispatch({ type: "SET_TAB", payload: "modules" });
+              }}
             >
-              Retry course
+              Back to courses
             </button>
-          )}
-          <button
-            type="button"
-            className="mt-4 min-h-11 rounded-lg border border-border px-4 py-2"
-            onClick={() => {
-              dispatch({ type: "SET_ACTIVE_MODULE", payload: null });
-              dispatch({ type: "SET_TAB", payload: "modules" });
-            }}
-          >
-            Back to courses
-          </button>
-        </main>
-      )}
-    </SpeechProvider>
+          </main>
+        )}
+      </SpeechProvider>
+    </HdAudioPolicy.Provider>
   );
 }
 

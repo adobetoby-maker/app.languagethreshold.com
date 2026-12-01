@@ -3,7 +3,7 @@ import { useState } from "react";
 import { moduleMatchesSearch } from "@/lib/module-search";
 import { Search, X, Check, Clock } from "lucide-react";
 import { useApp } from "@/state/app-state";
-import { MODULES, getModule, moduleSupportsLearningPair } from "@/data/modules";
+import { MODULES, getModule, moduleBlurbFor, moduleSupportsLearningPair } from "@/data/modules";
 import type { AppModule } from "@/data/modules";
 import type { Language } from "@/state/app-state";
 
@@ -30,8 +30,9 @@ type FilterTab = (typeof FILTER_TABS)[number]["id"];
 interface Props {
   open: boolean;
   onClose: () => void;
+  onSelect?: (id: string | null) => void;
 }
-export function ModulePickerDialog({ open, onClose }: Props) {
+export function ModulePickerDialog({ open, onClose, onSelect }: Props) {
   const { state, dispatch } = useApp();
   const [query, setQuery] = useState("");
   const [filterTab, setFilterTab] = useState<FilterTab>("ALL");
@@ -57,14 +58,17 @@ export function ModulePickerDialog({ open, onClose }: Props) {
     if (
       id &&
       openPath &&
-      (financeTrack(id) || getCurriculum(id) || /^(foundation|master)-/.test(id))
+      (financeTrack(id) ||
+        getCurriculum(id, state.selectedLanguage, state.nativeLanguage) ||
+        /^(foundation|master)-/.test(id))
     )
       dispatch({ type: "SET_TAB", payload: "core30" });
     if (id) {
       const mod = getModule(id);
       if (mod) toast(`${mod.emoji} ${mod.name} active`);
     }
-    onClose();
+    if (onSelect) onSelect(id);
+    else onClose();
   }
 
   return (
@@ -202,6 +206,7 @@ function ModCard({
   onSelect: (id: string) => void;
 }) {
   const mod = path.module;
+  const { state } = useApp();
   const active = path.stages.some((stage) => stage.module?.id === activeId);
   return (
     <section
@@ -217,7 +222,9 @@ function ModCard({
         <h3 className="flex-1 text-sm font-semibold">{mod.name}</h3>
         {active && <Check className="h-4 w-4 text-gold" aria-label="Active module" />}
       </div>
-      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{mod.blurb}</p>
+      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+        {moduleBlurbFor(mod, state.selectedLanguage)}
+      </p>
       <ModuleLearningStages
         path={path}
         activeId={activeId}

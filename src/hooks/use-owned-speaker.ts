@@ -1,9 +1,27 @@
-import { toast } from "sonner";
 import { useHdAudioPolicy } from "@/state/hd-audio-policy";
 import { hdCourseVoice } from "@/lib/hd-course-voice";
 import { useCallback, useEffect, useRef } from "react";
 import { useAuth } from "@/state/auth-state";
 import { speakRemote } from "@/lib/tts";
+import type {
+  ListeningIssueReason,
+  ListeningPlaybackSource,
+  RecordingGender,
+} from "@/lib/listening-audio";
+
+/** Optional per-playback routing and callbacks; every callback is dropped once ownership is lost. */
+export interface OwnedSpeakEvents {
+  /** Told when this playback fails; with `cloudOnly`, also why HD audio could not play. */
+  onerror?: (reason?: ListeningIssueReason) => void;
+  /** HD only: never substitute a device voice. */
+  cloudOnly?: boolean;
+  /** Allow the public recording for this accent and voice gender without a cloud voice. */
+  recordedGender?: RecordingGender;
+  /** Why no cloud voice is selected yet, reported when HD-only finds no recording either. */
+  unavailableReason?: ListeningIssueReason;
+  /** Told what produced the sound once it is audible. */
+  onstart?: (source?: ListeningPlaybackSource) => void;
+}
 
 /** Component-owned playback. Cleanup cannot cancel another surface's newer generation. */
 export function useOwnedSpeaker(scope?: string) {
@@ -52,7 +70,7 @@ export function useOwnedPlayback(
       voiceURI?: string | null,
       rate = 0.9,
       /** Optional: told when this playback fails (no voice, a speech error, a failed fetch). */
-      events?: { onerror?: () => void; cloudOnly?: boolean },
+      events?: OwnedSpeakEvents,
     ) => {
       if (
         !mounted.current ||
@@ -65,13 +83,19 @@ export function useOwnedPlayback(
       pending.current?.abort();
       const controller = new AbortController();
       pending.current = controller;
-      const playbackError = () => {
-        if (events?.onerror) events.onerror();
-        else if (hdOnly)
-          toast.error(
-            actor
-              ? "HD audio is unavailable. Check your connection and try again."
-              : "Sign in to play HD audio for this lesson.",
+      const playbackError = (reason?: ListeningIssueReason) => {
+        if (events?.onerror) events.onerror(reason);
+        else if (
+          hdOnly &&
+          typeof window !== "undefined" &&
+          typeof window.dispatchEvent === "function"
+        )
+          window.dispatchEvent(
+            new CustomEvent("lt:finance-hd-unavailable", {
+              detail: actor
+                ? "HD audio is unavailable. Check your connection and try again."
+                : "Sign in to play HD audio for this lesson.",
+            }),
           );
       };
       void speakRemote(text, locale, {
@@ -81,6 +105,9 @@ export function useOwnedPlayback(
         onerror: playbackError,
         cloudOnly: hdOnly || events?.cloudOnly,
         hdOnly,
+        recordedGender: events?.recordedGender,
+        unavailableReason: events?.unavailableReason,
+        onPlaybackStart: events?.onstart,
         owner: {
           userId: actor ?? "",
           isCurrent: () =>

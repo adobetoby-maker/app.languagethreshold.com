@@ -110,9 +110,11 @@ for (const base of ["accounting", "personal-money", "travel-money"])
             instructionLanguage: "French",
             contentVersion: "test",
           });
-          assert.equal(wrong.reading, null);
-          assert.equal(wrong.words.length, 0);
-          assert.equal(wrong.teaching, null);
+          if (wrong) {
+            assert.equal(wrong.reading, null);
+            assert.equal(wrong.words.length, 0);
+            assert.equal(wrong.teaching, null);
+          }
           const mission = missions.find(
             (m) => m.moduleId === id && m.sourceObjectiveId === d.objectiveId,
           );

@@ -43,6 +43,9 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as TeamRouteImport } from './routes/team'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AccountPasswordRouteImport } from './routes/account_.password'
+import { Route as ApiAccountDeletionRequestRouteImport } from './routes/api.account-deletion-request'
+import { Route as ApiAppleSubscriptionRouteImport } from './routes/api.apple-subscription'
+import { Route as ApiAppleSubscriptionNotificationsRouteImport } from './routes/api.apple-subscription-notifications'
 import { Route as ApiCancelSubscriptionRouteImport } from './routes/api.cancel-subscription'
 import { Route as ApiCaptureEmailRouteImport } from './routes/api.capture-email'
 import { Route as ApiCertificateRouteImport } from './routes/api.certificate'
@@ -78,6 +81,7 @@ import { Route as ApiOwnerFrench101DraftsRouteImport } from './routes/api.owner-
 import { Route as ApiOwnerFrench101MasterConflictsRouteImport } from './routes/api.owner-french101-master-conflicts'
 import { Route as ApiOwnerJapaneseDraftsRouteImport } from './routes/api.owner-japanese-drafts'
 import { Route as ApiOwnerJapaneseLunchDraftsRouteImport } from './routes/api.owner-japanese-lunch-drafts'
+import { Route as ApiOwnerMarketingRouteImport } from './routes/api.owner-marketing'
 import { Route as ApiOwnerRedditRouteImport } from './routes/api.owner-reddit'
 import { Route as ApiOwnerStaffCouponRouteImport } from './routes/api.owner-staff-coupon'
 import { Route as ApiOwnerSupportRouteImport } from './routes/api.owner-support'
@@ -282,6 +286,23 @@ const AccountPasswordRoute = AccountPasswordRouteImport.update({
   path: '/account/password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAccountDeletionRequestRoute =
+  ApiAccountDeletionRequestRouteImport.update({
+    id: '/api/account-deletion-request',
+    path: '/api/account-deletion-request',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiAppleSubscriptionRoute = ApiAppleSubscriptionRouteImport.update({
+  id: '/api/apple-subscription',
+  path: '/api/apple-subscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAppleSubscriptionNotificationsRoute =
+  ApiAppleSubscriptionNotificationsRouteImport.update({
+    id: '/api/apple-subscription-notifications',
+    path: '/api/apple-subscription-notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiCancelSubscriptionRoute = ApiCancelSubscriptionRouteImport.update({
   id: '/api/cancel-subscription',
   path: '/api/cancel-subscription',
@@ -461,6 +482,11 @@ const ApiOwnerJapaneseLunchDraftsRoute =
     path: '/api/owner-japanese-lunch-drafts',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiOwnerMarketingRoute = ApiOwnerMarketingRouteImport.update({
+  id: '/api/owner-marketing',
+  path: '/api/owner-marketing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOwnerRedditRoute = ApiOwnerRedditRouteImport.update({
   id: '/api/owner-reddit',
   path: '/api/owner-reddit',
@@ -652,6 +678,9 @@ export interface FileRoutesByFullPath {
   '/team': typeof TeamRoute
   '/terms': typeof TermsRoute
   '/account/password': typeof AccountPasswordRoute
+  '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
+  '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/capture-email': typeof ApiCaptureEmailRoute
   '/api/certificate': typeof ApiCertificateRoute
@@ -687,6 +716,7 @@ export interface FileRoutesByFullPath {
   '/api/owner-french101-master-conflicts': typeof ApiOwnerFrench101MasterConflictsRoute
   '/api/owner-japanese-drafts': typeof ApiOwnerJapaneseDraftsRoute
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
+  '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
@@ -754,6 +784,9 @@ export interface FileRoutesByTo {
   '/team': typeof TeamRoute
   '/terms': typeof TermsRoute
   '/account/password': typeof AccountPasswordRoute
+  '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
+  '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/capture-email': typeof ApiCaptureEmailRoute
   '/api/certificate': typeof ApiCertificateRoute
@@ -789,6 +822,7 @@ export interface FileRoutesByTo {
   '/api/owner-french101-master-conflicts': typeof ApiOwnerFrench101MasterConflictsRoute
   '/api/owner-japanese-drafts': typeof ApiOwnerJapaneseDraftsRoute
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
+  '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
@@ -857,6 +891,9 @@ export interface FileRoutesById {
   '/team': typeof TeamRoute
   '/terms': typeof TermsRoute
   '/account_/password': typeof AccountPasswordRoute
+  '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
+  '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/capture-email': typeof ApiCaptureEmailRoute
   '/api/certificate': typeof ApiCertificateRoute
@@ -892,6 +929,7 @@ export interface FileRoutesById {
   '/api/owner-french101-master-conflicts': typeof ApiOwnerFrench101MasterConflictsRoute
   '/api/owner-japanese-drafts': typeof ApiOwnerJapaneseDraftsRoute
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
+  '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
@@ -961,6 +999,9 @@ export interface FileRouteTypes {
     | '/team'
     | '/terms'
     | '/account/password'
+    | '/api/account-deletion-request'
+    | '/api/apple-subscription'
+    | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
     | '/api/capture-email'
     | '/api/certificate'
@@ -996,6 +1037,7 @@ export interface FileRouteTypes {
     | '/api/owner-french101-master-conflicts'
     | '/api/owner-japanese-drafts'
     | '/api/owner-japanese-lunch-drafts'
+    | '/api/owner-marketing'
     | '/api/owner-reddit'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
@@ -1063,6 +1105,9 @@ export interface FileRouteTypes {
     | '/team'
     | '/terms'
     | '/account/password'
+    | '/api/account-deletion-request'
+    | '/api/apple-subscription'
+    | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
     | '/api/capture-email'
     | '/api/certificate'
@@ -1098,6 +1143,7 @@ export interface FileRouteTypes {
     | '/api/owner-french101-master-conflicts'
     | '/api/owner-japanese-drafts'
     | '/api/owner-japanese-lunch-drafts'
+    | '/api/owner-marketing'
     | '/api/owner-reddit'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
@@ -1165,6 +1211,9 @@ export interface FileRouteTypes {
     | '/team'
     | '/terms'
     | '/account_/password'
+    | '/api/account-deletion-request'
+    | '/api/apple-subscription'
+    | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
     | '/api/capture-email'
     | '/api/certificate'
@@ -1200,6 +1249,7 @@ export interface FileRouteTypes {
     | '/api/owner-french101-master-conflicts'
     | '/api/owner-japanese-drafts'
     | '/api/owner-japanese-lunch-drafts'
+    | '/api/owner-marketing'
     | '/api/owner-reddit'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
@@ -1268,6 +1318,9 @@ export interface RootRouteChildren {
   TeamRoute: typeof TeamRoute
   TermsRoute: typeof TermsRoute
   AccountPasswordRoute: typeof AccountPasswordRoute
+  ApiAccountDeletionRequestRoute: typeof ApiAccountDeletionRequestRoute
+  ApiAppleSubscriptionRoute: typeof ApiAppleSubscriptionRoute
+  ApiAppleSubscriptionNotificationsRoute: typeof ApiAppleSubscriptionNotificationsRoute
   ApiCancelSubscriptionRoute: typeof ApiCancelSubscriptionRoute
   ApiCaptureEmailRoute: typeof ApiCaptureEmailRoute
   ApiCertificateRoute: typeof ApiCertificateRoute
@@ -1303,6 +1356,7 @@ export interface RootRouteChildren {
   ApiOwnerFrench101MasterConflictsRoute: typeof ApiOwnerFrench101MasterConflictsRoute
   ApiOwnerJapaneseDraftsRoute: typeof ApiOwnerJapaneseDraftsRoute
   ApiOwnerJapaneseLunchDraftsRoute: typeof ApiOwnerJapaneseLunchDraftsRoute
+  ApiOwnerMarketingRoute: typeof ApiOwnerMarketingRoute
   ApiOwnerRedditRoute: typeof ApiOwnerRedditRoute
   ApiOwnerStaffCouponRoute: typeof ApiOwnerStaffCouponRoute
   ApiOwnerSupportRoute: typeof ApiOwnerSupportRoute
@@ -1576,6 +1630,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/account-deletion-request': {
+      id: '/api/account-deletion-request'
+      path: '/api/account-deletion-request'
+      fullPath: '/api/account-deletion-request'
+      preLoaderRoute: typeof ApiAccountDeletionRequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/apple-subscription': {
+      id: '/api/apple-subscription'
+      path: '/api/apple-subscription'
+      fullPath: '/api/apple-subscription'
+      preLoaderRoute: typeof ApiAppleSubscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/apple-subscription-notifications': {
+      id: '/api/apple-subscription-notifications'
+      path: '/api/apple-subscription-notifications'
+      fullPath: '/api/apple-subscription-notifications'
+      preLoaderRoute: typeof ApiAppleSubscriptionNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cancel-subscription': {
       id: '/api/cancel-subscription'
       path: '/api/cancel-subscription'
@@ -1819,6 +1894,13 @@ declare module '@tanstack/react-router' {
       path: '/api/owner-japanese-lunch-drafts'
       fullPath: '/api/owner-japanese-lunch-drafts'
       preLoaderRoute: typeof ApiOwnerJapaneseLunchDraftsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/owner-marketing': {
+      id: '/api/owner-marketing'
+      path: '/api/owner-marketing'
+      fullPath: '/api/owner-marketing'
+      preLoaderRoute: typeof ApiOwnerMarketingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/owner-reddit': {
@@ -2076,6 +2158,10 @@ const rootRouteChildren: RootRouteChildren = {
   TeamRoute: TeamRoute,
   TermsRoute: TermsRoute,
   AccountPasswordRoute: AccountPasswordRoute,
+  ApiAccountDeletionRequestRoute: ApiAccountDeletionRequestRoute,
+  ApiAppleSubscriptionRoute: ApiAppleSubscriptionRoute,
+  ApiAppleSubscriptionNotificationsRoute:
+    ApiAppleSubscriptionNotificationsRoute,
   ApiCancelSubscriptionRoute: ApiCancelSubscriptionRoute,
   ApiCaptureEmailRoute: ApiCaptureEmailRoute,
   ApiCertificateRoute: ApiCertificateRoute,
@@ -2111,6 +2197,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOwnerFrench101MasterConflictsRoute: ApiOwnerFrench101MasterConflictsRoute,
   ApiOwnerJapaneseDraftsRoute: ApiOwnerJapaneseDraftsRoute,
   ApiOwnerJapaneseLunchDraftsRoute: ApiOwnerJapaneseLunchDraftsRoute,
+  ApiOwnerMarketingRoute: ApiOwnerMarketingRoute,
   ApiOwnerRedditRoute: ApiOwnerRedditRoute,
   ApiOwnerStaffCouponRoute: ApiOwnerStaffCouponRoute,
   ApiOwnerSupportRoute: ApiOwnerSupportRoute,

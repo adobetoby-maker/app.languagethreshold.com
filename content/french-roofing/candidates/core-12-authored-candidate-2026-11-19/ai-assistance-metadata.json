@@ -1,0 +1,65 @@
+{
+  "authoring": "safe-mode Haiku source-grounded authoring and Codex assembly",
+  "haikuCalls": 1,
+  "haikuModel": "claude-haiku-5-5",
+  "haikuSessionId": "baa7354b-20fb-43ad-98b9-63636454c778",
+  "haikuSafeMode": true,
+  "haikuTools": [],
+  "opusCalls": 1,
+  "fableCalls": 1,
+  "qualifiedReview": false,
+  "claudeCliVersionObserved": "2.1.329",
+  "versionObservationPhase": "during batch after author invocation",
+  "sharedBatchLessons": [
+    "core-roofing:10:fr-en",
+    "core-roofing:11:fr-en",
+    "core-roofing:12:fr-en"
+  ],
+  "callCountScope": "one shared session per model across the three lessons",
+  "loggedIn": true,
+  "authMethod": "claude.ai",
+  "opusModel": "claude-opus-5-5",
+  "opusSessionId": "8c59ea58-a95a-4aca-ac26-e817d617f4ac",
+  "opusSafeMode": true,
+  "opusTools": [],
+  "fableModel": "claude-fable-5-2",
+  "fableSessionId": "7d4f6e2d-a4e2-48de-baac-3364cacbdcb4",
+  "fableSafeMode": true,
+  "fableTools": [],
+  "fableReviewedSnapshotStage": "same initial self-checked candidate snapshot as Opus, before Opus corrections were written",
+  "reviewSequence": "Haiku authoring → self-check → Opus critique → Fable critique on same snapshot → source-grounded merged corrections",
+  "speakingReconciliation20261125": {
+    "claudeCliVersion": "2.1.329",
+    "scope": "Contextual speaking/candidate-objective reconciliation; historical top-level fields retain original authoring.",
+    "sharedBatchLessons": [
+      "core-roofing:10:fr-en",
+      "core-roofing:11:fr-en",
+      "core-roofing:12:fr-en"
+    ],
+    "callCountScope": "One shared call per model per three-lesson batch",
+    "qualifiedReview": false,
+    "sourceAuditOriginMain": "fc9275869717bf9af41af88800d33d9285edc86f",
+    "sequence": "Haiku authoring → source self-check → Opus read-only critique/corrections → Fable read-only critique → source-grounded final corrections/independent validators",
+    "haiku": {
+      "model": "claude-haiku-5-5",
+      "sessionId": "009f71af-6ab8-4bbb-9711-0adda6af265e",
+      "safeMode": true,
+      "tools": [],
+      "calls": 1
+    },
+    "opus": {
+      "model": "claude-opus-5-5",
+      "sessionId": "af8dc32d-35ea-4354-916d-94136dccbd26",
+      "safeMode": true,
+      "tools": [],
+      "calls": 1
+    },
+    "fable": {
+      "model": "claude-fable-5-2",
+      "sessionId": "c583557c-2c2f-4f9f-bcdf-e02b54e71953",
+      "safeMode": true,
+      "tools": [],
+      "calls": 1
+    }
+  }
+}

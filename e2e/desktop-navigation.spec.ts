@@ -5,7 +5,7 @@ test("one desktop menu retains tools and utilities; phone navigation stays famil
   page,
   isMobile,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/?tab=reader");
   await expect(page.getByRole("button", { name: "billete", exact: true }).first()).toBeVisible();
   const log = { lessons: { "1": { masteredAt: "2026-10-20T12:00:00Z", visits: {} } } };
   await seedAppState(page, {
@@ -143,7 +143,10 @@ test("module picker and catalogue alphabetize trades with Foundation, Core, Mast
   };
   await expect(page.locator("main [data-module-id]").first()).toBeVisible();
   await checkOrder(page.locator("main"));
-  await page.getByTitle("Change module").click();
+  await page.getByRole("button", { name: /^Choose course,/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const backToModules = page.getByRole("button", { name: "Back to modules", exact: true });
+  if (await backToModules.isVisible()) await backToModules.click();
   const picker = page.getByRole("dialog", { name: "Select Module" });
   await expect(picker).toBeVisible();
   await checkOrder(picker);
@@ -186,10 +189,7 @@ test("device voice setup instructions are reachable in desktop and phone setting
   await page.goto(appUrl({ tab: "reader" }));
   if (isMobile) await page.getByRole("button", { name: "App settings", exact: true }).click();
   else await page.getByRole("button", { name: "Learning settings", exact: true }).click();
-  await page
-    .getByText("Offline voice help", { exact: true })
-    .filter({ visible: true })
-    .click();
+  await page.getByText("Offline voice help", { exact: true }).filter({ visible: true }).click();
   await page.getByText("iPhone / iPad", { exact: true }).filter({ visible: true }).click();
   await expect(
     page.getByText(/Open Settings → Accessibility → Read & Speak → Voices/),

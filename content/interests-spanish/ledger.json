@@ -1,0 +1,142 @@
+{
+  "targetLanguage": "Spanish",
+  "nativeLanguage": "English",
+  "state": "mapped-60-draft per course",
+  "sourceBranch": "feature/dance-hair-nails-spanish-2026-11-19",
+  "baseRevision": "2a96597c4e0b366781fa1b24d63d0b81c2f55286",
+  "courses": {
+    "dance-team": {
+      "stages": {
+        "foundation": 10,
+        "core": 30,
+        "master": 20
+      },
+      "lessonVocabulary": 60,
+      "alignedReadings": 60,
+      "verbSets": 60,
+      "mappedPracticeSettings": 60,
+      "lessonSpeakingCards": 60,
+      "fullReaderLinks": 60,
+      "authoredDecks": 3,
+      "downloadPacksRegistered": 3,
+      "coverage": "dance-coverage.json"
+    },
+    "cosmetology": {
+      "stages": {
+        "foundation": 10,
+        "core": 30,
+        "master": 20
+      },
+      "lessonVocabulary": 60,
+      "alignedReadings": 60,
+      "verbSets": 60,
+      "mappedPracticeSettings": 60,
+      "lessonSpeakingCards": 60,
+      "fullReaderLinks": 60,
+      "authoredDecks": 3,
+      "downloadPacksRegistered": 3,
+      "coverage": "cosmetology-coverage.json"
+    }
+  },
+  "humanReviewed": false,
+  "validation": {
+    "unitTestsPassed": 2996,
+    "desktopPhoneFlowsPassed": 12,
+    "compactCoreRecheckPassed": 4,
+    "v4SchemaDecoded": true,
+    "preMainSmoke": {
+      "passed": 106,
+      "failed": 0,
+      "skipped": 21
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "recordingAndCourseTestsPassed": 7,
+    "recordingMissingClips": 0,
+    "v4AudioReady": true
+  },
+  "recordings": {
+    "gameCommandsNewVoiceClips": 96,
+    "gameLanguages": [
+      "Spanish",
+      "English"
+    ],
+    "lessonAudio": {
+      "version": 1,
+      "targetLanguage": "Spanish",
+      "nativeLanguage": "English",
+      "texts": 2606,
+      "clips": 5212,
+      "requiredClips": 5212,
+      "missingClips": 0,
+      "voices": {
+        "female": "es-US-Chirp3-HD-Aoede",
+        "male": "es-US-Chirp3-HD-Charon"
+      },
+      "provider": "Google Cloud Chirp 3 HD",
+      "language": "es-US",
+      "bytes": 54904032,
+      "totalDurationSeconds": 13726.01,
+      "minimumDurationSeconds": 0.264,
+      "maximumDurationSeconds": 8.976,
+      "validation": "Every required text has a female and male MP3 with ffprobe-validated nonzero duration, successful full ffmpeg decode, and peak above -40 dB. No human listening signoff.",
+      "web": "Public audio files and compiled lookup index",
+      "native": "Merged V4 iPhone recording catalog; prior mappings retained; Watch unchanged",
+      "generatedHumanVoice": false,
+      "synthesizedClips": 3814,
+      "reusedClips": 1398,
+      "reusedAudioSource": "Existing V4 selected-gender recordings, retained without asserting a new synthesis model."
+    }
+  },
+  "specialistFormalExams": false,
+  "customSceneImages": false,
+  "v4Installed": false,
+  "productionDeployed": true,
+  "preview": "https://language-threshold-p2d8p4879-adobetoby-5572s-projects.vercel.app",
+  "sourceCommit": "72133231d",
+  "previewVerified": {
+    "deploymentState": "READY",
+    "homepageStatus": 200,
+    "lessonAssets": [
+      {
+        "module": "foundation-dance-team",
+        "httpStatus": 200,
+        "lessons": 10
+      },
+      {
+        "module": "dance-team",
+        "httpStatus": 200,
+        "lessons": 30
+      },
+      {
+        "module": "master-dance-team",
+        "httpStatus": 200,
+        "lessons": 20
+      },
+      {
+        "module": "foundation-cosmetology",
+        "httpStatus": 200,
+        "lessons": 10
+      },
+      {
+        "module": "cosmetology",
+        "httpStatus": 200,
+        "lessons": 30
+      },
+      {
+        "module": "master-cosmetology",
+        "httpStatus": 200,
+        "lessons": 20
+      }
+    ]
+  },
+  "releaseRequest": "Push both courses to main and add recorded lesson audio",
+  "production": {
+    "url": "https://app.languagethreshold.com",
+    "deploymentID": "dpl_7XyA4Wkef1ufUKMFSiCxsv1YfU9x",
+    "status": "READY",
+    "sourceCommit": "6f63e357c",
+    "verifiedAt": "2026-11-19T06:37:24.501946+00:00",
+    "evidence": "production-verification.json"
+  }
+}

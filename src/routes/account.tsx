@@ -1,3 +1,4 @@
+import { DeleteAccountRequest } from "@/components/auth/DeleteAccountRequest";
 import { promoActive } from "@/lib/reddit-offer";
 import { AppVersion } from "@/components/settings/AppVersion";
 import { DeviceVoiceHelp } from "@/components/settings/DeviceVoiceHelp";
@@ -22,6 +23,7 @@ import {
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { SubscriptionProvider, useSubscription } from "@/state/subscription-state";
 import { PwaInstallControl } from "@/components/PwaInstallControl";
+import { WeeklyPracticeChoice } from "@/components/auth/WeeklyPracticeChoice";
 
 export const Route = createFileRoute("/account")({
   component: () => (
@@ -273,9 +275,11 @@ function AccountPage() {
             <h1 className="text-2xl font-bold text-foreground">Account Settings</h1>
           </div>
 
+          <div className="mb-4"><WeeklyPracticeChoice /></div>
           <PwaInstallControl variant="card" />
           <AppVersion />
 
+          <DeleteAccountRequest />
           <ResetLearningData />
 
           {/* ── Plan card ── */}

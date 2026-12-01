@@ -14,12 +14,13 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { getCurriculum } from "../src/data/curriculum.ts";
+import { authoredCurriculum } from "../src/data/curriculum.ts";
 import { HANDWRITTEN_MODULES } from "../src/data/modules.ts";
 import { CORE60_MANIFEST } from "../src/data/core60/manifest.ts";
 import {
   stageFileRelativePath,
   manifestStageModuleId,
+  entryNativeLanguage,
   type Core60StageKind,
 } from "../src/lib/core60-stage-core.ts";
 import { validateManifest, validateStageFile } from "../src/lib/core60-validate.ts";
@@ -82,7 +83,7 @@ if (files.length > 0) {
   console.log(`Core 60: validating the manifest (${CORE60_MANIFEST.length} trade(s))`);
   report(
     "manifest",
-    validateManifest(CORE60_MANIFEST, HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id))),
+    validateManifest(CORE60_MANIFEST, HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id))),
   );
   const listed = new Set<string>();
   for (const entry of CORE60_MANIFEST) {
@@ -96,7 +97,7 @@ if (files.length > 0) {
         report(moduleId, [`listed in the manifest but ${path} does not exist`]);
         continue;
       }
-      checkFile(path, { moduleId, stage, language: entry.language, nativeLanguage: entry.nativeLanguage ?? (entry.language === "English" ? "Spanish" : "English") });
+      checkFile(path, { moduleId, stage, language: entry.language, nativeLanguage: entryNativeLanguage(entry) ?? "" });
       const content = join(CONTENT_ROOT, relative);
       if (!existsSync(content)) {
         if (strict) report(moduleId, [`no lesson content (passages, verbs) at ${content}`]);

@@ -34,14 +34,15 @@ import { HandwritingPad, type HandwritingPadHandle } from "@/components/core30/H
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { VerbPractice } from "@/components/core30/VerbPractice";
 import { GameRound } from "@/components/core30/LessonVerbGames";
-import { advanceLessonRecall, buildLessonRecall } from "@/lib/lesson-recall";
+import { advanceLessonRecall, buildLessonRecall, recallFormLines } from "@/lib/lesson-recall";
 import type { SpanishPattern } from "@/data/spanish-basics";
 import { compareAnswer } from "@/lib/answer-feedback";
 import { checkHandwritten } from "@/lib/handwriting-check";
 import { useApp, type Language } from "@/state/app-state";
 import { useFlashcards } from "@/state/flashcard-state";
-import { ACCENTS_BY_LANGUAGE, useSpeech } from "@/state/speech-state";
-import { useOwnedSpeaker } from "@/hooks/use-owned-speaker";
+import { packFor, type LanguagePack } from "@/data/language-packs/registry";
+import { getModule } from "@/data/modules";
+import { useListeningSpeaker } from "@/hooks/use-listening-speaker";
 import { lessonCardFaces, type LessonCardDirection } from "@/lib/lesson-card-direction";
 import type { LessonWord } from "@/data/curriculum";
 import type { LessonVerb } from "@/lib/lesson-content-core";
@@ -49,19 +50,23 @@ import {
   advanceDeck,
   buildListenOptions,
   buildMatchTiles,
+  clearMatchMismatch,
+  EMPTY_MATCH_BOARD,
   groupByKind,
+  MATCH_MISMATCH_MS,
+  matchTileState,
   shuffle,
   splitRounds,
+  tapMatchTile,
   vocabKey,
   wordsToAdd,
+  type MatchBoard,
   type MatchTile,
+  type MatchTileState,
+  typedAnswerHint,
 } from "@/lib/lesson-practice";
-import {
-  isCorrectTypedAnswer,
-  languageCode,
-  languageTag,
-  SPECIAL_CHARS_BY_LANGUAGE,
-} from "@/lib/lesson-words-core";
+import { isCorrectTypedAnswer, languageCode, languageTag } from "@/lib/lesson-words-core";
+import { practiceKeys, typeInPlaceholder } from "@/data/language-packs/ui-text";
 
 export type PracticeMode = "study" | "flashcards" | "match" | "verbs" | "listen" | "type" | "write";
 
@@ -76,13 +81,13 @@ export interface LessonPracticeKitProps {
   mode?: PracticeMode;
   onModeChange?: (mode: PracticeMode) => void;
   /**
-   * The language being learned (default "Spanish"). It sets the speech locale, the language
-   * names in labels, the typing check, and the language "Add to my flashcards" saves under.
-   * Each word's `es` is this language; `en` is the learner's native language.
+   * The language being learned (required: no default language). It selects the pack that sets
+   * the speech locale, the language names in labels, the typing check, and the language "Add to
+   * my flashcards" saves under. Each word's `es` is this language; `en` is the native language.
    */
-  language?: string;
-  /** The learner's native language, used only for labels (default "English"). */
-  nativeLanguage?: string;
+  language: string;
+  /** The learner's native language, used only for labels (required). */
+  nativeLanguage: string;
   matchingBatchSize?: number;
   listeningItems?: LessonWord[];
   /**
@@ -97,16 +102,21 @@ export interface LessonPracticeKitProps {
 
 interface KitLanguages {
   exactSpelling?: boolean;
+  /** The pack of `target`; null when it has none (speech and typing fail closed). */
+  pack: LanguagePack | null;
   /** Target language name, e.g. "Spanish". */
   target: string;
   /** Native language name, e.g. "English". */
   native: string;
 }
 
-const SPANISH: Language = "Spanish";
-
-const KitLanguageContext = createContext<KitLanguages>({ target: "Spanish", native: "English" });
-const useKitLanguages = () => useContext(KitLanguageContext);
+// No default pair: a kit part rendered outside LessonPracticeKit is a bug, not a Spanish lesson.
+const KitLanguageContext = createContext<KitLanguages | null>(null);
+const useKitLanguages = (): KitLanguages => {
+  const languages = useContext(KitLanguageContext);
+  if (!languages) throw new Error("Lesson practice parts must render inside LessonPracticeKit");
+  return languages;
+};
 
 const MODES: { id: PracticeMode; label: string; Icon: typeof BookOpen }[] = [
   { id: "study", label: "Study", Icon: BookOpen },
@@ -131,22 +141,21 @@ const ghostBtn =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/50 bg-card/30 px-4 py-2 text-sm font-semibold text-foreground transition-all duration-200 hover:border-gold/40 hover:bg-gold/5 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const panel = "rounded-xl border border-border/50 bg-card/30 p-4";
 
-// ─── Target-language speech (reuses the app's tts.ts + voices.ts path) ────────
+// ─── Target-language speech (the learner's listening voice from Settings) ─────
 
-function useTargetSpeaker(): (text: string) => void {
-  const { target } = useKitLanguages();
-  const { accent } = useSpeech();
-  const accents = ACCENTS_BY_LANGUAGE[target as Language] ?? ACCENTS_BY_LANGUAGE[SPANISH];
-  const defaultLocale = accents[0].code;
-  // The learner's chosen accent applies when it belongs to this language (es-MX for Spanish);
-  // otherwise the language's first accent is used.
-  const locale =
-    accent && accent.toLowerCase().startsWith(defaultLocale.slice(0, 2).toLowerCase())
-      ? accent
-      : defaultLocale;
-
-  const speakOwned = useOwnedSpeaker(locale);
-  return useCallback((text: string) => speakOwned(text, locale), [locale, speakOwned]);
+/**
+ * Every tap on a target-language word in the kit (match tiles, cards, verb forms, study rows,
+ * listening, typing and writing) is read by the learner's chosen listening voice: recorded HD
+ * audio first, then the HD voice. A device voice is used only when the learner chose it.
+ *
+ * `card` is what the mode shows right now. Moving on from it withdraws a standing "could not
+ * play in HD" notice, so its retry never reads out the previous card; audio that is already
+ * playing is left alone. Modes that speak the next word as they advance leave it out.
+ */
+function useTargetSpeaker(card?: string | number | null): (text: string) => void {
+  const { pack } = useKitLanguages();
+  const { speak } = useListeningSpeaker("lesson-kit", pack, card);
+  return useCallback((text: string) => speak(text), [speak]);
 }
 
 function SpeakButton({
@@ -268,10 +277,10 @@ function StudyMode({ words, onComplete }: { words: LessonWord[]; onComplete: () 
 // ─── 2. Flashcards ────────────────────────────────────────────────────────────
 
 function FlashcardsMode({ words, onComplete }: { words: LessonWord[]; onComplete: () => void }) {
-  const speak = useTargetSpeaker();
   const { target, native } = useKitLanguages();
   const [direction, setDirection] = useState<LessonCardDirection>("native-to-target");
   const [queue, setQueue] = useState<number[]>(() => shuffle(words.map((_, i) => i)));
+  const speak = useTargetSpeaker(queue[0] ?? null);
   const [flipped, setFlipped] = useState(false);
   const total = words.length;
   const finished = queue.length === 0;
@@ -410,13 +419,13 @@ function RecallSequence({
   pattern?: SpanishPattern;
   onComplete: () => void;
 }) {
-  const { target, native } = useKitLanguages();
-  const speak = useTargetSpeaker();
+  const { target, native, pack } = useKitLanguages();
   const sequence = useMemo(
-    () => buildLessonRecall(words, verbs, target, pattern, native),
-    [words, verbs, target, pattern, native],
+    () => buildLessonRecall(words, verbs, target, pattern),
+    [words, verbs, target, pattern],
   );
   const [queue, setQueue] = useState(() => sequence);
+  const speak = useTargetSpeaker(queue[0]?.id ?? null);
   const [revealed, setRevealed] = useState(false);
   const [skipped, setSkipped] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
@@ -452,6 +461,7 @@ function RecallSequence({
   };
   const faces = current?.kind === "card" ? lessonCardFaces(current.word, direction) : null;
   const face = revealed ? faces?.back : faces?.front;
+  const formLines = current?.kind === "card" && pack ? recallFormLines(current, pack) : [];
   if (!sequence.length) return <p role="status">No lesson cards are available yet.</p>;
   return (
     <section
@@ -508,42 +518,68 @@ function RecallSequence({
               {direction === "native-to-target" ? `${native} → ${target}` : `${target} → ${native}`}
             </button>
           </div>
-          <button
-            type="button"
-            data-testid="flashcard"
-            aria-disabled={transitioning}
-            aria-label={revealed ? "Show the front of the card" : "Flip the card"}
-            onClick={() => {
-              if (transitioning) return;
-              setRevealed((value) => !value);
-              pauseGrading();
-            }}
-            className="flex min-h-64 max-h-[55dvh] w-full flex-col items-center gap-5 overflow-y-auto rounded-3xl border border-border bg-card px-5 py-8 text-center"
-          >
-            <span className="text-sm text-muted-foreground">
-              {face?.role === "target" ? target : native}
-            </span>
-            <span
-              data-testid="recall-card-text"
-              lang={languageTag(face?.role === "target" ? target : native)}
-              className="my-auto break-words font-serif text-3xl leading-snug"
+          {/* One card: the face flips on tap as before. On the back, a verb's authored
+              conjugations keep their table (person on the left, form on the right), and each
+              row can be tapped to hear that form. */}
+          <div className="flex min-h-64 max-h-[55dvh] w-full flex-col overflow-y-auto rounded-3xl border border-border bg-card text-center text-foreground">
+            <button
+              type="button"
+              data-testid="flashcard"
+              aria-disabled={transitioning}
+              aria-label={revealed ? "Show the front of the card" : "Flip the card"}
+              onClick={() => {
+                if (transitioning) return;
+                setRevealed((value) => !value);
+                pauseGrading();
+              }}
+              className="flex w-full flex-1 cursor-pointer flex-col items-center gap-5 rounded-3xl px-5 py-8 text-center"
             >
-              {face?.text}
-            </span>
-            {revealed && current.word.note && (
-              <span className="text-sm text-muted-foreground">{current.word.note}</span>
-            )}
-            {revealed && current.forms.length > 0 && (
-              <span className="grid w-full gap-2 border-t border-border pt-4 text-left text-base">
-                {current.forms.map((form) => (
-                  <span key={form.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-                    <span className="text-muted-foreground">{form.prompt.split(" · ")[0]}</span>
-                    <span lang={languageTag(target)}>{form.answer}</span>
-                  </span>
-                ))}
+              <span className="text-sm text-muted-foreground">
+                {face?.role === "target" ? target : native}
               </span>
+              <span
+                data-testid="recall-card-text"
+                lang={languageTag(face?.role === "target" ? target : native)}
+                className="my-auto break-words font-serif text-3xl leading-snug"
+              >
+                {face?.text}
+              </span>
+              {revealed && current.word.note && (
+                <span className="text-sm text-muted-foreground">{current.word.note}</span>
+              )}
+            </button>
+            {revealed && formLines.length > 0 && (
+              <ul
+                data-testid="recall-verb-forms"
+                aria-label={`Forms of ${current.word.es}`}
+                className="grid w-full border-t border-border px-3 pb-3 pt-3 text-left text-base"
+              >
+                {formLines.map((line) => (
+                  <li key={line.id}>
+                    {/* Read out as the whole line ("yo conecto"); the authored form is spoken. */}
+                    <button
+                      type="button"
+                      data-testid="recall-verb-form"
+                      onClick={() => speak(line.form)}
+                      aria-label={`${line.text}, play ${target} audio`}
+                      className="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-2 py-1 text-left transition-colors duration-200 hover:bg-gold/10 active:bg-gold/15"
+                    >
+                      <span data-testid="recall-verb-person" className="text-muted-foreground">
+                        {line.subject}
+                      </span>
+                      <span
+                        data-testid="recall-verb-answer"
+                        lang={languageTag(target)}
+                        className="text-foreground"
+                      >
+                        {line.form}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
-          </button>
+          </div>
           <div data-testid="lesson-cards-grading" className="flex items-center gap-2">
             <SpeakButton text={current.word.es} speak={speak} />
             <button
@@ -618,6 +654,13 @@ function RecallSequence({
 
 // ─── 3. Memory match ──────────────────────────────────────────────────────────
 
+const MATCH_TILE_STYLE: Record<MatchTileState, string> = {
+  matched: "pointer-events-none border-border/20 bg-transparent opacity-25",
+  wrong: "border-red-500/60 bg-red-500/10",
+  selected: "border-gold bg-gold/20",
+  idle: "border-border/50 bg-card/30 hover:border-gold/40",
+};
+
 function MatchMode({
   words,
   onComplete,
@@ -627,19 +670,17 @@ function MatchMode({
   onComplete: () => void;
   maxPairs?: number;
 }) {
-  const speak = useTargetSpeaker();
   const { target, native } = useKitLanguages();
   const terms = useMemo(() => words.filter((w) => w.kind === "term"), [words]);
   const [rounds, setRounds] = useState(() => splitRounds(shuffle(terms), maxPairs));
   const [roundIndex, setRoundIndex] = useState(0);
+  const speak = useTargetSpeaker(roundIndex);
   const [tiles, setTiles] = useState<MatchTile[]>(() =>
     rounds[0] ? buildMatchTiles(rounds[0]) : [],
   );
-  const [selected, setSelected] = useState<string | null>(null);
-  const [matched, setMatched] = useState<Set<number>>(new Set());
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [board, setBoard] = useState<MatchBoard>(EMPTY_MATCH_BOARD);
   const [finished, setFinished] = useState(false);
-  const [mistakes, setMistakes] = useState(0);
+  const { matched, mistakes } = board;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -650,7 +691,7 @@ function MatchMode({
   );
 
   const round = rounds[roundIndex] ?? [];
-  const roundDone = round.length > 0 && matched.size === round.length;
+  const roundDone = round.length > 0 && matched.length === round.length;
   const lastRound = roundIndex >= rounds.length - 1;
 
   if (terms.length < 2) {
@@ -662,47 +703,28 @@ function MatchMode({
   }
 
   const tap = (tile: MatchTile) => {
-    if (wrong.length > 0 || matched.has(tile.pairId) || roundDone) return;
-    if (tile.side === "es") speak(tile.text);
-    if (selected === null) {
-      setSelected(tile.id);
-      return;
-    }
-    if (selected === tile.id) {
-      setSelected(null);
-      return;
-    }
-    const first = tiles.find((t) => t.id === selected);
-    if (!first || first.side === tile.side) {
-      setSelected(tile.id);
-      return;
-    }
-    if (first.pairId === tile.pairId) {
-      const next = new Set(matched);
-      next.add(tile.pairId);
-      setMatched(next);
-      setSelected(null);
-      if (next.size === round.length && lastRound) {
+    const result = tapMatchTile(board, tiles, tile);
+    if (result.outcome === "ignored") return;
+    if (result.speak) speak(result.speak);
+    setBoard(result.board);
+    if (result.outcome === "matched") {
+      if (result.board.matched.length === round.length && lastRound) {
         setFinished(true);
         onComplete();
       }
       return;
     }
-    setMistakes((m) => m + 1);
-    setWrong([first.id, tile.id]);
-    timer.current = setTimeout(() => {
-      setWrong([]);
-      setSelected(null);
-    }, 600);
+    if (result.outcome === "mismatch") {
+      // Both tiles show red, then clear together so the learner can try them again.
+      timer.current = setTimeout(() => setBoard(clearMatchMismatch), MATCH_MISMATCH_MS);
+    }
   };
 
   const nextRound = () => {
     const next = roundIndex + 1;
     setRoundIndex(next);
     setTiles(buildMatchTiles(rounds[next]));
-    setMatched(new Set());
-    setSelected(null);
-    setWrong([]);
+    setBoard((previous) => ({ ...EMPTY_MATCH_BOARD, mistakes: previous.mistakes }));
   };
 
   const restart = () => {
@@ -710,16 +732,13 @@ function MatchMode({
     setRounds(nextRounds);
     setRoundIndex(0);
     setTiles(buildMatchTiles(nextRounds[0]));
-    setMatched(new Set());
-    setSelected(null);
-    setWrong([]);
-    setMistakes(0);
+    setBoard(EMPTY_MATCH_BOARD);
     setFinished(false);
   };
 
   const totalPairs = terms.length;
   const donePairs =
-    rounds.slice(0, roundIndex).reduce((sum, r) => sum + r.length, 0) + matched.size;
+    rounds.slice(0, roundIndex).reduce((sum, r) => sum + r.length, 0) + matched.length;
 
   return (
     <div className="space-y-3">
@@ -735,15 +754,18 @@ function MatchMode({
 
       <div className="grid grid-cols-2 gap-2">
         {tiles.map((tile) => {
-          const isMatched = matched.has(tile.pairId);
-          const isSelected = selected === tile.id;
-          const isWrong = wrong.includes(tile.id);
+          const tileState = matchTileState(board, tile);
+          const isMatched = tileState === "matched";
+          const isWrong = tileState === "wrong";
+          // The first tile stays the selection (pressed) while both show red.
+          const isSelected = board.selected === tile.id;
           return (
             <button
               key={tile.id}
               type="button"
               data-testid="match-tile"
               data-matched={isMatched ? "true" : "false"}
+              data-wrong={isWrong ? "true" : "false"}
               disabled={isMatched}
               aria-pressed={isSelected}
               onClick={() => tap(tile)}
@@ -751,13 +773,8 @@ function MatchMode({
               className={cn(
                 "min-h-[56px] cursor-pointer break-words rounded-xl border px-2 py-2 text-sm font-semibold transition-all duration-200 active:scale-[0.97]",
                 tile.side === "es" ? "text-gold" : "text-foreground",
-                isMatched && "pointer-events-none border-border/20 bg-transparent opacity-25",
-                !isMatched && isSelected && "border-gold bg-gold/20",
-                !isMatched && isWrong && "border-red-500/60 bg-red-500/10",
-                !isMatched &&
-                  !isSelected &&
-                  !isWrong &&
-                  "border-border/50 bg-card/30 hover:border-gold/40",
+                // Red wins over the selection highlight, so BOTH tiles of a wrong pair show it.
+                MATCH_TILE_STYLE[tileState],
               )}
             >
               {tile.text}
@@ -765,6 +782,10 @@ function MatchMode({
           );
         })}
       </div>
+      {/* Colour is not the only signal: the miss is also announced. */}
+      <span className="sr-only" aria-live="polite">
+        {board.wrong.length > 0 ? "Not a match. Try again." : ""}
+      </span>
 
       {roundDone && !lastRound && (
         <button type="button" className={cn(primaryBtn, "w-full")} onClick={nextRound}>
@@ -800,13 +821,15 @@ function ListenMode({
   onComplete: () => void;
   contextual?: boolean;
 }) {
-  const speak = useTargetSpeaker();
   const { target, native } = useKitLanguages();
   const [order, setOrder] = useState<LessonWord[]>(() => shuffle(words));
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  // The card is the run, not the word: Next speaks the upcoming word before it is shown, and
+  // that newer word already takes the place of an older notice.
+  const speak = useTargetSpeaker(finished ? "score" : "run");
 
   const current = order[index];
   const options = useMemo(
@@ -943,26 +966,31 @@ function ListenMode({
 // ─── 5. Type it ───────────────────────────────────────────────────────────────
 
 function TypeMode({ words, onComplete }: { words: LessonWord[]; onComplete: () => void }) {
-  const speak = useTargetSpeaker();
-  const { target, exactSpelling } = useKitLanguages();
-  const specialChars = SPECIAL_CHARS_BY_LANGUAGE[target] ?? [];
+  const { target, exactSpelling, pack } = useKitLanguages();
+  const specialChars = pack ? practiceKeys(pack) : [];
   const [order, setOrder] = useState<LessonWord[]>(() => shuffle(words));
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState("");
   const [result, setResult] = useState<"right" | "wrong" | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const speak = useTargetSpeaker(finished ? null : index);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const current = order[index];
   if (words.length === 0 || !current) return null;
+  // The pack's taught near miss (wrong mark, protected pair, missing article), once graded.
+  const typedHint =
+    result === "wrong" && pack !== null && !exactSpelling
+      ? typedAnswerHint(value, current.es, pack)
+      : null;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (result !== null || !value.trim()) return;
     const correct = exactSpelling
       ? soundSpellingMatches(value, current.es)
-      : isCorrectTypedAnswer(value, current.es);
+      : pack !== null && isCorrectTypedAnswer(value, current.es, pack);
     setResult(correct ? "right" : "wrong");
     if (correct) setScore((s) => s + 1);
     speak(current.es);
@@ -1037,7 +1065,7 @@ function TypeMode({ words, onComplete }: { words: LessonWord[]; onComplete: () =
         spellCheck={false}
         enterKeyHint="done"
         aria-label={`Your ${target} answer`}
-        placeholder={target === "Spanish" ? "Escribe en español" : `Type in ${target}`}
+        placeholder={typeInPlaceholder(pack, target)}
         className={cn(
           "min-h-12 w-full rounded-xl border bg-background px-3 text-base text-foreground outline-none transition-colors duration-200 focus:border-gold",
           result === "right" && "border-emerald-500/60",
@@ -1091,6 +1119,14 @@ function TypeMode({ words, onComplete }: { words: LessonWord[]; onComplete: () =
               scoredCorrect={result === "right"}
               action={<SpeakButton text={current.es} speak={speak} className="h-9 w-9" />}
             />
+            {typedHint ? (
+              <p
+                data-testid="typing-hint"
+                className="break-words text-xs font-semibold text-foreground"
+              >
+                {typedHint.text}
+              </p>
+            ) : null}
             {current.note ? (
               <p className="break-words text-xs text-muted-foreground">{current.note}</p>
             ) : null}
@@ -1205,8 +1241,7 @@ function WritingWorkspace({
 }
 
 function WriteMode({ words, onComplete }: { words: LessonWord[]; onComplete: () => void }) {
-  const speak = useTargetSpeaker();
-  const { target, native } = useKitLanguages();
+  const { target, native, pack } = useKitLanguages();
   const readInk = useHandwritingReader(target);
   const online = useOnline();
   const grouped = useMemo(() => groupByKind(words), [words]);
@@ -1237,6 +1272,7 @@ function WriteMode({ words, onComplete }: { words: LessonWord[]; onComplete: () 
   const index = stage === "copy" ? copyIndex : answerIndex;
   const word = list[index];
   const finished = stage === "copy" ? copyFinished : answerFinished;
+  const speak = useTargetSpeaker(finished ? null : `${stage}:${index}`);
 
   /** A fresh pad: clears the writing. Used by Start over and when moving to another word. */
   const resetStep = () => {
@@ -1497,8 +1533,8 @@ function WriteMode({ words, onComplete }: { words: LessonWord[]; onComplete: () 
               const text = result.outcome.text;
               const matched =
                 stage === "copy"
-                  ? compareAnswer(text, word.es, target).verdict === "correct"
-                  : checkHandwritten(text, word.es, word.kind).accepted;
+                  ? pack !== null && compareAnswer(text, word.es, pack).verdict === "correct"
+                  : pack !== null && checkHandwritten(text, word.es, word.kind, pack).accepted;
               return (
                 <>
                   <AnswerFeedback
@@ -1733,8 +1769,8 @@ export function LessonPracticeKit({
   initialMode = "study",
   mode: controlledMode,
   onModeChange,
-  language = "Spanish",
-  nativeLanguage = "English",
+  language,
+  nativeLanguage,
   matchingBatchSize,
   listeningItems,
   verbs,
@@ -1746,10 +1782,12 @@ export function LessonPracticeKit({
     () => ({
       target: language,
       native: nativeLanguage,
+      pack: packFor(language),
+      // Exact spelling only in the sound lab, and only for the pair it was authored for.
       exactSpelling:
-        language === "Spanish" &&
-        nativeLanguage === "English" &&
-        /^(foundation-|master-)?sound-like-a-native$/.test(moduleId),
+        /^(foundation-|master-)?sound-like-a-native$/.test(moduleId) &&
+        getModule(moduleId)?.authoredPair?.target === language &&
+        getModule(moduleId)?.authoredPair?.native === nativeLanguage,
     }),
     [language, nativeLanguage, moduleId],
   );

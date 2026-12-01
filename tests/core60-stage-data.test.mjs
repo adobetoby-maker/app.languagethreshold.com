@@ -3,9 +3,13 @@
 // src/data/core60-stages.ts): the stage file format reproduces roofing's hand-written stages
 // exactly, the validator enforces the generator contract, catalog entries and paths are derived
 // from the manifest, and the shipped (empty) manifest leaves every current module unchanged.
+import {
+  catalogCoreModules,
+  catalogManifestEntries,
+} from "../src/data/language-packs/catalog-modules.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CURRICULA, getCurriculum } from "../src/data/curriculum.ts";
+import { CURRICULA, authoredCurriculum } from "../src/data/curriculum.ts";
 import { HANDWRITTEN_MODULES, MODULES, getModule } from "../src/data/modules.ts";
 import { CORE60_MANIFEST } from "../src/data/core60/manifest.ts";
 import { FOUNDATION_ROOFING_FOCUS } from "../src/data/foundation-roofing-curriculum.ts";
@@ -239,7 +243,7 @@ test("shared Foreman base keeps Spanish IDs and assigns Japanese stages their ow
     foundation: { moduleId: "foundation-japanese-construction-foreman" },
   };
   const manifest = [spanish, japanese];
-  assert.deepEqual(validateManifest(manifest, HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id))), []);
+  assert.deepEqual(validateManifest(manifest, HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id))), []);
   assert.equal(manifestStageModuleId(spanish, "foundation"), "foundation-construction-foreman");
   assert.equal(manifestStageModuleId(japanese, "foundation"), "foundation-japanese-construction-foreman");
   assert.equal(findStageEntry(manifest, "foundation-construction-foreman", "Japanese", "English"), null);
@@ -249,7 +253,7 @@ test("shared Foreman base keeps Spanish IDs and assigns Japanese stages their ow
   const modules = withDerivedStageModules(HANDWRITTEN_MODULES, manifest);
   assert.equal(modules.find((m) => m.id === "foundation-construction-foreman")?.languages?.[0], "Spanish");
   assert.equal(modules.find((m) => m.id === "foundation-japanese-construction-foreman")?.languages?.[0], "Japanese");
-  assert.ok(validateManifest([spanish, { ...japanese, foundation: {} }], HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id)))
+  assert.ok(validateManifest([spanish, { ...japanese, foundation: {} }], HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id)))
     .some((error) => error.includes("listed for more than one pair")));
 });
 
@@ -261,7 +265,7 @@ test("French stages on a shared base keep French progress ids and French/English
     master: { moduleId: "master-french-electrician" },
   };
   const manifest = [spanish, french];
-  assert.deepEqual(validateManifest(manifest, HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id))), []);
+  assert.deepEqual(validateManifest(manifest, HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id))), []);
   const frenchModules = withDerivedStageModules(HANDWRITTEN_MODULES, manifest);
   const frenchStage = frenchModules.find((module) => module.id === "foundation-french-electrician");
   assert.deepEqual(frenchStage.authoredPair, { target: "French", native: "English" });
@@ -280,15 +284,20 @@ test("French stages on a shared base keep French progress ids and French/English
   assert.equal(core60PathOfPair("foundation-roofing", "Spanish", "English")?.tradeModuleId, "roofing");
   assert.ok(validateManifest([
     { base: "spanish-basics", language: "French", nativeLanguage: "English", foundation: { moduleId: "foundation-french-basics" } },
-  ], HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id)))
+  ], HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id)))
     .some((error) => error.includes("use a separate base module for French/English")));
 });
 
 test("the shipped manifest is valid and leaves every current module exactly as written", () => {
-  assert.deepEqual(validateManifest(CORE60_MANIFEST, HANDWRITTEN_MODULES, (id) => Boolean(getCurriculum(id))), []);
-  const listed = new Set(CORE60_MANIFEST.flatMap((e) => [`foundation-${e.base}`, `master-${e.base}`]));
+  assert.deepEqual(validateManifest(CORE60_MANIFEST, HANDWRITTEN_MODULES, (id) => Boolean(authoredCurriculum(id))), []);
+  const catalogEntries = catalogManifestEntries(HANDWRITTEN_MODULES);
+  const listed = new Set([
+    ...CORE60_MANIFEST.flatMap((e) => [`foundation-${e.base}`, `master-${e.base}`]),
+    ...catalogEntries.flatMap((e) => [e.foundation.moduleId, e.master.moduleId]),
+  ]);
+  const catalogCores = new Set(catalogCoreModules(HANDWRITTEN_MODULES).map((m) => m.id));
   assert.deepEqual(
-    MODULES.filter((m) => !listed.has(m.id)),
+    MODULES.filter((m) => !listed.has(m.id) && !catalogCores.has(m.id)),
     [...HANDWRITTEN_MODULES],
   );
   // Roofing keeps its hand-written path row.
@@ -304,7 +313,7 @@ test("the manifest validator catches unknown bases, missing stages and hand-writ
       { base: "electrician", language: "Spanish", master: {} },
     ],
     HANDWRITTEN_MODULES,
-    (id) => Boolean(getCurriculum(id)),
+    (id) => Boolean(authoredCurriculum(id)),
   );
   assert.ok(errors.includes('manifest entry "no-such-module": no module with that id'));
   assert.ok(errors.includes('manifest entry "electrician": lists no stage'));
@@ -313,7 +322,7 @@ test("the manifest validator catches unknown bases, missing stages and hand-writ
 });
 
 test("the manifest validator rejects a language the app does not support", () => {
-  const hasCurriculum = (id) => Boolean(getCurriculum(id));
+  const hasCurriculum = (id) => Boolean(authoredCurriculum(id));
   // Electrician lists no languages of its own, so only the app's language list can reject these.
   assert.equal(getModule("electrician").languages, undefined);
   for (const language of ["Klingon", "spanish", "Es", "Swedish"]) {
@@ -360,7 +369,7 @@ test("a manifest trade gets a path; a stage not listed yet is Coming soon, not a
     electrician.steps.map((s) => [s.stage, s.moduleId, s.label, s.available]),
     [
       ["foundation", "foundation-electrician", "Foundation · 10 lessons · free", true],
-      ["core", "electrician", `Core 30 · ${getCurriculum("electrician").lessons.length} lessons`, true],
+      ["core", "electrician", `Core 30 · ${authoredCurriculum("electrician").lessons.length} lessons`, true],
       ["master", "master-electrician", "Master 20 · 20 lessons", true],
     ],
   );
@@ -401,9 +410,9 @@ test("the registry answers getCurriculum for a registered stage, and nothing els
   assert.equal(stageCurriculum("electrician"), null);
   const curriculum = stageCurriculumFromFile({ ...roofingStageFile("master"), module: "master-registry-probe" });
   registerStageCurriculum(curriculum);
-  assert.equal(getCurriculum("master-registry-probe"), curriculum);
-  assert.equal(getCurriculum("roofing"), CURRICULA.roofing);
-  assert.equal(getCurriculum("no-such-module"), null);
+  assert.equal(stageCurriculum("master-registry-probe"), curriculum);
+  assert.equal(authoredCurriculum("roofing"), CURRICULA.roofing);
+  assert.equal(authoredCurriculum("no-such-module"), null);
 });
 
 test("vosotros: pronouns and verb forms are flagged in Spanish-target text", () => {

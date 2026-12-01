@@ -18,6 +18,7 @@ import { useApp } from "@/state/app-state";
 import { useLibrary } from "@/state/library-state";
 import { useNotes } from "@/state/notes-state";
 import { useSpeech } from "@/state/speech-state";
+import { useReadingNoticeScope } from "@/hooks/use-listening-speaker";
 import { useTutor } from "@/state/tutor-state";
 import { AnnotatedSentence } from "./AnnotatedSentence";
 import { FuriganaText, type FuriganaScript } from "./FuriganaText";
@@ -32,6 +33,7 @@ import { LibraryDrawer } from "@/components/library/LibraryDrawer";
 import { ModuleMatchPanel } from "@/components/modules/ModuleMatchPanel";
 import { ModuleStudyGuide } from "@/components/modules/ModuleStudyGuide";
 import { getAvailableModuleLessons } from "@/data/module-starters";
+import { catalogLessonPack } from "@/data/language-packs/catalog-lessons";
 import { ActionHint } from "@/components/onboarding/AppTour";
 import { recordPaneTap } from "@/lib/learning-guidance";
 import { LessonReturnPill } from "@/components/core30/LessonReturnPill";
@@ -563,6 +565,10 @@ export function ParallelReader() {
     setChapterIndex(0);
   }, [selected.id]);
 
+  // A sentence or passage that could not play in HD belongs to this text and chapter: opening
+  // another one withdraws its notice, so a retry never reads the old text over the new one.
+  useReadingNoticeScope(`${selected.id}:${safeChapterIndex}`);
+
   const readerLocationRef = useRef(`${selected.id}:${safeChapterIndex}`);
   const currentSourceContext = tutor.contextFor(selected.id);
   useEffect(() => {
@@ -685,6 +691,18 @@ export function ParallelReader() {
             {currentLessonIndex < 0 ? "Start" : "Next"} <ChevronRight className="h-3 w-3" />
           </button>
         </div>
+      )}
+
+      {/* French and Italian: the module's course readings are not in the Reader yet. Each lesson's
+          own reading opens from its lesson page ("Open in full Reader"). */}
+      {lessonIds.length <= 1 && catalogLessonPack(state.selectedLanguage) && (
+        <p
+          data-testid="reader-course-readings-unavailable"
+          className="reader-reading-nav mb-3 rounded-xl border border-border/50 bg-card/40 px-3 py-2 text-xs text-muted-foreground"
+        >
+          Course readings are not available in the {catalogLessonPack(state.selectedLanguage)!.name}{" "}
+          Reader yet. Each lesson's reading opens from its lesson page.
+        </p>
       )}
 
       {/* Library bar */}
@@ -995,6 +1013,7 @@ export function ParallelReader() {
               >
                 <Pane
                   pane="left"
+                  language={state.nativeLanguage}
                   sentences={activeSentences.map((s) => s.en)}
                   size={size}
                   annotations={annotations}
@@ -1069,6 +1088,7 @@ export function ParallelReader() {
             >
               <Pane
                 pane="right"
+                language={state.selectedLanguage}
                 sentences={activeSentences.map((s) => s.target)}
                 size={size}
                 annotations={annotations}
@@ -1164,8 +1184,11 @@ function Pane({
   furiganaScript = "hiragana",
   romajaMode = "off",
   pinyinMode = "off",
+  language,
 }: {
   pane: "left" | "right";
+  /** Language this pane's text is written in. */
+  language?: string;
   sentences: string[];
   size: TextSize;
   annotations: ReturnType<typeof useNotes>["annotations"];
@@ -1267,6 +1290,7 @@ function Pane({
                 text={s}
                 annotations={sentenceAnns}
                 onWordClick={wrappedWordClick}
+                language={language}
               />
             )}
           </p>

@@ -1,4 +1,3 @@
-import { HdAudioPolicy } from "./hd-audio-policy";
 import { hdCourseVoice } from "@/lib/hd-course-voice";
 import {
   DEFAULT_STANDARD_VOICES,
@@ -23,58 +22,25 @@ import {
 import { toast } from "sonner";
 import type { Language } from "./app-state";
 import { decodeGoogleVoicePreference } from "@/data/mission-tts";
+import { accentsFor, defaultAccentFor, type AccentOption } from "@/lib/speech-accents";
 import { DEVICE_DEFAULT_VOICE } from "@/data/mobile-voice";
 import { configureUtterance } from "@/lib/voices";
-import { needsRemoteTTS, speakRemote, stopRemoteTTS } from "@/lib/tts";
+import { hasRecordedListeningAudio, needsRemoteTTS, speakRemote, stopRemoteTTS } from "@/lib/tts";
+import {
+  listeningIssueCopy,
+  listeningNoticeId,
+  planListening,
+  rememberedHdVoice,
+  type ListeningIssueReason,
+  type ListeningPlan,
+  type ListeningPlaybackSource,
+  type RememberedHdVoice,
+} from "@/lib/listening-audio";
 
 export type SpeechMode = "word" | "sentence" | "paragraph";
 
-export interface AccentOption {
-  code: string;
-  label: string;
-}
-
-export const ACCENTS_BY_LANGUAGE: Record<Language, AccentOption[]> = {
-  Spanish: [
-    { code: "es-CR", label: "Costa Rica · default" },
-    { code: "es-MX", label: "México (es-MX)" },
-    { code: "es-GT", label: "Guatemala (es-GT)" },
-    { code: "es-CO", label: "Colombia (es-CO)" },
-    { code: "es-PE", label: "Perú (es-PE)" },
-    { code: "es-CL", label: "Chile (es-CL)" },
-    { code: "es-AR", label: "Argentina (es-AR)" },
-    { code: "es-419", label: "Latin America · general" },
-    { code: "es-US", label: "US Spanish (es-US)" },
-    { code: "es-ES", label: "Spain (es-ES)" },
-  ],
-  French: [
-    { code: "fr-FR", label: "France (fr-FR)" },
-    { code: "fr-CA", label: "Québec (fr-CA)" },
-  ],
-  German: [
-    { code: "de-DE", label: "Germany (de-DE)" },
-    { code: "de-AT", label: "Austria (de-AT)" },
-    { code: "de-CH", label: "Switzerland (de-CH)" },
-  ],
-  Italian: [{ code: "it-IT", label: "Italy (it-IT)" }],
-  Japanese: [{ code: "ja-JP", label: "Japan (ja-JP)" }],
-  Chinese: [{ code: "zh-CN", label: "Mainland China (zh-CN)" }],
-  Korean: [{ code: "ko-KR", label: "South Korea (ko-KR)" }],
-  Portuguese: [
-    { code: "pt-BR", label: "Brazil (pt-BR)" },
-    { code: "pt-PT", label: "Portugal (pt-PT)" },
-  ],
-  Pashto: [{ code: "ps-AF", label: "Afghanistan (ps-AF)" }],
-  English: [
-    { code: "en-US", label: "United States (en-US)" },
-    { code: "en-GB", label: "United Kingdom (en-GB)" },
-    { code: "en-CA", label: "Canada (en-CA)" },
-    { code: "en-IE", label: "Ireland (en-IE)" },
-    { code: "en-AU", label: "Australia (en-AU)" },
-    { code: "en-NZ", label: "New Zealand (en-NZ)" },
-    { code: "en-ZA", label: "South Africa (en-ZA)" },
-  ],
-};
+export type { AccentOption };
+export { ACCENTS_BY_LANGUAGE } from "@/lib/speech-accents";
 
 interface PlaybackInfo {
   mode: SpeechMode;
@@ -91,9 +57,41 @@ interface SpeechCtx {
   accentsForLanguage: AccentOption[];
   voiceURI: string | null;
   setVoiceURI: (uri: string | null) => void;
+  /**
+   * Counts the learner's own voice picks. A voice that only finished resolving (the voice list
+   * loaded, the connection came back) leaves it unchanged, so audio that is already playing is
+   * not cut off for it.
+   */
+  voiceChoice: number;
   settingsHydrated: boolean;
   voiceSettings: StandardVoiceSettings;
   setVoiceSettings: (patch: Partial<StandardVoiceSettings>) => void;
+
+  // Listening route: HD voice (recorded audio, then the HD cloud voice) or this device's voice.
+  /** The route for the learner's accent, for labels. */
+  listening: ListeningPlan;
+  /** The route right now for a locale of the language being learned (defaults to the accent). */
+  listeningPlan: (locale?: string) => ListeningPlan;
+  /** True while the learner has let this device's voice fill in for unavailable HD audio. */
+  listeningFallback: boolean;
+  /**
+   * HD audio could not play: say so, and offer a retry or this device's voice.
+   * The notice belongs to the playback that failed. Its buttons work once, and only while
+   * `isCurrent` holds and it is still the standing notice; after that neither the retry nor
+   * the switch to this device's voice happens. Returns a function that withdraws the notice.
+   */
+  reportListeningIssue: (
+    reason: ListeningIssueReason | undefined,
+    retry: () => void,
+    isCurrent: () => boolean,
+  ) => () => void;
+  /** Audio became audible: clear a standing notice; HD playing again ends the device fill-in. */
+  noteListeningPlayed: (source?: ListeningPlaybackSource) => void;
+  /**
+   * Withdraws the standing notice about reading (word, sentence, passage) that could not play
+   * in HD. For a surface that now shows something else; playback itself is not touched.
+   */
+  forgetReadingNotice: () => void;
 
   // Last clicked word (from WordCard)
   lastWord: string | null;
@@ -128,6 +126,7 @@ interface SavedSpeech {
   voiceByLang?: Record<string, string>;
   accentByLang?: Record<string, string>;
   standardVoicesByLang?: Record<string, StandardVoiceSettings>;
+  hdVoiceByLang?: Record<string, RememberedHdVoice>;
 }
 const RECENT_WORDS_CAP = 20;
 
@@ -163,22 +162,54 @@ export function SpeechProvider({
       (actor === null || isCurrentUser(actor)),
     [actor, isCurrentUser],
   );
+  // The standing "HD voice could not play this" notice, by serial (0: none). A notice's buttons
+  // work once, and only while it is still the standing notice for the playback that raised it.
+  const noticeSerialRef = useRef(0);
+  const standingNoticeRef = useRef(0);
+  const dismissListeningNotice = useCallback(() => {
+    const serial = standingNoticeRef.current;
+    standingNoticeRef.current = 0;
+    if (serial) toast.dismiss(listeningNoticeId(serial));
+  }, []);
+  // Withdraws the notice raised by this provider's own reading (word, sentence, passage).
+  const readingNoticeRef = useRef<(() => void) | null>(null);
+  const forgetReadingNotice = useCallback(() => {
+    const withdraw = readingNoticeRef.current;
+    readingNoticeRef.current = null;
+    withdraw?.();
+  }, []);
   const invalidatePlayback = useCallback(() => {
     playbackEpochRef.current += 1;
     cancelledRef.current = true;
     queueRef.current = [];
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = null;
-  }, []);
+    // Reading that was stopped or replaced has nothing left to retry.
+    forgetReadingNotice();
+  }, [forgetReadingNotice]);
   const device = useLearnerDeviceStore("speech");
   const recentDevice = useLearnerDeviceStore("heardWords");
   const [historyHydrated, setHistoryHydrated] = useState(false);
-  const accentsForLanguage = ACCENTS_BY_LANGUAGE[language];
+  const accentsForLanguage = accentsFor(language);
+  const defaultAccent = defaultAccentFor(language);
   const [rate, setRateState] = useState(1);
-  const [accent, setAccentState] = useState(accentsForLanguage[0].code);
+  const [accent, setAccentState] = useState(defaultAccent);
   const [voiceURI, setVoiceURIState] = useState<string | null>(null);
+  const voiceURIRef = useRef(voiceURI);
+  voiceURIRef.current = voiceURI;
+  const [voiceChoice, setVoiceChoice] = useState(0);
   const [voiceSettings, setVoiceSettingsState] = useState(DEFAULT_STANDARD_VOICES);
   const [settingsHydrated, setSettingsHydrated] = useState(false);
+  const voiceSettingsRef = useRef(voiceSettings);
+  voiceSettingsRef.current = voiceSettings;
+  // "Use device voice" on an HD notice: this device's voice fills in until HD audio plays
+  // again. Never saved; a reload, another account, language or voice setting starts strict.
+  const [listeningFallback, setListeningFallbackState] = useState(false);
+  const listeningFallbackRef = useRef(false);
+  const setListeningFallback = useCallback((allowed: boolean) => {
+    listeningFallbackRef.current = allowed;
+    setListeningFallbackState(allowed);
+  }, []);
   const voiceLanguageRef = useRef(language);
   const [lastWord, setLastWordState] = useState<string | null>(null);
   const [recentWords, setRecentWords] = useState<string[]>([]);
@@ -260,12 +291,12 @@ export function SpeechProvider({
         typeof savedAccent === "string" &&
           accentsForLanguage.some((option) => option.code === savedAccent)
           ? savedAccent
-          : accentsForLanguage[0].code,
+          : defaultAccent,
       );
     } catch {
       setVoiceURIState(null);
       setVoiceSettingsState(DEFAULT_STANDARD_VOICES);
-      setAccentState(accentsForLanguage[0].code);
+      setAccentState(defaultAccent);
     }
     invalidatePlayback();
     // Stop any active speech
@@ -273,6 +304,8 @@ export function SpeechProvider({
       window.speechSynthesis.cancel();
     }
     stopRemoteTTS();
+    setListeningFallback(false);
+    dismissListeningNotice();
     setPlaying(false);
     setCurrent(null);
     setActiveSentenceIndex(-1);
@@ -285,12 +318,14 @@ export function SpeechProvider({
     return () => {
       mountedRef.current = false;
       invalidatePlayback();
+      // A notice never outlives the account it was raised for.
+      dismissListeningNotice();
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
       stopRemoteTTS();
     };
-  }, [invalidatePlayback]);
+  }, [invalidatePlayback, dismissListeningNotice]);
 
   const stop = useCallback(() => {
     invalidatePlayback();
@@ -310,13 +345,24 @@ export function SpeechProvider({
   const setVoiceSettings = useCallback(
     (patch: Partial<StandardVoiceSettings>) => {
       stop();
+      // A new voice choice starts strict again: nothing fills in unless the learner says so.
+      setListeningFallback(false);
+      dismissListeningNotice();
+      // A new listening gender drops the previous gender's voice at once, so a quick tap is
+      // never read by it while the new voice resolves. Speaking-only changes keep the voice.
+      if (
+        patch.listeningGender !== undefined &&
+        patch.listeningGender !== voiceSettingsRef.current.listeningGender
+      )
+        setVoiceURIState((current) => (decodeGoogleVoicePreference(current) ? null : current));
       setVoiceSettingsState((current) => readStandardVoiceSettings({ ...current, ...patch }));
     },
-    [stop],
+    [stop, setListeningFallback, dismissListeningNotice],
   );
 
-  // Standard Google listening voice on every platform, with an honest device fallback
-  // for signed-out learners or an unavailable provider. The account subtree owns this request.
+  // Standard Google listening voice on every platform. Signed-out learners and an unavailable
+  // provider get no cloud voice; what plays then is decided by planListening (recorded audio,
+  // an honest notice, or the device voice the learner chose). The account subtree owns this request.
   useEffect(() => {
     if (!settingsHydrated) return;
     const controller = new AbortController();
@@ -324,18 +370,36 @@ export function SpeechProvider({
       setVoiceURIState(DEVICE_DEFAULT_VOICE);
       return () => controller.abort();
     }
+    const gender = voiceSettings.listeningGender;
+    // The voice resolved earlier for this accent and gender is usable at once, and offline:
+    // recorded and saved clips keep playing while the voice list cannot be fetched.
+    const remembered = rememberedHdVoice(device.read(), language, accent, gender);
+    if (remembered) setVoiceURIState(remembered);
     const refresh = () => {
       getMissionTtsCapabilities(accent, controller.signal)
         .then((capabilities) => {
           if (controller.signal.aborted || !isCurrentUser(actor)) return;
           const voice = capabilities.ready
-            ? standardGoogleVoice(capabilities.voices, accent, voiceSettings.listeningGender)
+            ? standardGoogleVoice(capabilities.voices, accent, gender)
             : null;
-          setVoiceURIState(voice ? encodeGoogleVoicePreference(voice) : DEVICE_DEFAULT_VOICE);
+          const resolved = voice ? encodeGoogleVoicePreference(voice) : null;
+          setVoiceURIState(resolved ?? DEVICE_DEFAULT_VOICE);
+          // Remember it for this language only while the accent really belongs to it (a
+          // language switch can run this once more with the previous accent).
+          if (!accentsForLanguage.some((option) => option.code === accent)) return;
+          try {
+            const prev = (device.read() as SavedSpeech | null) ?? {};
+            const hdVoiceByLang = { ...(prev.hdVoiceByLang ?? {}) };
+            if (resolved) hdVoiceByLang[language] = { accent, gender, voiceURI: resolved };
+            else delete hdVoiceByLang[language];
+            device.write({ ...prev, hdVoiceByLang });
+          } catch {
+            /* ignore */
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted && isCurrentUser(actor))
-            setVoiceURIState(DEVICE_DEFAULT_VOICE);
+            setVoiceURIState(remembered ?? DEVICE_DEFAULT_VOICE);
         });
     };
     refresh();
@@ -346,7 +410,16 @@ export function SpeechProvider({
       if (typeof window !== "undefined" && window.removeEventListener)
         window.removeEventListener("online", refresh);
     };
-  }, [actor, accent, voiceSettings.listeningGender, settingsHydrated, isCurrentUser]);
+  }, [
+    actor,
+    accent,
+    voiceSettings.listeningGender,
+    settingsHydrated,
+    isCurrentUser,
+    device,
+    language,
+    accentsForLanguage,
+  ]);
 
   const setRate = useCallback((n: number) => {
     setRateState(n);
@@ -354,6 +427,8 @@ export function SpeechProvider({
   const setAccent = useCallback(
     (c: string) => {
       setAccentState(c);
+      setListeningFallback(false);
+      dismissListeningNotice();
       // A prior voice selection must not silently keep a Spain accent after
       // the learner switches to Costa Rica, Mexico, or another locale.
       setVoiceURIState((current) =>
@@ -368,9 +443,15 @@ export function SpeechProvider({
         /* ignore */
       }
     },
-    [language, device],
+    [language, device, setListeningFallback, dismissListeningNotice],
   );
-  const setVoiceURI = useCallback((uri: string | null) => setVoiceURIState(uri), []);
+  const setVoiceURI = useCallback((uri: string | null) => {
+    // Replacing a settled voice is the learner's own pick. Filling in a voice that had not
+    // resolved yet is not a different voice for audio that is already playing.
+    if (voiceURIRef.current !== null && uri !== voiceURIRef.current)
+      setVoiceChoice((count) => count + 1);
+    setVoiceURIState(uri);
+  }, []);
   const setLastWord = useCallback((w: string) => {
     setLastWordState(w);
     const trimmed = w.trim();
@@ -380,6 +461,144 @@ export function SpeechProvider({
       return [trimmed, ...deduped].slice(0, RECENT_WORDS_CAP);
     });
   }, []);
+
+  // Read at call time so a retry started from the notice uses the policy as it is now.
+  const listeningInputsRef = useRef({
+    locale: accent,
+    source: voiceSettings.listeningAudioSource,
+    gender: voiceSettings.listeningGender,
+    voiceURI,
+    signedIn: actor !== null,
+  });
+  listeningInputsRef.current = {
+    locale: accent,
+    source: voiceSettings.listeningAudioSource,
+    gender: voiceSettings.listeningGender,
+    voiceURI,
+    signedIn: actor !== null,
+  };
+  const listeningPlan = useCallback(
+    (locale?: string): ListeningPlan => {
+      const requestedLocale = locale ?? listeningInputsRef.current.locale;
+      const plan = planListening({
+        ...listeningInputsRef.current,
+        locale: requestedLocale,
+        learningLocale: listeningInputsRef.current.locale,
+        deviceFallback: listeningFallbackRef.current,
+      });
+      return hdOnly
+        ? {
+            ...plan,
+            mode: "hd",
+            strict: true,
+            voiceURI: hdCourseVoice(requestedLocale, plan.voiceURI),
+          }
+        : plan;
+    },
+    [hdOnly],
+  );
+  const listening = useMemo(
+    () =>
+      hdOnly
+        ? listeningPlan(accent)
+        : planListening({
+            locale: accent,
+            source: voiceSettings.listeningAudioSource,
+            gender: voiceSettings.listeningGender,
+            voiceURI,
+            signedIn: actor !== null,
+            deviceFallback: listeningFallback,
+          }),
+    [
+      accent,
+      voiceSettings.listeningAudioSource,
+      voiceSettings.listeningGender,
+      voiceURI,
+      actor,
+      listeningFallback,
+      hdOnly,
+      listeningPlan,
+    ],
+  );
+
+  const reportListeningIssue = useCallback(
+    (reason: ListeningIssueReason | undefined, retry: () => void, isCurrent: () => boolean) => {
+      // The playback that failed must still be this learner's, and still what its surface asked
+      // for: not stopped, not replaced, not left behind for another card, text or page.
+      const owned = () => ownsPlayback() && isCurrent();
+      if (!owned()) return () => {};
+      // One notice at a time: the newer miss takes the older one's place.
+      dismissListeningNotice();
+      const serial = ++noticeSerialRef.current;
+      standingNoticeRef.current = serial;
+      /** Takes the notice. True once, while it is still standing and still owned. */
+      const claim = () => {
+        if (standingNoticeRef.current !== serial) return false;
+        standingNoticeRef.current = 0;
+        return owned();
+      };
+      const issue = reason ?? "unavailable";
+      const copy = listeningIssueCopy(issue);
+      toast(copy.title, {
+        id: listeningNoticeId(serial),
+        description: copy.description,
+        duration: 12000,
+        // On a phone the practice controls sit at the bottom; keep the notice off them.
+        ...(typeof window !== "undefined" && window.matchMedia?.("(max-width: 600px)").matches
+          ? { position: "top-center" as const }
+          : {}),
+        action: {
+          label: "Try again",
+          onClick: () => {
+            if (claim()) retry();
+          },
+        },
+        // Nothing but the learner's own choice puts a device voice in place of HD audio, and
+        // only for playback that is still theirs: a notice that has been withdrawn changes
+        // nothing and plays nothing.
+        ...(issue === "loading"
+          ? {}
+          : {
+              cancel: {
+                label: "Use device voice",
+                onClick: () => {
+                  if (!claim()) return;
+                  setListeningFallback(true);
+                  retry();
+                },
+              },
+            }),
+      });
+      return () => {
+        if (standingNoticeRef.current === serial) dismissListeningNotice();
+      };
+    },
+    [ownsPlayback, setListeningFallback, dismissListeningNotice],
+  );
+
+  /** A notice for this provider's own reading: gone with the next stop, start or text. */
+  const reportReadingIssue = useCallback(
+    (reason: ListeningIssueReason, retry: () => void) => {
+      const epoch = playbackEpochRef.current;
+      forgetReadingNotice();
+      readingNoticeRef.current = reportListeningIssue(
+        reason,
+        retry,
+        () => epoch === playbackEpochRef.current,
+      );
+    },
+    [reportListeningIssue, forgetReadingNotice],
+  );
+
+  const noteListeningPlayed = useCallback(
+    (source?: ListeningPlaybackSource) => {
+      if (!ownsPlayback()) return;
+      dismissListeningNotice();
+      // The HD voice is answering again: stop letting the device voice fill in.
+      if (source === "hd" && listeningFallbackRef.current) setListeningFallback(false);
+    },
+    [ownsPlayback, setListeningFallback, dismissListeningNotice],
+  );
 
   const incListened = useCallback(() => {
     if (!ownsPlayback()) return;
@@ -396,7 +615,14 @@ export function SpeechProvider({
   }, [hasAchievement, onAchievement, onXp, ownsPlayback]);
 
   const speakOne = useCallback(
-    (text: string, sentenceIndex: number, mode: SpeechMode, onEnd?: () => void) => {
+    (
+      text: string,
+      sentenceIndex: number,
+      mode: SpeechMode,
+      onEnd?: () => void,
+      /** HD audio could not play and nothing else was played: stop here and offer a retry. */
+      onUnavailable?: (reason: ListeningIssueReason) => void,
+    ) => {
       const epoch = playbackEpochRef.current;
       const valid = () =>
         ownsPlayback() && epoch === playbackEpochRef.current && !cancelledRef.current;
@@ -408,32 +634,47 @@ export function SpeechProvider({
         if (heard && sentenceIndex >= 0) incListened();
         onEnd?.();
       };
-      if (hdOnly || needsRemoteTTS(accent, voiceURI)) {
+      const plan = listeningPlan(accent);
+      // HD routes go through the shared router (recorded audio, then the HD voice), which also
+      // reports an HD-only miss. Once a signed-out learner has allowed the device voice, the
+      // device path is left only for a recording that really exists.
+      const routed =
+        plan.strict ||
+        plan.mode === "hd" ||
+        (plan.recordedGender !== null &&
+          hasRecordedListeningAudio(text, accent, plan.recordedGender)) ||
+        needsRemoteTTS(accent, plan.voiceURI);
+      if (routed) {
         setPlaying(true);
         setCurrent({ mode, sentenceIndex, text });
         if (sentenceIndex >= 0) setActiveSentenceIndex(sentenceIndex);
         void speakRemote(text, accent, {
           rate,
-          voiceURI: hdOnly ? hdCourseVoice(accent, voiceURI) : voiceURI,
-          cloudOnly: hdOnly,
+          voiceURI: plan.voiceURI,
+          cloudOnly: plan.strict,
           hdOnly,
+          recordedGender: plan.recordedGender ?? undefined,
+          unavailableReason: plan.pending ?? undefined,
           owner: { userId: actor ?? "", isCurrent: valid },
+          onPlaybackStart: (source) => {
+            if (valid()) noteListeningPlayed(source);
+          },
           onend: () => finish(true),
-          onerror: () => {
-            if (hdOnly && valid())
-              toast.error(
-                actor
-                  ? "HD audio is unavailable. Check your connection and try again."
-                  : "Sign in to play HD audio for this lesson.",
-              );
-            finish(false);
+          onerror: (reason) => {
+            if (!plan.strict || !onUnavailable) {
+              finish(false);
+              return;
+            }
+            if (settled || !valid()) return;
+            settled = true;
+            onUnavailable(reason ?? "unavailable");
           },
         });
         return;
       }
       if (!window.speechSynthesis) return;
       const u = new SpeechSynthesisUtterance(text);
-      configureUtterance(u, accent, voiceURI);
+      configureUtterance(u, accent, plan.voiceURI);
       u.rate = rate;
       u.onstart = () => {
         if (!valid() || settled) return;
@@ -449,8 +690,18 @@ export function SpeechProvider({
         finish(false);
       }
     },
-    [accent, rate, voiceURI, incListened, ownsPlayback, actor, hdOnly],
+    [accent, rate, incListened, ownsPlayback, actor, listeningPlan, noteListeningPlayed, hdOnly],
   );
+
+  // Retries started from the notice call the newest controls, never a stale closure.
+  const controlsRef = useRef<{
+    speakWord: (word?: string) => void;
+    speakSentence: (text: string, sentenceIndex: number) => void;
+    speakSentences: (
+      sentences: { text: string; index: number }[],
+      onMove?: (i: number) => void,
+    ) => void;
+  } | null>(null);
 
   const speakWord = useCallback(
     (word?: string) => {
@@ -468,13 +719,17 @@ export function SpeechProvider({
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
         if (!ownsPlayback() || epoch !== playbackEpochRef.current || cancelledRef.current) return;
-        speakOne(target, -1, "word", () => {
+        const reset = () => {
           setPlaying(false);
           setCurrent(null);
+        };
+        speakOne(target, -1, "word", reset, (reason) => {
+          reset();
+          reportReadingIssue(reason, () => controlsRef.current?.speakWord(target));
         });
       }, 30);
     },
-    [lastWord, speakOne, stop, ownsPlayback],
+    [lastWord, speakOne, stop, ownsPlayback, reportReadingIssue],
   );
 
   const speakSentence = useCallback(
@@ -486,14 +741,18 @@ export function SpeechProvider({
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
         if (!ownsPlayback() || epoch !== playbackEpochRef.current || cancelledRef.current) return;
-        speakOne(text, sentenceIndex, "sentence", () => {
+        const reset = () => {
           setPlaying(false);
           setCurrent(null);
           setActiveSentenceIndex(-1);
+        };
+        speakOne(text, sentenceIndex, "sentence", reset, (reason) => {
+          reset();
+          reportReadingIssue(reason, () => controlsRef.current?.speakSentence(text, sentenceIndex));
         });
       }, 30);
     },
-    [speakOne, stop, ownsPlayback],
+    [speakOne, stop, ownsPlayback, reportReadingIssue],
   );
 
   const speakSentences = useCallback(
@@ -517,7 +776,13 @@ export function SpeechProvider({
         }
         onMove?.(item.index);
         if (!valid()) return;
-        speakOne(item.text, item.index, "paragraph", next);
+        speakOne(item.text, item.index, "paragraph", next, (reason) => {
+          // Do not run on through the passage in silence: stop at the sentence that could
+          // not play in HD, and resume from it when the learner retries.
+          const rest = [item, ...queueRef.current];
+          stop();
+          reportReadingIssue(reason, () => controlsRef.current?.speakSentences(rest, onMove));
+        });
       };
 
       timerRef.current = setTimeout(() => {
@@ -525,8 +790,9 @@ export function SpeechProvider({
         next();
       }, 30);
     },
-    [speakOne, stop, ownsPlayback],
+    [speakOne, stop, ownsPlayback, reportReadingIssue],
   );
+  controlsRef.current = { speakWord, speakSentence, speakSentences };
 
   const value = useMemo(
     () => ({
@@ -537,9 +803,16 @@ export function SpeechProvider({
       accentsForLanguage,
       voiceURI,
       setVoiceURI,
+      voiceChoice,
       settingsHydrated,
       voiceSettings,
       setVoiceSettings,
+      listening,
+      listeningPlan,
+      listeningFallback,
+      reportListeningIssue,
+      noteListeningPlayed,
+      forgetReadingNotice,
       lastWord,
       setLastWord,
       recentWords,
@@ -560,9 +833,16 @@ export function SpeechProvider({
       accentsForLanguage,
       voiceURI,
       setVoiceURI,
+      voiceChoice,
       settingsHydrated,
       voiceSettings,
       setVoiceSettings,
+      listening,
+      listeningPlan,
+      listeningFallback,
+      reportListeningIssue,
+      noteListeningPlayed,
+      forgetReadingNotice,
       lastWord,
       setLastWord,
       recentWords,
@@ -577,11 +857,7 @@ export function SpeechProvider({
     ],
   );
 
-  return (
-    <HdAudioPolicy.Provider value={hdOnly}>
-      <Ctx.Provider value={value}>{children}</Ctx.Provider>
-    </HdAudioPolicy.Provider>
-  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export function useSpeech() {

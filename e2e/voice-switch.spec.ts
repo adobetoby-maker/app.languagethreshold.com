@@ -45,7 +45,7 @@ async function openSettings(page: Page) {
 }
 
 async function openReader(page: Page): Promise<void> {
-  await page.goto("/");
+  await page.goto("/?tab=reader");
   const ready = page.getByRole("button", { name: "billete", exact: true }).first();
   for (let attempt = 0; attempt < 3; attempt++) {
     await seedAppState(page, {
@@ -296,7 +296,7 @@ test("signed-in Google previews use the curated pair and keep listening separate
   await page.goto(appUrl({ tab: "reader" }));
   await openSettings(page);
   const settings = page.getByRole("region", { name: "Voice settings", exact: true });
-  await expect(settings.getByRole("status")).toContainText("Google voices are ready");
+  await expect(settings.getByRole("status")).toContainText("HD voices are ready");
   const savedListeningVoice = () =>
     page.evaluate(
       (id) =>

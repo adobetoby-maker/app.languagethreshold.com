@@ -19,7 +19,8 @@ import { useApp } from "@/state/app-state";
 import { useSpeech } from "@/state/speech-state";
 import { speakRemote } from "@/lib/tts";
 import { usePracticeLifecycle } from "@/hooks/use-practice-lifecycle";
-import { useOwnedSpeaker } from "@/hooks/use-owned-speaker";
+import { useListeningSpeaker } from "@/hooks/use-listening-speaker";
+import { usePack } from "@/hooks/use-language-pack";
 import { ClickableText } from "@/components/reader/ClickableText";
 import { WordCard, type WordCardRequest } from "@/components/reader/WordCard";
 import { getMissionArea } from "@/data/missionary-content";
@@ -171,7 +172,7 @@ export function FieldPrepMode() {
       if (success) onEnd?.();
     };
     const clean = text.replace(/[*_`~#[\]]/g, "").trim();
-    if (!clean) {
+    if (!clean || !locale) {
       done(false);
       return;
     }
@@ -434,6 +435,10 @@ export function FieldPrepMode() {
       toast.error("Speech recognition not available in this browser.");
       return;
     }
+    if (!locale) {
+      toast.error("Voice input is unavailable for this language.");
+      return;
+    }
     const rec = new SR();
     rec.lang = locale;
     rec.interimResults = true;
@@ -662,8 +667,6 @@ export function FieldPrepMode() {
                 key={m.id}
                 message={m}
                 name={scenario?.investigatorName ?? "Investigator"}
-                locale={locale}
-                voiceURI={voiceURI}
                 language={state.selectedLanguage}
                 onWordTap={(word, sentence, x, y) => {
                   speakAloud(word);
@@ -917,19 +920,20 @@ function ScenarioCard({ scenario, onClick }: { scenario: RoleplayScenario; onCli
 function InvestigatorBubble({
   message,
   name,
-  locale,
-  voiceURI,
   language,
   onWordTap,
 }: {
   message: FieldPrepMessage;
   name: string;
-  locale: string;
-  voiceURI?: string | null;
   language: string;
   onWordTap: (word: string, sentence: string, x: number, y: number) => void;
 }) {
-  const speakOwned = useOwnedSpeaker(JSON.stringify([message.id, locale, voiceURI]));
+  // "Listen again" replays this message in the learner's listening voice (recorded HD audio,
+  // then the HD voice) with their accent and speed. The replay belongs to this message.
+  const { speak: listenAgain } = useListeningSpeaker(
+    JSON.stringify(["field-prep", message.id]),
+    usePack(language),
+  );
   return (
     <div className="flex gap-2.5">
       <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-gold/8 font-mono text-[11px] text-gold/80">
@@ -941,16 +945,18 @@ function InvestigatorBubble({
         </p>
         <div className="rounded-2xl rounded-tl-sm border border-border/40 bg-card/60 px-4 py-2.5 text-sm text-foreground/90 leading-relaxed">
           {message.content ? (
-            <ClickableText text={message.content.replace(/[*_`~#]/g, "")} onWordClick={onWordTap} />
+            <ClickableText
+              text={message.content.replace(/[*_`~#]/g, "")}
+              language={language}
+              onWordClick={onWordTap}
+            />
           ) : (
             <span className="text-muted-foreground/40 italic">…</span>
           )}
         </div>
         {message.content && (
           <button
-            onClick={() =>
-              speakOwned(message.content.replace(/[*_`~#[\]]/g, "").trim(), locale, voiceURI)
-            }
+            onClick={() => listenAgain(message.content.replace(/[*_`~#[\]]/g, "").trim())}
             className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 font-mono text-[9px] text-muted-foreground/50 hover:text-gold"
           >
             <Volume2 className="h-3 w-3" />

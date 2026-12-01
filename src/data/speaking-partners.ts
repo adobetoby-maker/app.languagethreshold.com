@@ -299,6 +299,10 @@ export function speakingPartner(id: string | undefined) {
   return SPEAKING_PARTNERS.find((r) => r[0] === id) ?? SPEAKING_PARTNERS[0];
 }
 export function suggestedPartnerIds(moduleId: string, category: string): string[] {
+  if (/^(foundation-|master-)?dance-team$/.test(moduleId))
+    return ["coach", "teammate", "teacher", "friend", "parent"];
+  if (/^(foundation-|master-)?cosmetology$/.test(moduleId))
+    return ["customer", "teacher", "coworker", "receptionist", "friend", "supplier"];
   if (/or-evs|or-cleaning/.test(moduleId))
     return [
       "circulating-nurse",

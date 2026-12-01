@@ -1,4 +1,5 @@
 import { FINANCE_READERS } from "./finance-readers.ts";
+import { INTEREST_READER_SEEDS } from "./interests-spanish-readers";
 import { OR_CLEANING_READERS } from "./or-cleaning-readers";
 import { PLACE_READER_SEEDS } from "./place-directions-readers";
 import { SOUND_READER_SEEDS } from "./sound-like-a-native-readers";
@@ -1362,6 +1363,7 @@ const BASE_SEEDS: LibraryEntry[] = [
   ...(TRADES_SEEDS as LibraryEntry[]).map(tag("Trades")),
   ...(ROOFING_READER_SEEDS as LibraryEntry[]).map(tag("Trades")),
   ...(FINANCE_READERS as LibraryEntry[]),
+  ...(INTEREST_READER_SEEDS as LibraryEntry[]),
   ...(MILITARY_READER_SEEDS as LibraryEntry[]),
   ...(OR_CLEANING_READERS as LibraryEntry[]),
   ...(SOUND_READER_SEEDS as LibraryEntry[]),

@@ -1,4 +1,5 @@
 import { useSyncedStudyStreak } from "@/hooks/use-study-cloud";
+import { nativeAfterTargetChange } from "@/lib/language-menu";
 import { NavigationMenu } from "./navigation/NavigationMenu";
 import { navigationVersion, type NavigationVersion } from "@/lib/navigation-menu";
 import { appBuildInfo } from "@/lib/app-build-info";
@@ -69,7 +70,6 @@ import { useNotes } from "@/state/notes-state";
 import { getModule } from "@/data/modules";
 import { CountUp } from "./CountUp";
 import { cn } from "@/lib/utils";
-import { ModulePickerDialog } from "./ModulePickerDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -350,7 +350,6 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
   const mod = getModule(state.activeModuleId);
   const syncedStreak = useSyncedStudyStreak();
   const fiery = syncedStreak > 1;
-  const [moduleDialogOpen, setModuleDialogOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [speakingNavOpen, setSpeakingNavOpen] = useState(false);
   useEffect(() => {
@@ -641,9 +640,8 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
                   key={lang}
                   onSelect={() => {
                     dispatch({ type: "SET_LANGUAGE", payload: lang });
-                    if (lang === "English" && state.nativeLanguage === "English") {
-                      dispatch({ type: "SET_NATIVE_LANGUAGE", payload: "Spanish" });
-                    }
+                    const native = nativeAfterTargetChange(lang, state.nativeLanguage);
+                    if (native) dispatch({ type: "SET_NATIVE_LANGUAGE", payload: native });
                   }}
                   className="font-mono text-xs uppercase tracking-[0.16em]"
                 >
@@ -660,7 +658,7 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
 
           {/* Module picker */}
           <button
-            onClick={() => setModuleDialogOpen(true)}
+            onClick={() => window.dispatchEvent(new Event("lt:course-lessons"))}
             title={mod ? mod.name : "Core (Free)"}
             className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-border/60 bg-card/50 px-2.5 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/80 transition-colors hover:border-gold/50 hover:text-gold-ink"
           >
@@ -803,9 +801,8 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
                   onChange={(e) => {
                     const lang = e.target.value as Language;
                     dispatch({ type: "SET_LANGUAGE", payload: lang });
-                    if (lang === "English" && state.nativeLanguage === "English") {
-                      dispatch({ type: "SET_NATIVE_LANGUAGE", payload: "Spanish" });
-                    }
+                    const native = nativeAfterTargetChange(lang, state.nativeLanguage);
+                    if (native) dispatch({ type: "SET_NATIVE_LANGUAGE", payload: native });
                   }}
                   className="min-h-11 cursor-pointer rounded-xl border border-border/40 bg-card/30 px-3 py-2 text-sm text-foreground transition-colors focus:border-gold/40 focus:outline-none"
                 >
@@ -1145,8 +1142,6 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <ModulePickerDialog open={moduleDialogOpen} onClose={() => setModuleDialogOpen(false)} />
     </>
   );
 }

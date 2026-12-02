@@ -26,6 +26,7 @@ import { accentsFor, defaultAccentFor, type AccentOption } from "@/lib/speech-ac
 import { DEVICE_DEFAULT_VOICE } from "@/data/mobile-voice";
 import { configureUtterance } from "@/lib/voices";
 import { hasRecordedListeningAudio, needsRemoteTTS, speakRemote, stopRemoteTTS } from "@/lib/tts";
+import { hasSiteHdRecordings } from "@/lib/site-hd-recordings";
 import {
   listeningIssueCopy,
   listeningNoticeId,
@@ -647,7 +648,7 @@ export function SpeechProvider({
         plan.strict ||
         plan.mode === "hd" ||
         (plan.recordedGender !== null &&
-          hasRecordedListeningAudio(text, accent, plan.recordedGender)) ||
+          (hasSiteHdRecordings(accent) || hasRecordedListeningAudio(text, accent, plan.recordedGender))) ||
         needsRemoteTTS(accent, plan.voiceURI);
       if (routed) {
         setPlaying(true);

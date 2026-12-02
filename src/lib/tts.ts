@@ -7,6 +7,7 @@ import {
   type RecordingGender,
 } from "./listening-audio";
 import { prepareBrowserPlayback } from "./browser-audio-session";
+import { hasSiteHdRecordings, siteHdRecordingPath } from "./site-hd-recordings";
 // Site-wide TTS routing. A learner-selected Google Cloud voice follows them
 // across Reader, cards, games, listening drills, Speak, and specialty modules.
 // Public recorded audio plays first and never needs an account. Device speech is the
@@ -247,7 +248,7 @@ export async function speakRemote(
     const googleVoice = opts?.deviceOnly ? null : selectedGoogleVoice(locale, opts?.voiceURI);
     // A recording made by the selected cloud voice, or (when the caller allows it) the public
     // recording for this accent and gender. Neither lookup needs an account.
-    const recorded =
+    const builtInRecording =
       opts?.deviceOnly || opts?.usage === "mission"
         ? null
         : opts?.hdOnly
@@ -259,6 +260,23 @@ export async function speakRemote(
             : opts?.recordedGender
               ? recordedPathForGender(text, locale, opts.recordedGender)
               : null;
+    const recordingVoice =
+      googleVoice ??
+      (opts?.recordedGender
+        ? {
+            languageCode: locale,
+            voiceName: `${locale}-Chirp3-HD-${opts.recordedGender === "male" ? "Charon" : "Aoede"}`,
+          }
+        : null);
+    const libraryRecording =
+      !builtInRecording &&
+      !opts?.deviceOnly &&
+      opts?.usage !== "mission" &&
+      recordingVoice &&
+      hasSiteHdRecordings(recordingVoice.languageCode)
+        ? await siteHdRecordingPath(text, recordingVoice.voiceName, recordingVoice.languageCode)
+        : null;
+    const recorded = builtInRecording ?? libraryRecording;
     const noCloudVoiceReason = () =>
       opts?.unavailableReason ??
       listeningIssueReason({
@@ -320,12 +338,12 @@ export async function speakRemote(
       // A missing or unplayable clip follows the existing Google/device fallback.
       source = "device";
       recordingFailed = true;
-      if (opts?.cloudOnly && (!googleVoice || opts?.cloudAllowed === false)) {
+      if (opts?.cloudOnly && (libraryRecording || !googleVoice || opts?.cloudAllowed === false)) {
         notify(false, failedRecordingReason());
         return;
       }
     }
-    if (googleVoice && opts?.cloudAllowed !== false) {
+    if (googleVoice && !libraryRecording && opts?.cloudAllowed !== false) {
       if (opts?.owner && !opts.owner.userId) {
         if (opts.cloudOnly) {
           // Text with no recording needs the cloud voice, and that needs an account.
@@ -424,7 +442,10 @@ export async function speakRemote(
     }
 
     const lang =
-      !opts?.deviceOnly && opts?.cloudAllowed !== false && needsRemoteTTS(locale, opts?.voiceURI)
+      !libraryRecording &&
+      !opts?.deviceOnly &&
+      opts?.cloudAllowed !== false &&
+      needsRemoteTTS(locale, opts?.voiceURI)
         ? remoteFallbackLanguage(locale)
         : undefined;
     if (!lang) {

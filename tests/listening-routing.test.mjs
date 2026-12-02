@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import nodeTest from "node:test";
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -10,7 +11,7 @@ const tick = () => new Promise((r) => setImmediate(r));
 // A routing regression usually leaves playback waiting forever; fail instead of hanging the suite.
 const test = (name, fn) => nodeTest(name, { timeout: 30_000 }, fn);
 
-async function fixture(run) {
+async function fixture(run, siteHdIndex = {}) {
   const dir = mkdtempSync(resolve("node_modules/.cache/listening-routing-"));
   const saved = Object.fromEntries(
     ["fetch", "Audio", "window", "SpeechSynthesisUtterance", "setTimeout", "clearTimeout"].map(
@@ -33,6 +34,14 @@ async function fixture(run) {
         {
           name: "listening-routing",
           setup(b) {
+            b.onResolve({ filter: /^@\/data\/site-hd-recordings\.json$/ }, () => ({
+              path: "index",
+              namespace: "recording-index",
+            }));
+            b.onLoad({ filter: /.*/, namespace: "recording-index" }, () => ({
+              contents: JSON.stringify(siteHdIndex),
+              loader: "json",
+            }));
             b.onResolve(
               {
                 filter:
@@ -457,3 +466,41 @@ test("cancelling a recording drops its callbacks, and an old cancel cannot stop 
     setCurrent(true);
     assert.deepEqual(calls, ["b:start", "b:end"]);
   }));
+
+test("free starter can play an indexed HD file by locale and gender with cloud disabled", () => {
+  const locale = "ja-JP";
+  const text = "図書館で会いましょう。";
+  const voice = `${locale}-Chirp3-HD-Charon`;
+  const key = createHash("sha256")
+    .update(JSON.stringify([1, "google-chirp3-hd", locale, voice, "MP3", text]))
+    .digest("hex");
+  const url = "/audio/site-hd/index/test-ja.json";
+
+  return fixture(
+    async ({ m, c, guest, clip }) => {
+      const ended = [];
+      const work = m.speakRemote(text, locale, {
+        voiceURI: "device:default",
+        cloudAllowed: false,
+        recordedGender: "male",
+        owner: guest,
+        onend: (source) => ended.push(source),
+      });
+      while (!c.requests.length) await tick();
+      assert.equal(c.requests[0].url, url);
+      c.requests[0].resolve(Response.json([key]));
+      while (!clip()) await tick();
+      assert.equal(clip().src, `/audio/site-hd/clips/${key}.mp3`);
+      clip().onended();
+      await work;
+      assert.deepEqual(ended, ["recording"]);
+      assert.deepEqual(
+        c.requests.map(({ url }) => url),
+        [url],
+      );
+      assert.equal(c.sessions.length, 0);
+      assert.equal(c.utterances.length, 0);
+    },
+    { [locale]: "1", [`${locale}/${key.slice(0, 2)}`]: url },
+  );
+});

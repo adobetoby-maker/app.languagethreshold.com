@@ -42,8 +42,9 @@ function PrivacyPolicy() {
           <li>
             <strong className="text-foreground">Speaking practice:</strong> in speaking practice your
             browser or phone turns your voice into text; we do not upload that audio. The recognized
-            text is sent to our AI provider to produce the practice partner’s reply. Speaking
-            practice asks you to confirm you are at least 13.
+            text is sent to our AI provider to produce the practice partner’s reply. Website speaking
+            practice asks you to confirm you are at least 13. In the V4 app, Mission Speak asks
+            you to confirm you are 18 or older.
           </li>
           <li>
             <strong className="text-foreground">Exams:</strong> if you take a module exam, your
@@ -67,7 +68,10 @@ function PrivacyPolicy() {
             <strong className="text-foreground">Device and usage data:</strong> page views measured
             by Vercel Analytics and Google Analytics (with IP anonymization; both are turned off on
             private exam pages), error reports to Sentry without personal details, and
-            push-notification subscriptions if you turn reminders on.
+            push-notification subscriptions if you turn reminders on. The V4 app uses HeyCatch
+            through the PostHog SDK for app analytics. It reports device information and fixed events
+            such as opening a screen or completing a practice activity. Course events can include
+            language codes. When you sign in, events on that device can be linked to your account ID.
           </li>
         </ul>
         <p>
@@ -90,6 +94,7 @@ function PrivacyPolicy() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Supabase: accounts, database and private file storage.</li>
           <li>Vercel: hosting and privacy-focused page analytics.</li>
+          <li>HeyCatch, using the PostHog SDK, processes V4 app analytics.</li>
           <li>
             Anthropic: AI tutoring, feedback and practice replies, including handwriting images you
             submit for reading.
@@ -111,15 +116,14 @@ function PrivacyPolicy() {
 
       <LegalSection heading="Children">
         <p>
-          Language Threshold is built for adults and teens. Speaking practice requires confirming
-          you are at least 13. A parent who sets up a child profile on a Family plan is responsible
-          for that profile and can ask us to delete it at any time.
+          Language Threshold is built for adults and teens. A parent who sets up a child profile on
+          a Family plan is responsible for that profile and can ask us to delete it at any time.
         </p>
       </LegalSection>
 
       <LegalSection heading="Keeping and deleting your data">
         <p>
-          We keep your data while your account is open. Use <a href="#delete-account" className="underline">Delete my account</a> on this page to request permanent deletion. We will email you when it is complete. You can unsubscribe
+          We keep your data while your account is open. Use <a href="#delete-account" className="underline">Delete my account</a> on this page to request permanent deletion. We complete deletion requests within two business days and email you when they’re complete. You can unsubscribe
           from product emails with the link in any of them, and cancel a subscription from your
           account page.
         </p>

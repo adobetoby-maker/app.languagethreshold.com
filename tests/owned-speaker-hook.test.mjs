@@ -41,6 +41,16 @@ test("actual speaker hook and TTS wrapper keep cleanup within the owning surface
         {
           name: "speaker-host",
           setup(b) {
+            // This fixture exercises the HD cloud fallback for newly authored text. The
+            // recorded-library path is exercised separately in listening-routing.test.mjs.
+            b.onResolve({ filter: /^@\/data\/site-hd-recordings\.json$/ }, () => ({
+              path: "empty-recording-index",
+              namespace: "recording-index",
+            }));
+            b.onLoad({ filter: /.*/, namespace: "recording-index" }, () => ({
+              contents: "{}",
+              loader: "json",
+            }));
             b.onResolve(
               {
                 filter:

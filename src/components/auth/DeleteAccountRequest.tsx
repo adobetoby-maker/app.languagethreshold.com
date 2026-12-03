@@ -9,7 +9,7 @@ function ConfirmDeletion() {
     <SignedInDeletion key={user.id} email={user.email ?? ""} />
   ) : (
     <>
-      <p>Sign in to verify which account you want to delete.</p>
+      <p>Sign in to verify which account you want to delete. We complete deletion within two business days and email you when it’s done.</p>
       <AuthButton />
     </>
   );
@@ -23,8 +23,8 @@ function SignedInDeletion({ email }: { email: string }) {
   if (sent)
     return (
       <p role="status">
-        Your deletion request was sent. Language Threshold support will email you when deletion is
-        complete.
+        Your deletion request was sent. We’ll complete it within two business days and email you when
+        it’s done.
       </p>
     );
   return (
@@ -44,8 +44,8 @@ function SignedInDeletion({ email }: { email: string }) {
       }}
     >
       <p>
-        Request permanent deletion of {email} and its associated learning data. Support will confirm
-        completion by email.
+        Request permanent deletion of {email} and its associated learning data. We complete deletion
+        within two business days and email you when it’s done.
       </p>
       <p>
         Apple subscriptions renew separately.{" "}

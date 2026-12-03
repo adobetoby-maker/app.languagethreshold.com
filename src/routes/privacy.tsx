@@ -123,7 +123,7 @@ function PrivacyPolicy() {
 
       <LegalSection heading="Keeping and deleting your data">
         <p>
-          We keep your data while your account is open. Use <a href="#delete-account" className="underline">Delete my account</a> on this page to request permanent deletion. We will email you when it is complete. You can unsubscribe
+          We keep your data while your account is open. Use <a href="#delete-account" className="underline">Delete my account</a> on this page to request permanent deletion. We complete deletion requests within two business days and email you when they’re complete. You can unsubscribe
           from product emails with the link in any of them, and cancel a subscription from your
           account page.
         </p>

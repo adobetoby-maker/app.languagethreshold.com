@@ -102,3 +102,18 @@ Teach medical and clinical vocabulary, translations, and grammar directly and pr
 # Readable product typography
 
 Use upright lettering throughout the app, with clear serif headings and clean sans-serif body text. Avoid italics, tiny tracked labels, faded text containers, and pale text on pale backgrounds. Verify Progress status panels and locked states in both Light and Dark themes when changing their colors.
+
+
+# Speak runs for new modules
+
+For each target/native pair added to a module, run the read-only Speak audit and
+record the per-stage counts of lessons with ready cues and lessons that need
+preparation. Use the same lesson vocabulary and aligned phrases as Study.
+
+```sh
+node scripts/audit-speak-lessons.mjs --module MODULE_ID --target Spanish --native English
+```
+
+Check ordering and playback from the first and last lesson of each stage. On a
+phone-sized screen, verify that checked and dragged words play in the chosen
+order and that Repeat and Continue act at the current lesson boundary.

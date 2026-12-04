@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft, Play, Repeat1, SkipForward, SlidersHorizontal } from "lucide-react";
 import { nativeLanguageCode } from "@/data/languages";
 import { packFor } from "@/data/language-packs/registry";
 import { useApp, type Language, type NativeLanguage, type UserVocabItem } from "@/state/app-state";
@@ -11,6 +11,8 @@ import { foundationAccess } from "@/lib/core30-plan";
 import { prepareBrowserPlayback } from "@/lib/browser-audio-session";
 import {
   buildDriveBlocks,
+  customizeDriveLessons,
+  firstDriveLessonCue,
   nextDriveCue,
   playDriveCue,
   type DriveBlock,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/drive-lesson-run";
 import { loadDriveLessons } from "@/lib/load-drive-lessons";
 import { speakRemote } from "@/lib/tts";
+import { CustomizeDriveLesson } from "./CustomizeDriveLesson";
 import { SavedVocabRuns } from "./SavedVocabRuns";
 import {
   Dialog,
@@ -140,6 +143,12 @@ function DrivePlayer({
   const [audible, setAudible] = useState(false);
   const [notice, setNotice] = useState("");
   const [phase, setPhase] = useState<DrivePhase | null>(null);
+  const [lessonSelections, setLessonSelections] = useState<
+    ReadonlyMap<string, ReadonlySet<string>>
+  >(() => new Map());
+  const [customizing, setCustomizing] = useState(false);
+  const [repeating, setRepeating] = useState(false);
+  const repeatLesson = useRef(false);
   const [display, setDisplay] = useState<"audio" | "phrases">("audio");
   const controller = useRef<AbortController | null>(null);
   const centerButton = useRef<HTMLButtonElement>(null);
@@ -160,7 +169,9 @@ function DrivePlayer({
   );
   const [vocabSession, setVocabSession] = useState<DriveBlock[] | null>(null);
   const plannedBlocks = useMemo(() => {
-    if (!isVocab) return buildDriveBlocks(course?.lessons ?? []);
+    if (!isVocab) {
+      return buildDriveBlocks(customizeDriveLessons(course?.lessons ?? [], lessonSelections));
+    }
     return buildDriveBlocks([
       {
         id: "my-vocab",
@@ -172,10 +183,11 @@ function DrivePlayer({
         }),
       },
     ]);
-  }, [course, isVocab, selected, vocab]);
+  }, [course, isVocab, lessonSelections, selected, vocab]);
   const blocks = vocabSession ?? plannedBlocks;
   const block = blocks[position.block];
   const cue = block?.cues[position.cue];
+  const currentLesson = course?.lessons.find(({ id }) => id === cue?.lessonId);
 
   useEffect(() => {
     if (!moduleId) {
@@ -190,14 +202,8 @@ function DrivePlayer({
         if (!mounted) return;
         const loaded = buildDriveBlocks(result.lessons);
         if (lessonNumber !== undefined) {
-          const id = `${moduleId}:${lessonNumber}`;
-          const block = loaded.findIndex(({ cues }) => cues.some((item) => item.lessonId === id));
-          if (block >= 0) {
-            setPosition({
-              block,
-              cue: loaded[block].cues.findIndex((item) => item.lessonId === id),
-            });
-          }
+          const start = firstDriveLessonCue(loaded, `${moduleId}:${lessonNumber}`);
+          if (start) setPosition(start);
         }
         setCourse(result);
       },
@@ -281,7 +287,7 @@ function DrivePlayer({
         setPosition(cursor);
         await playDriveCue(item, speak, (ms) => wait(ms, run.signal), active, setPhase);
         if (!active()) break;
-        cursor = nextDriveCue(blocks, cursor);
+        cursor = nextDriveCue(blocks, cursor, repeatLesson.current);
       }
       if (active()) setNotice("Run complete.");
     } catch {
@@ -319,6 +325,26 @@ function DrivePlayer({
     const phrase = phase === "answer" || phase === "practice" ? cue.answer : cue.prompt;
     return (
       <div className="lt-drive-player" data-testid="speak-focused-player">
+        {!isVocab && (
+          <button
+            type="button"
+            className="lt-drive-repeat"
+            aria-label="Repeat lesson"
+            aria-pressed={repeating}
+            title={repeating ? "Repeat this lesson" : "Continue to the next lesson"}
+            onClick={() => {
+              repeatLesson.current = !repeatLesson.current;
+              setRepeating(repeatLesson.current);
+            }}
+          >
+            {repeating ? (
+              <Repeat1 size={21} aria-hidden="true" />
+            ) : (
+              <SkipForward size={21} aria-hidden="true" />
+            )}
+            <span aria-hidden="true">{repeating ? "Repeat" : "Continue"}</span>
+          </button>
+        )}
         {!playing && (
           <button
             type="button"
@@ -475,6 +501,25 @@ function DrivePlayer({
 
   if (!course || !cue || !block) return null;
 
+  if (customizing && currentLesson) {
+    return (
+      <CustomizeDriveLesson
+        lesson={currentLesson}
+        included={lessonSelections.get(currentLesson.id)}
+        onCancel={() => setCustomizing(false)}
+        onApply={(keys) => {
+          const selections = new Map(lessonSelections).set(currentLesson.id, keys);
+          const revised = buildDriveBlocks(customizeDriveLessons(course.lessons, selections));
+          const start = firstDriveLessonCue(revised, currentLesson.id);
+          if (start) setPosition(start);
+          setLessonSelections(selections);
+          setNotice("");
+          setCustomizing(false);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       <label className="grid gap-2 text-sm font-semibold">
@@ -500,6 +545,13 @@ function DrivePlayer({
           {block.cues.length}
         </p>
         <p className="mt-1 text-lg font-semibold">{cue.title}</p>
+        <button
+          type="button"
+          className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gold"
+          onClick={() => setCustomizing(true)}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" /> Customize this lesson
+        </button>
       </div>
       <div className="flex flex-wrap gap-2">
         <button

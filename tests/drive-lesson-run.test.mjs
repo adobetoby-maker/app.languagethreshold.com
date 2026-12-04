@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildDriveBlocks, nextDriveCue, playDriveCue } from "../src/lib/drive-lesson-run.ts";
+import {
+  buildDriveBlocks,
+  customizeDriveLessons,
+  driveLessonWords,
+  nextDriveCue,
+  playDriveCue,
+} from "../src/lib/drive-lesson-run.ts";
 
 const lessons = [
   { id: "foundation:1", title: "First", words: [{ en: "Hello", es: "Hola" }] },
@@ -16,6 +22,37 @@ test("blocks advance in order across lessons and stop at the end", () => {
   );
   assert.deepEqual(nextDriveCue(blocks, { block: 0, cue: 0 }), { block: 1, cue: 0 });
   assert.equal(nextDriveCue(blocks, { block: 1, cue: 0 }), null);
+});
+
+test("customizing a lesson keeps only checked words in lesson order", () => {
+  const lesson = {
+    ...lessons[0],
+    words: [
+      { en: "Hello", es: " Hola " },
+      { en: "Thank you", es: "Gracias" },
+      { en: "Good morning", es: "Buenos días" },
+      { en: "Hello", es: "Hola" },
+    ],
+  };
+  const options = driveLessonWords(lesson);
+  assert.equal(options.length, 3);
+  const selected = new Map([[lesson.id, new Set([options[2].key, options[0].key])]]);
+  const blocks = buildDriveBlocks(customizeDriveLessons([lesson, lessons[1]], selected));
+  assert.deepEqual(
+    blocks.flatMap(({ cues }) => cues.map(({ answer }) => answer)),
+    ["Hola", "Buenos días", "Adiós"],
+  );
+});
+
+test("repeat loops the lesson across blocks and can resume advancing", () => {
+  const first = { ...lessons[0], words: [...lessons[0].words, { en: "Thanks", es: "Gracias" }] };
+  const blocks = buildDriveBlocks([first, lessons[1]], 14_000);
+  assert.equal(blocks.length, 3);
+  assert.deepEqual(nextDriveCue(blocks, { block: 0, cue: 0 }, true), { block: 1, cue: 0 });
+  assert.deepEqual(nextDriveCue(blocks, { block: 1, cue: 0 }, true), { block: 0, cue: 0 });
+  assert.deepEqual(nextDriveCue(blocks, { block: 1, cue: 0 }, false), { block: 2, cue: 0 });
+  assert.deepEqual(nextDriveCue(blocks, { block: 2, cue: 0 }, true), { block: 2, cue: 0 });
+  assert.equal(nextDriveCue(blocks, { block: 2, cue: 0 }, false), null);
 });
 
 test("each cue repeats the answer after two seconds and measures the practice gap", async () => {

@@ -3103,7 +3103,8 @@ main:has(.lt-say-word-card) { padding-bottom: calc(190px + env(safe-area-inset-b
 
 .lt-drive-center:focus-visible,
 .lt-drive-display button:focus-visible,
-.lt-drive-back:focus-visible {
+.lt-drive-back:focus-visible,
+.lt-drive-repeat:focus-visible {
   outline: 2px solid #f5f5f5;
   outline-offset: -2px;
 }
@@ -3118,6 +3119,29 @@ main:has(.lt-say-word-card) { padding-bottom: calc(190px + env(safe-area-inset-b
   min-height: 44px;
   place-items: center;
   border-radius: 50%;
+}
+
+.lt-drive-repeat {
+  position: absolute;
+  inset-block-start: max(16px, env(safe-area-inset-top));
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  z-index: 1;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 12px;
+  border: 1px solid #37373d;
+  border-radius: 12px;
+  background: #141417;
+  color: #d4d4d8;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.lt-drive-repeat[aria-pressed="true"] {
+  border-color: #bba567;
+  color: #f4d886;
 }
 
 .lt-drive-resume {

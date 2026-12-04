@@ -15,6 +15,8 @@ export interface DriveCue {
   estimatedMs: number;
 }
 
+export type DrivePosition = { block: number; cue: number };
+
 export interface DriveBlock {
   cues: DriveCue[];
   estimatedMs: number;
@@ -32,25 +34,45 @@ function spokenMs(text: string) {
   return Math.max(950, 250 + Array.from(text).length * 64);
 }
 
-function lessonCues(lesson: DriveLesson): DriveCue[] {
+export function driveLessonWords(lesson: DriveLesson) {
   const seen = new Set<string>();
-  const cues = lesson.words.flatMap(({ en, es }) => {
-    const prompt = en.trim();
-    const answer = es.trim();
-    const key = JSON.stringify([prompt, answer].map((text) => text.normalize("NFC")));
-    if (!prompt || !answer || seen.has(key)) return [];
+  return lesson.words.flatMap((word) => {
+    const en = word.en.trim();
+    const es = word.es.trim();
+    const key = JSON.stringify([en, es].map((text) => text.normalize("NFC")));
+    if (!en || !es || seen.has(key)) return [];
     seen.add(key);
+    return [{ key, word: { ...word, en, es } }];
+  });
+}
+
+export function customizeDriveLessons(
+  lessons: readonly DriveLesson[],
+  selections: ReadonlyMap<string, ReadonlySet<string>>,
+) {
+  return lessons.map((lesson) => {
+    const selected = selections.get(lesson.id);
+    if (!selected) return lesson;
+    return {
+      ...lesson,
+      words: driveLessonWords(lesson)
+        .filter(({ key }) => selected.has(key))
+        .map(({ word }) => word),
+    };
+  });
+}
+
+function lessonCues(lesson: DriveLesson): DriveCue[] {
+  const cues = driveLessonWords(lesson).map(({ word: { en: prompt, es: answer } }) => {
     const answerMs = spokenMs(answer);
-    return [
-      {
-        lessonId: lesson.id,
-        title: lesson.title,
-        prompt,
-        answer,
-        estimatedMs:
-          spokenMs(prompt) + 2 * answerMs + DRIVE_REPEAT_GAP_MS + drivePracticeGapMs(answerMs),
-      },
-    ];
+    return {
+      lessonId: lesson.id,
+      title: lesson.title,
+      prompt,
+      answer,
+      estimatedMs:
+        spokenMs(prompt) + 2 * answerMs + DRIVE_REPEAT_GAP_MS + drivePracticeGapMs(answerMs),
+    };
   });
   // Bring earlier material back after several intervening cues.
   return lesson.reviewEarlierCues !== false && cues.length >= 6
@@ -76,13 +98,37 @@ export function buildDriveBlocks(
   return blocks;
 }
 
+export function firstDriveLessonCue(
+  blocks: readonly DriveBlock[],
+  lessonId: string,
+): DrivePosition | null {
+  for (const [block, { cues }] of blocks.entries()) {
+    const cue = cues.findIndex((item) => item.lessonId === lessonId);
+    if (cue >= 0) return { block, cue };
+  }
+  return null;
+}
+
 export function nextDriveCue(
   blocks: readonly DriveBlock[],
-  position: { block: number; cue: number },
-): { block: number; cue: number } | null {
-  if (position.cue + 1 < (blocks[position.block]?.cues.length ?? 0))
-    return { block: position.block, cue: position.cue + 1 };
-  return blocks[position.block + 1] ? { block: position.block + 1, cue: 0 } : null;
+  position: DrivePosition,
+  repeatLesson = false,
+): DrivePosition | null {
+  const next =
+    position.cue + 1 < (blocks[position.block]?.cues.length ?? 0)
+      ? { block: position.block, cue: position.cue + 1 }
+      : blocks[position.block + 1]
+        ? { block: position.block + 1, cue: 0 }
+        : null;
+  const current = blocks[position.block]?.cues[position.cue];
+  if (
+    repeatLesson &&
+    current &&
+    (!next || current.lessonId !== blocks[next.block].cues[next.cue].lessonId)
+  ) {
+    return firstDriveLessonCue(blocks, current.lessonId);
+  }
+  return next;
 }
 
 export type DrivePhase = "prompt" | "answer" | "practice";

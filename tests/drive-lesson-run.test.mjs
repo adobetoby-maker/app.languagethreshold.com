@@ -24,7 +24,7 @@ test("blocks advance in order across lessons and stop at the end", () => {
   assert.equal(nextDriveCue(blocks, { block: 1, cue: 0 }), null);
 });
 
-test("customizing a lesson keeps only checked words in lesson order", () => {
+test("customizing a lesson plays the checked words in the chosen order", () => {
   const lesson = {
     ...lessons[0],
     words: [
@@ -36,11 +36,36 @@ test("customizing a lesson keeps only checked words in lesson order", () => {
   };
   const options = driveLessonWords(lesson);
   assert.equal(options.length, 3);
-  const selected = new Map([[lesson.id, new Set([options[2].key, options[0].key])]]);
+  const selected = new Map([
+    [
+      lesson.id,
+      [
+        { key: options[2].key, included: true },
+        { key: options[1].key, included: false },
+        { key: options[0].key, included: true },
+      ],
+    ],
+  ]);
   const blocks = buildDriveBlocks(customizeDriveLessons([lesson, lessons[1]], selected));
   assert.deepEqual(
     blocks.flatMap(({ cues }) => cues.map(({ answer }) => answer)),
-    ["Hola", "Buenos días", "Adiós"],
+    ["Buenos días", "Hola", "Adiós"],
+  );
+});
+
+test("authored lessons keep their recap while a custom ordering plays exactly once", () => {
+  const words = Array.from({ length: 6 }, (_, index) => ({
+    en: `Cue ${index}`,
+    es: `Respuesta ${index}`,
+  }));
+  const lesson = { ...lessons[0], words };
+  const original = driveLessonWords(lesson).map(({ key }) => ({ key, included: true }));
+  const defaults = customizeDriveLessons([lesson], new Map([[lesson.id, original]]));
+  assert.equal(buildDriveBlocks(defaults)[0].cues.length, 9);
+  const reversed = customizeDriveLessons([lesson], new Map([[lesson.id, [...original].reverse()]]));
+  assert.deepEqual(
+    buildDriveBlocks(reversed)[0].cues.map(({ answer }) => answer),
+    words.map(({ es }) => es).reverse(),
   );
 });
 

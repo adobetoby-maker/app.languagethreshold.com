@@ -46,19 +46,25 @@ export function driveLessonWords(lesson: DriveLesson) {
   });
 }
 
+export type DriveLessonSelection = readonly { key: string; included: boolean }[];
+
 export function customizeDriveLessons(
   lessons: readonly DriveLesson[],
-  selections: ReadonlyMap<string, ReadonlySet<string>>,
+  selections: ReadonlyMap<string, DriveLessonSelection>,
 ) {
   return lessons.map((lesson) => {
     const selected = selections.get(lesson.id);
     if (!selected) return lesson;
-    return {
-      ...lesson,
-      words: driveLessonWords(lesson)
-        .filter(({ key }) => selected.has(key))
-        .map(({ word }) => word),
-    };
+    const options = driveLessonWords(lesson);
+    const byKey = new Map(options.map(({ key, word }) => [key, word]));
+    const words = selected.flatMap(({ key, included }) => {
+      const word = included ? byKey.get(key) : undefined;
+      byKey.delete(key);
+      return word ? [word] : [];
+    });
+    const unchanged =
+      words.length === options.length && words.every((word, index) => word === options[index].word);
+    return unchanged ? lesson : { ...lesson, words, reviewEarlierCues: false };
   });
 }
 

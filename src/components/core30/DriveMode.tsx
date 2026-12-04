@@ -16,6 +16,7 @@ import {
   nextDriveCue,
   playDriveCue,
   type DriveBlock,
+  type DriveLessonSelection,
   type DrivePhase,
 } from "@/lib/drive-lesson-run";
 import { loadDriveLessons } from "@/lib/load-drive-lessons";
@@ -144,7 +145,7 @@ function DrivePlayer({
   const [notice, setNotice] = useState("");
   const [phase, setPhase] = useState<DrivePhase | null>(null);
   const [lessonSelections, setLessonSelections] = useState<
-    ReadonlyMap<string, ReadonlySet<string>>
+    ReadonlyMap<string, DriveLessonSelection>
   >(() => new Map());
   const [customizing, setCustomizing] = useState(false);
   const [repeating, setRepeating] = useState(false);
@@ -201,10 +202,13 @@ function DrivePlayer({
       (result) => {
         if (!mounted) return;
         const loaded = buildDriveBlocks(result.lessons);
-        if (lessonNumber !== undefined) {
-          const start = firstDriveLessonCue(loaded, `${moduleId}:${lessonNumber}`);
-          if (start) setPosition(start);
-        }
+        const currentStage = result.lessons.find(({ id }) => id.startsWith(`${moduleId}:`));
+        const requested =
+          lessonNumber === undefined
+            ? null
+            : firstDriveLessonCue(loaded, `${moduleId}:${lessonNumber}`);
+        const start = requested ?? (currentStage && firstDriveLessonCue(loaded, currentStage.id));
+        if (start) setPosition(start);
         setCourse(result);
       },
       () => {
@@ -505,7 +509,7 @@ function DrivePlayer({
     return (
       <CustomizeDriveLesson
         lesson={currentLesson}
-        included={lessonSelections.get(currentLesson.id)}
+        selection={lessonSelections.get(currentLesson.id)}
         onCancel={() => setCustomizing(false)}
         onApply={(keys) => {
           const selections = new Map(lessonSelections).set(currentLesson.id, keys);

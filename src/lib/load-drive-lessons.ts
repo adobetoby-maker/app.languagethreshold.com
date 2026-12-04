@@ -34,7 +34,9 @@ export async function loadDriveLessons(
         (await loadStageCurriculum(stage, { targetLanguage: target, nativeLanguage: native }));
       if (!curriculum) return { lessons: [], unavailable: [stage] };
       const writtenFor = authoredWordsPairForModule(getModule(stage));
-      const authored = curriculum.lessons.map((lesson) =>
+      // Lesson numbers describe the progression within each stage.
+      const ordered = [...curriculum.lessons].sort((a, b) => a.n - b.n);
+      const authored = ordered.map((lesson) =>
         pickAuthoredWords(lesson.words, target, native, writtenFor),
       );
       const needsFallback = authored.some((words) => words === null);
@@ -44,7 +46,7 @@ export async function loadDriveLessons(
             native === deckNativeLanguage(target) ? loadLessonDeck(stage, target) : null,
           ])
         : [null, null];
-      const lessons: DriveLesson[] = curriculum.lessons.map((lesson, index) => {
+      const lessons: DriveLesson[] = ordered.map((lesson, index) => {
         const words =
           authored[index] ??
           pickContentWords(content, lesson.n, native) ??

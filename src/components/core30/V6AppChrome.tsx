@@ -180,7 +180,17 @@ export function V6AppNavigation() {
       ? lessonContext
       : null;
   const [courses, setCourses] = useState(false);
-  const [driveOpen, setDriveOpen] = useState(false);
+  const [driveSource, setDriveSource] = useState<"course" | "vocab" | null>(null);
+  const driveContext =
+    driveSource === "vocab"
+      ? ({ kind: "vocab" } as const)
+      : driveSource === "course" && state.activeModuleId
+        ? ({
+            kind: "course",
+            moduleId: state.activeModuleId,
+            lessonNumber: currentLesson?.n,
+          } as const)
+        : null;
   useEffect(() => {
     const open = () => setCourses(true);
     const drive = () => currentSelect.current("drive");
@@ -254,7 +264,7 @@ export function V6AppNavigation() {
   }, [dispatch]);
   function select(destination: V6Destination | "drive") {
     if (destination === "drive") {
-      if (state.activeModuleId) setDriveOpen(true);
+      if (state.activeModuleId) setDriveSource("course");
       else {
         setCourseDestination("drive");
         setCourses(true);
@@ -348,21 +358,32 @@ export function V6AppNavigation() {
         }
         onSelect={select}
         onSpeak={() => select("drive")}
-        driveOpen={driveOpen}
+        driveOpen={Boolean(driveSource)}
       />
-      {driveOpen && state.activeModuleId && (
+      {driveContext && (
         <Suspense fallback={null}>
           <DriveMode
             open
-            onClose={() => setDriveOpen(false)}
-            moduleId={state.activeModuleId}
+            onClose={() => {
+              if (driveSource === "vocab") setCourses(true);
+              setDriveSource(null);
+            }}
+            source={driveContext}
             target={state.selectedLanguage}
             native={state.nativeLanguage}
-            lessonNumber={currentLesson?.n}
           />
         </Suspense>
       )}
-      {courses && <CourseLessonPicker onClose={() => setCourses(false)} />}
+      {courses && (
+        <CourseLessonPicker
+          onClose={() => setCourses(false)}
+          onVocabRun={() => {
+            setCourses(false);
+            setCourseDestination(null);
+            setDriveSource("vocab");
+          }}
+        />
+      )}
     </>
   );
 }

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Play } from "lucide-react";
 import { nativeLanguageCode } from "@/data/languages";
 import { packFor } from "@/data/language-packs/registry";
-import type { Language, NativeLanguage } from "@/state/app-state";
+import { useApp, type Language, type NativeLanguage, type UserVocabItem } from "@/state/app-state";
+import { vocabWordKey } from "@/state/vocab-store";
 import { useAuth } from "@/state/auth-state";
 import { useSpeech } from "@/state/speech-state";
 import { useSubscription } from "@/state/subscription-state";
@@ -12,10 +13,12 @@ import {
   buildDriveBlocks,
   nextDriveCue,
   playDriveCue,
+  type DriveBlock,
   type DrivePhase,
 } from "@/lib/drive-lesson-run";
 import { loadDriveLessons } from "@/lib/load-drive-lessons";
 import { speakRemote } from "@/lib/tts";
+import { SavedVocabRuns } from "./SavedVocabRuns";
 import {
   Dialog,
   DialogContent,
@@ -24,11 +27,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Course = {
-  moduleId: string;
+type Source = { kind: "course"; moduleId: string; lessonNumber?: number } | { kind: "vocab" };
+
+type RunContext = {
+  source: Source;
   target: Language;
   native: NativeLanguage;
-  lessonNumber?: number;
 };
 
 function wait(ms: number, signal: AbortSignal) {
@@ -47,17 +51,21 @@ function wait(ms: number, signal: AbortSignal) {
 export function DriveMode({
   open,
   onClose,
-  ...course
-}: Course & { open: boolean; onClose(): void }) {
+  ...context
+}: RunContext & { open: boolean; onClose(): void }) {
   const [focused, setFocused] = useState(false);
   const { isActive, loading } = useSubscription();
   const { user, loading: authLoading } = useAuth();
+  const { state, profileReadyUserId } = useApp();
+  const isVocab = context.source.kind === "vocab";
+  const vocabReady = !authLoading && state.hydrated && profileReadyUserId === (user?.id ?? null);
   const free =
-    foundationAccess(course.moduleId, "core30", {
+    context.source.kind === "course" &&
+    foundationAccess(context.source.moduleId, "core30", {
       loading: authLoading,
       signedIn: Boolean(user?.email),
     }) === "free";
-  const ready = free || (!loading && isActive);
+  const ready = isVocab ? vocabReady : free || (!loading && isActive);
   const useFocusedLayout = focused && ready;
   return (
     <Dialog
@@ -67,29 +75,36 @@ export function DriveMode({
       }}
     >
       <DialogContent
-        className={useFocusedLayout ? "lt-drive-focused" : "max-h-[90dvh] overflow-y-auto"}
+        className={
+          useFocusedLayout
+            ? "lt-drive-focused"
+            : "max-h-[90dvh] overflow-y-auto [&>[data-overlay-close]]:absolute [&>[data-overlay-close]]:right-4 [&>[data-overlay-close]]:top-4 [&>[data-overlay-close]]:bg-transparent"
+        }
       >
-        <DialogHeader className={useFocusedLayout ? "sr-only" : undefined}>
-          <DialogTitle>Speak</DialogTitle>
+        <DialogHeader className={useFocusedLayout ? "sr-only" : "min-h-11 pr-12 text-left"}>
+          <DialogTitle>{isVocab ? "My Vocab Speak Run" : "Speak"}</DialogTitle>
           <DialogDescription>
-            Hear each prompt and the answer twice in {course.target}. Then say it aloud in the
-            pause. Blocks play in order automatically.
+            {isVocab
+              ? "Choose the words and phrases you want to practice aloud."
+              : `Hear each prompt and the answer twice in ${context.target}. Then say it aloud in the pause. Blocks play in order automatically.`}
           </DialogDescription>
         </DialogHeader>
         {open &&
           (ready ? (
             <DrivePlayer
-              key={`${user?.id ?? ""}:${isActive}`}
-              {...course}
+              key={`${user?.id ?? ""}:${context.target}:${context.native}:${isActive}`}
+              {...context}
               fullAccess={isActive}
               focused={focused}
               setFocused={setFocused}
             />
           ) : (
             <p role="status" className="text-sm">
-              {loading || authLoading
-                ? "Checking course access…"
-                : "Open Study to sign in or unlock this course."}
+              {isVocab
+                ? "Loading My Vocab…"
+                : loading || authLoading
+                  ? "Checking course access…"
+                  : "Open Study to sign in or unlock this course."}
             </p>
           ))}
       </DialogContent>
@@ -98,18 +113,25 @@ export function DriveMode({
 }
 
 function DrivePlayer({
-  moduleId,
+  source,
   target,
   native,
-  lessonNumber,
   fullAccess,
   focused,
   setFocused,
-}: Course & {
+}: RunContext & {
   fullAccess: boolean;
   focused: boolean;
   setFocused(focused: boolean): void;
 }) {
+  const isVocab = source.kind === "vocab";
+  const moduleId = source.kind === "course" ? source.moduleId : undefined;
+  const lessonNumber = source.kind === "course" ? source.lessonNumber : undefined;
+  const {
+    state: { userVocab },
+  } = useApp();
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
   const [course, setCourse] = useState<Awaited<ReturnType<typeof loadDriveLessons>> | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -125,11 +147,43 @@ function DrivePlayer({
   const { user, isCurrentUser } = useAuth();
   const { accent, listeningPlan, stop: stopSpeech, voiceSettings } = useSpeech();
 
-  const blocks = useMemo(() => buildDriveBlocks(course?.lessons ?? []), [course]);
+  const vocab = useMemo<Map<string, UserVocabItem>>(
+    () =>
+      isVocab
+        ? new Map(
+            userVocab
+              .filter(({ word, translation }) => word?.trim() && translation?.trim())
+              .map((item) => [vocabWordKey(item.word), item]),
+          )
+        : new Map(),
+    [isVocab, userVocab],
+  );
+  const [vocabSession, setVocabSession] = useState<DriveBlock[] | null>(null);
+  const plannedBlocks = useMemo(() => {
+    if (!isVocab) return buildDriveBlocks(course?.lessons ?? []);
+    return buildDriveBlocks([
+      {
+        id: "my-vocab",
+        title: "My Vocab",
+        reviewEarlierCues: false,
+        words: selected.flatMap((key) => {
+          const entry = vocab.get(key);
+          return entry ? [{ en: entry.translation, es: entry.word, kind: "term" }] : [];
+        }),
+      },
+    ]);
+  }, [course, isVocab, selected, vocab]);
+  const blocks = vocabSession ?? plannedBlocks;
   const block = blocks[position.block];
   const cue = block?.cues[position.cue];
 
   useEffect(() => {
+    if (!moduleId) {
+      return () => {
+        controller.current?.abort();
+        controller.current = null;
+      };
+    }
     let mounted = true;
     void loadDriveLessons(moduleId, target, native, fullAccess).then(
       (result) => {
@@ -159,7 +213,7 @@ function DrivePlayer({
   }, [moduleId, target, native, fullAccess, lessonNumber, attempt]);
 
   useEffect(() => {
-    (focused ? centerButton : setupButton).current?.focus();
+    (focused ? centerButton : setupButton).current?.focus({ preventScroll: true });
   }, [focused]);
 
   function pause() {
@@ -172,11 +226,12 @@ function DrivePlayer({
   function backToBlocks() {
     pause();
     setPhase(null);
+    setVocabSession(null);
     setFocused(false);
   }
 
-  async function play() {
-    if (!cue || controller.current) return;
+  async function play(startAt = position) {
+    if (!blocks[startAt.block]?.cues[startAt.cue] || controller.current) return;
     stopSpeech();
     prepareBrowserPlayback();
     const run = new AbortController();
@@ -215,11 +270,12 @@ function DrivePlayer({
       return duration ?? 0;
     };
 
+    if (isVocab) setVocabSession(blocks);
     setFocused(true);
     setPlaying(true);
     setNotice("");
     try {
-      let cursor: typeof position | null = position;
+      let cursor: typeof position | null = startAt;
       while (cursor && active()) {
         const item = blocks[cursor.block].cues[cursor.cue];
         setPosition(cursor);
@@ -239,7 +295,7 @@ function DrivePlayer({
     }
   }
 
-  if (loadFailed || (course && !blocks.length)) {
+  if (!isVocab && (loadFailed || (course && !blocks.length))) {
     return (
       <div className="space-y-3">
         <p role="status">This course has no audio practice cues right now.</p>
@@ -257,9 +313,9 @@ function DrivePlayer({
       </div>
     );
   }
-  if (!course || !cue) return <p role="status">Preparing audio blocks…</p>;
+  if (!isVocab && (!course || !cue)) return <p role="status">Preparing audio blocks…</p>;
 
-  if (focused) {
+  if (focused && cue) {
     const phrase = phase === "answer" || phase === "practice" ? cue.answer : cue.prompt;
     return (
       <div className="lt-drive-player" data-testid="speak-focused-player">
@@ -268,7 +324,7 @@ function DrivePlayer({
             type="button"
             className="lt-drive-back"
             onClick={backToBlocks}
-            aria-label="Back to blocks"
+            aria-label={isVocab ? "Back to word selection" : "Back to blocks"}
           >
             <ArrowLeft size={23} aria-hidden="true" />
           </button>
@@ -330,6 +386,94 @@ function DrivePlayer({
       </div>
     );
   }
+
+  if (isVocab) {
+    if (!vocab.size) {
+      return <p className="text-sm">Save a word to My Vocab to build a Speak run.</p>;
+    }
+    const filter = vocabWordKey(query);
+    const visible = [...vocab].filter(
+      ([key, { translation }]) =>
+        key.includes(filter) || vocabWordKey(translation).includes(filter),
+    );
+    const order = new Map(selected.map((key, index) => [key, index + 1]));
+    const count = blocks.reduce((sum, entry) => sum + entry.cues.length, 0);
+    const minutes = Math.ceil(blocks.reduce((sum, entry) => sum + entry.estimatedMs, 0) / 60_000);
+    return (
+      <div className="space-y-3">
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Find a word or meaning
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="min-h-11 rounded-xl border border-border bg-background px-3"
+          />
+        </label>
+        <ul className="max-h-[min(28dvh,22rem)] overflow-y-auto rounded-xl border border-border">
+          {visible.map(([key, { word, translation }]) => (
+            <li key={key} className="border-b border-border last:border-b-0">
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={order.has(key)}
+                  className="size-4 shrink-0 accent-gold"
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setSelected((previous) =>
+                      checked ? [...previous, key] : previous.filter((item) => item !== key),
+                    );
+                    setPosition({ block: 0, cue: 0 });
+                    setNotice("");
+                  }}
+                />
+                <span className="min-w-0 break-words">
+                  <span className="block font-semibold">{word}</span>
+                  <span className="block text-sm text-muted-foreground">{translation}</span>
+                </span>
+                {order.has(key) && (
+                  <span className="ml-auto text-sm tabular-nums text-gold" aria-hidden="true">
+                    {order.get(key)}
+                  </span>
+                )}
+              </label>
+            </li>
+          ))}
+          {!visible.length && <li className="p-3 text-sm">No matching words.</li>}
+        </ul>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {count} selected{count > 0 && ` · about ${minutes} min`}
+        </p>
+        <button
+          ref={setupButton}
+          type="button"
+          disabled={!count}
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gold px-5 font-semibold text-midnight disabled:opacity-50"
+          onClick={() => {
+            setPosition({ block: 0, cue: 0 });
+            void play({ block: 0, cue: 0 });
+          }}
+        >
+          <Play className="h-5 w-5" aria-hidden /> Start run
+        </button>
+        <SavedVocabRuns
+          target={target}
+          native={native}
+          selection={selected.filter((key) => vocab.has(key))}
+          onLoad={(keys) => {
+            const available = keys.filter((key) => vocab.has(key));
+            setSelected(available);
+            setQuery("");
+            setPosition({ block: 0, cue: 0 });
+            setNotice("");
+            return keys.length - available.length;
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (!course || !cue || !block) return null;
 
   return (
     <div className="space-y-4">

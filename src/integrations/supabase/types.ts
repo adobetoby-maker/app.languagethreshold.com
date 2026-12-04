@@ -26,6 +26,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      saved_vocab_speak_runs: {
+        Row: {
+          id: string;
+          user_id: string;
+          target_language: string;
+          native_language: string;
+          name: string;
+          word_keys: string[];
+          created_at: string;
+          learning_reset_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          target_language: string;
+          native_language: string;
+          name: string;
+          word_keys: string[];
+          created_at?: string;
+          learning_reset_id?: string | null;
+        };
+        Update: never;
+        Relationships: [];
+      };
       family_groups: {
         Row: {
           created_at: string;

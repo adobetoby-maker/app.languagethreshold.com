@@ -64,3 +64,15 @@ test("closing or pausing the player prevents another cue from starting", async (
   );
   assert.deepEqual(actions, ["Hello", "Hola"]);
 });
+
+test("a personal vocabulary run keeps selection order without adding review cues", () => {
+  const words = ["cinco", "uno", "seis", "cuatro", "dos", "tres"].map((es) => ({ en: es, es }));
+  const run = { id: "my-vocab", title: "My Vocab", words };
+  const personal = buildDriveBlocks([{ ...run, reviewEarlierCues: false }], 28_000);
+  assert.ok(personal.length > 1);
+  assert.deepEqual(
+    personal.flatMap(({ cues }) => cues.map(({ answer }) => answer)),
+    words.map(({ es }) => es),
+  );
+  assert.equal(buildDriveBlocks([run])[0].cues.length, 9);
+});

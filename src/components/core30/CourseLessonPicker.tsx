@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ChevronRight, CircleDot } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleDot, AudioLines } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ModulePickerDialog } from "@/components/ModulePickerDialog";
 import { useApp } from "@/state/app-state";
@@ -9,7 +9,13 @@ import { useStageCurriculum } from "@/hooks/use-stage-curriculum";
 import { lessonLocation } from "@/lib/learning-link";
 
 /** The same hierarchy as the native course sheet: lessons, then all courses. */
-export function CourseLessonPicker({ onClose }: { onClose: () => void }) {
+export function CourseLessonPicker({
+  onClose,
+  onVocabRun,
+}: {
+  onClose(): void;
+  onVocabRun(): void;
+}) {
   const { state, dispatch } = useApp();
   const [modules, setModules] = useState(!state.activeModuleId);
   const id = state.activeModuleId;
@@ -68,6 +74,14 @@ export function CourseLessonPicker({ onClose }: { onClose: () => void }) {
         <h2 className="font-display text-3xl text-foreground">
           {getModule(id)?.name ?? "Your course"}
         </h2>
+        <button
+          type="button"
+          onClick={onVocabRun}
+          className="flex min-h-12 shrink-0 items-center gap-3 rounded-xl border border-border bg-card px-4 text-left font-semibold text-gold hover:bg-gold/5"
+        >
+          <AudioLines size={20} aria-hidden="true" />
+          My Vocab Speak Run
+        </button>
         {status === "loading" && <p role="status">Loading lessons…</p>}
         {status !== "loading" && !curriculum && (
           <p>This course’s lessons are not available for this language pair yet.</p>

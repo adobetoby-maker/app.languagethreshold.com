@@ -4,6 +4,7 @@ export interface DriveLesson {
   id: string;
   title: string;
   words: readonly LessonWord[];
+  reviewEarlierCues?: boolean;
 }
 
 export interface DriveCue {
@@ -52,7 +53,9 @@ function lessonCues(lesson: DriveLesson): DriveCue[] {
     ];
   });
   // Bring earlier material back after several intervening cues.
-  return cues.length >= 6 ? [...cues, ...cues.slice(0, 3)] : cues;
+  return lesson.reviewEarlierCues !== false && cues.length >= 6
+    ? [...cues, ...cues.slice(0, 3)]
+    : cues;
 }
 
 export function buildDriveBlocks(

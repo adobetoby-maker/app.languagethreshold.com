@@ -1,34 +1,51 @@
-import { BookOpen, Flame, MessagesSquare } from "lucide-react";
+import { BookOpen, Flame, Headphones, MessagesSquare } from "lucide-react";
 
 /** RootView.swift / V4StudySpeakBar: shared by the PWA, demo and website wrapper. */
 export function V4StudySpeakBar({
-  speaking,
+  chatting,
+  speaking = false,
   onStudy,
   onSpeak,
+  onChat,
   testPrefix = "native",
 }: {
-  speaking: boolean;
+  chatting: boolean;
+  speaking?: boolean;
   onStudy(): void;
-  onSpeak(): void;
+  onSpeak?(): void;
+  onChat(): void;
   testPrefix?: string;
 }) {
   return (
-    <nav className="lt-v4-study-speak" aria-label="Study and speak">
+    <nav
+      className="lt-v4-study-speak"
+      aria-label={onSpeak ? "Study, Speak and Chat" : "Study and Chat"}
+    >
       <button
         type="button"
         data-testid={`${testPrefix}-nav-study`}
-        aria-current={!speaking ? "page" : undefined}
+        aria-current={!speaking && !chatting ? "page" : undefined}
         onClick={onStudy}
       >
         <BookOpen size={21} fill="currentColor" aria-hidden /> Study
       </button>
+      {onSpeak && (
+        <button
+          type="button"
+          data-testid={`${testPrefix}-nav-speak`}
+          aria-current={speaking ? "page" : undefined}
+          onClick={onSpeak}
+        >
+          <Headphones size={21} aria-hidden /> Speak
+        </button>
+      )}
       <button
         type="button"
-        data-testid={`${testPrefix}-nav-speak`}
-        aria-current={speaking ? "page" : undefined}
-        onClick={onSpeak}
+        data-testid={`${testPrefix}-nav-chat`}
+        aria-current={chatting && !speaking ? "page" : undefined}
+        onClick={onChat}
       >
-        <MessagesSquare size={23} fill="currentColor" aria-hidden /> Speak
+        <MessagesSquare size={23} fill="currentColor" aria-hidden /> Chat
       </button>
     </nav>
   );

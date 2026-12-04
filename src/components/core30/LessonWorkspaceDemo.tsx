@@ -256,7 +256,7 @@ export function LessonWorkspaceDemo() {
               <p>
                 This preview uses the default teacher.{" "}
                 <a href="/?tab=speak" className="underline">
-                  Open live Speak
+                  Open live Chat
                 </a>{" "}
                 to choose a partner and talk.
               </p>

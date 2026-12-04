@@ -20,6 +20,7 @@ export function NativeSpeakSurface({
   partnerStartDisabled,
   partnerTitle,
   conversationStarted = false,
+  onDriveMode,
 }: {
   lesson: string;
   language: string;
@@ -39,6 +40,7 @@ export function NativeSpeakSurface({
   partnerStartDisabled: boolean;
   partnerTitle: string;
   conversationStarted?: boolean;
+  onDriveMode?(): void;
 }) {
   const [viewportHeight, setViewportHeight] = useState<number>();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -90,7 +92,7 @@ export function NativeSpeakSurface({
         >
           <ChevronLeft size={24} />
         </button>
-        <h1>Speak</h1>
+        <h1>Chat</h1>
         <button
           aria-label="Speaking menu"
           onClick={(event) => {
@@ -141,9 +143,10 @@ export function NativeSpeakSurface({
         {controls}
       </div>
       <V4StudySpeakBar
-        speaking
+        chatting
         onStudy={() => window.dispatchEvent(new Event("lt:v6-open-study"))}
-        onSpeak={() => {}}
+        onSpeak={onDriveMode}
+        onChat={() => {}}
       />
       <Sheet open={partners} onOpenChange={setPartners}>
         <SheetContent

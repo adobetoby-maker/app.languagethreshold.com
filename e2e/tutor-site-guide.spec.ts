@@ -117,7 +117,7 @@ test("welcome opens a useful site tour without sending a message or calling AI",
   const tutor = page.getByRole("dialog", { name: "Language Threshold Tutor" });
   await expect(tutor.getByRole("link", { name: "Choose a module", exact: true })).toBeInViewport();
   await expect(tutor.getByRole("link", { name: "Reader", exact: true })).toBeVisible();
-  await expect(tutor.getByRole("link", { name: "Speak & Learn", exact: true })).toBeVisible();
+  await expect(tutor.getByRole("link", { name: "Chat", exact: true })).toBeVisible();
   expect(aiCalls).toBe(0);
   await page.screenshot({ path: `test-results/tutor-tour-${test.info().project.name}.png` });
 });

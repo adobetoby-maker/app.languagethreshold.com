@@ -221,7 +221,7 @@ export const SITE_DESTINATIONS: readonly SiteDestination[] = [
   },
   {
     id: "speak",
-    label: "Speak & Learn",
+    label: "Chat",
     tab: "speak",
     description:
       "Practice speaking and conversations. Follow the screen's sign-in and microphone steps when needed. Opening this link never turns on your microphone.",

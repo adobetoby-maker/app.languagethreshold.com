@@ -531,7 +531,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await expect(page.getByTestId("lesson-section-say")).toBeVisible();
     await expect(page.getByTestId("v6-nav-say")).toHaveAttribute("aria-current", "page");
     expect(await currentTabOf(page)).toBe("core30");
-    await page.getByTestId("v6-nav-speak").click();
+    await page.getByTestId("v6-nav-chat").click();
     await expect(page.locator(".lt-native-speak")).toContainText("¿Qué equipo usas para subir?");
     await page.getByRole("button", { name: "Speaking menu", exact: true }).click();
     await page.getByRole("button", { name: "Reset conversation", exact: true }).click();
@@ -549,7 +549,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await openCore30(page, STARTED_TODAY);
     await openLesson1(page);
     await goSection(page, "say");
-    await page.getByTestId("v6-nav-speak").click();
+    await page.getByTestId("v6-nav-chat").click();
     const topic = page.getByRole("button", { name: /Lesson 1 · Name the Roof System/ });
     await expect(topic).toBeVisible();
     await page.getByRole("button", { name: "Speaking menu", exact: true }).click();
@@ -1007,7 +1007,7 @@ test("V4 app opens Study and keeps Speak available with setup in menus", async (
   await openCore30(page, STARTED_TODAY);
   await page.goto("/");
   await expect(page).toHaveURL(/tab=core30/);
-  await page.getByRole("button", { name: "Speak", exact: true }).click();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Free conversation practice", exact: true }),
   ).toBeVisible();
@@ -1037,7 +1037,7 @@ test("V4 app opens Study and keeps Speak available with setup in menus", async (
   await page.getByRole("tab", { name: "Free conversation", exact: true }).click();
   await expect(page.locator(".lt-v6-bottom")).toBeHidden();
   await page.getByTestId("native-nav-study").click();
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Study, Speak and Chat" })).toBeVisible();
   await expect(
     page.getByRole("navigation", { name: "Lesson practice modes" }).getByRole("button"),
   ).toHaveCount(6);
@@ -1050,7 +1050,7 @@ test("V4 app opens Study and keeps Speak available with setup in menus", async (
   await expect(page.getByRole("button", { name: "Listen", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Next →", exact: true }).click();
   await page.screenshot({ path: info.outputPath("simple-study.png"), animations: "disabled" });
-  await page.getByTestId("v6-nav-speak").click();
+  await page.getByTestId("v6-nav-chat").click();
   await expect(page.getByRole("button", { name: "Start speaking", exact: true })).toBeInViewport();
 });
 
@@ -1064,7 +1064,7 @@ test("V6 lesson layout supports short screens and explicit lesson deep links", a
   await expect(page.locator(".lt-lesson-workspace-header")).toHaveCSS("position", "static");
   await page.getByTestId("v6-nav-hear").click();
   await expect(page.getByTestId("v6-nav-hear")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeInViewport();
+  await expect(page.getByRole("navigation", { name: "Study, Speak and Chat" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.screenshot({ path: info.outputPath("v6-landscape.png"), animations: "disabled" });

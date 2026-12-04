@@ -1,5 +1,5 @@
 import { defaultLearningEntryTab } from "@/lib/app-navigation";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronDown, Copy, CircleEllipsis, Sparkles } from "lucide-react";
 import { V4StudyActivity, V4StudySpeakBar } from "./V4StudyChrome";
 import { useFlashcards } from "@/state/flashcard-state";
@@ -21,6 +21,10 @@ import { pointAddressAtLessonReturn } from "@/lib/learning-link";
 import { useSpeak } from "@/state/speak-state";
 
 export type V6Destination = LessonModeId | "speak" | "study" | "verbs";
+export const OPEN_DRIVE_MODE = "lt:open-drive-mode";
+const DriveMode = lazy(() =>
+  import("./DriveMode").then(({ DriveMode }) => ({ default: DriveMode })),
+);
 export const V6_MODE_EVENT = "lt:v6-lesson-mode";
 export const V6_PENDING_MODE = "lt.v6.pending-mode";
 const modes = ["see", "recall", "hear", "write", "type", "say"] as const;
@@ -101,9 +105,13 @@ export function V6Header({
 export function V6Dock({
   active,
   onSelect,
+  onSpeak,
+  driveOpen,
 }: {
   active: V6Destination | null;
   onSelect: (mode: V6Destination) => void;
+  onSpeak?(): void;
+  driveOpen?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -134,9 +142,11 @@ export function V6Dock({
       )}
       <div inert={!ready}>
         <V4StudySpeakBar
-          speaking={!studying}
+          chatting={!studying}
+          speaking={driveOpen}
           onStudy={() => onSelect("study")}
-          onSpeak={() => onSelect("speak")}
+          onSpeak={onSpeak}
+          onChat={() => onSelect("speak")}
           testPrefix="v6"
         />
       </div>
@@ -170,12 +180,18 @@ export function V6AppNavigation() {
       ? lessonContext
       : null;
   const [courses, setCourses] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
   useEffect(() => {
     const open = () => setCourses(true);
+    const drive = () => currentSelect.current("drive");
     window.addEventListener("lt:course-lessons", open);
-    return () => window.removeEventListener("lt:course-lessons", open);
+    window.addEventListener(OPEN_DRIVE_MODE, drive);
+    return () => {
+      window.removeEventListener("lt:course-lessons", open);
+      window.removeEventListener(OPEN_DRIVE_MODE, drive);
+    };
   }, []);
-  const [courseDestination, setCourseDestination] = useState<LessonModeId | null>(null);
+  const [courseDestination, setCourseDestination] = useState<LessonModeId | "drive" | null>(null);
   const [mode, setMode] = useState<LessonModeId>("see");
   const landedFor = useRef<string | null>(null);
   const entryQuery = useRef(typeof window === "undefined" ? "" : window.location.search);
@@ -223,7 +239,7 @@ export function V6AppNavigation() {
     document.addEventListener("visibilitychange", resume);
     return () => document.removeEventListener("visibilitychange", resume);
   }, [dispatch]);
-  const currentSelect = useRef<(destination: V6Destination) => void>(() => {});
+  const currentSelect = useRef<(destination: V6Destination | "drive") => void>(() => {});
   currentSelect.current = select;
   useEffect(() => {
     if (courseDestination && !courses) {
@@ -236,7 +252,15 @@ export function V6AppNavigation() {
     window.addEventListener("lt:v6-open-study", open);
     return () => window.removeEventListener("lt:v6-open-study", open);
   }, [dispatch]);
-  function select(destination: V6Destination) {
+  function select(destination: V6Destination | "drive") {
+    if (destination === "drive") {
+      if (state.activeModuleId) setDriveOpen(true);
+      else {
+        setCourseDestination("drive");
+        setCourses(true);
+      }
+      return;
+    }
     if (destination === "verbs") {
       dispatch({ type: "SET_TAB", payload: "verbs" });
       return;
@@ -323,7 +347,21 @@ export function V6AppNavigation() {
                 : null
         }
         onSelect={select}
+        onSpeak={() => select("drive")}
+        driveOpen={driveOpen}
       />
+      {driveOpen && state.activeModuleId && (
+        <Suspense fallback={null}>
+          <DriveMode
+            open
+            onClose={() => setDriveOpen(false)}
+            moduleId={state.activeModuleId}
+            target={state.selectedLanguage}
+            native={state.nativeLanguage}
+            lessonNumber={currentLesson?.n}
+          />
+        </Suspense>
+      )}
       {courses && <CourseLessonPicker onClose={() => setCourses(false)} />}
     </>
   );

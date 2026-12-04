@@ -260,7 +260,7 @@ export function Dashboard() {
         </div>
         {state.recentChallenges.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Speak a challenge in <span className="text-gold-ink">Speak & Learn</span> to fill this
+            Speak a challenge in <span className="text-gold-ink">Chat</span> to fill this
             trophy shelf with mastered sentences.
           </p>
         ) : (

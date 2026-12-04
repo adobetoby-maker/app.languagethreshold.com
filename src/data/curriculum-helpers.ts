@@ -25,7 +25,7 @@ export const r = (instruction: string, min = 7): S => ({
 });
 export const sp = (instruction: string, min = 6): S => ({
   tab: "speak",
-  tabLabel: "Speak & Learn",
+  tabLabel: "Chat",
   instruction,
   durationMin: min,
 });

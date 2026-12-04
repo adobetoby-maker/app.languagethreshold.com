@@ -275,7 +275,7 @@ const DEFAULT_FLOW: FlowStep[] = [
     time: "3 min",
     icon: "🎤",
     title: "Speak it",
-    tab: "Speak & Learn",
+    tab: "Chat",
     value: "Say one real sentence out loud. Your brain cements what your mouth produces.",
   },
 ];
@@ -313,7 +313,7 @@ const MISSIONARY_FLOW: FlowStep[] = [
     time: "2 min",
     icon: "🎤",
     title: "Speak it aloud",
-    tab: "Speak & Learn",
+    tab: "Chat",
     value: "Say the opening greeting of a lesson. Confidence comes from repetition.",
   },
 ];
@@ -352,7 +352,7 @@ const MEDICAL_FLOW: FlowStep[] = [
     time: "3 min",
     icon: "🎤",
     title: "Say it",
-    tab: "Speak & Learn",
+    tab: "Chat",
     // {whereDoesItHurt} is filled from the learner's language (app/<code>.json phrases).
     value: "'{whereDoesItHurt}' Practice until it's automatic.",
   },
@@ -391,7 +391,7 @@ const TRADES_FLOW: FlowStep[] = [
     time: "3 min",
     icon: "🎤",
     title: "Give an order",
-    tab: "Speak & Learn",
+    tab: "Chat",
     value: "Practice a crew instruction. The words your crew hears need to be yours.",
   },
 ];
@@ -519,7 +519,7 @@ const FEATURES = [
   },
   {
     Icon: Mic2,
-    label: "Speak & Learn",
+    label: "Chat",
     value: "Record yourself. Get pronunciation feedback. Your mouth cements what you produce.",
   },
   {

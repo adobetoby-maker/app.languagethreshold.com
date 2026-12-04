@@ -235,7 +235,7 @@ const TAB_ITEMS: {
     group: "Core Lessons",
     Icon: Headphones,
   },
-  { key: "speak", label: "Speak & Learn", short: "Speak", group: "Core Lessons", Icon: Mic2 },
+  { key: "speak", label: "Chat", short: "Chat", group: "Core Lessons", Icon: Mic2 },
   { key: "penpal", label: "Pen Pal Practice", short: "Pen Pal", group: "Core Lessons", Icon: Mail },
   // ── Vocabulary ───────────────────────────────────────────────────────────────
   { key: "flashcards", label: "Flashcards", short: "Cards", group: "Vocabulary", Icon: Layers },
@@ -264,7 +264,7 @@ const TAB_XP = 5;
 const BAR_TABS: { key: TabKey; Icon: React.ElementType; label: string }[] = [
   { key: "reader", Icon: BookOpen, label: "Reader" },
   { key: "flashcards", Icon: Layers, label: "Cards" },
-  { key: "speak", Icon: Mic2, label: "Speak" },
+  { key: "speak", Icon: Mic2, label: "Chat" },
   { key: "core30", Icon: ListChecks, label: "Core 60" },
   { key: "verbs", Icon: Repeat2, label: "Verbs" },
 ];

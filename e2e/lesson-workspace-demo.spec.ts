@@ -23,7 +23,7 @@ test("public lesson workspace demo keeps practice temporary across all six modes
     "aria-current",
     "page",
   );
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeInViewport();
+  await expect(page.getByRole("navigation", { name: "Study and Chat" })).toBeInViewport();
   await page.screenshot({ path: info.outputPath("demo-see.png"), animations: "disabled" });
   const phrase = page
     .getByRole("article", { name: "Published lesson reading" })
@@ -93,9 +93,9 @@ test("public lesson workspace demo keeps practice temporary across all six modes
   await expect(
     page.getByRole("button", { name: "Return to preview lesson", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Study and Chat" })).toBeVisible();
   await page.getByRole("button", { name: "Return to preview lesson", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Study and Chat" })).toBeVisible();
   expect(
     await page.evaluate(() =>
       Object.keys(localStorage).filter((key) => /profile-device|core30|lesson-review/.test(key)),
@@ -128,7 +128,7 @@ test("demo keeps its activity visible on a short landscape screen", async ({ pag
   await expect(page.locator(".lt-lesson-workspace-header")).toHaveCSS("position", "static");
   await page.getByRole("button", { name: "Type it", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Type it", exact: true })).toBeInViewport();
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeInViewport();
+  await expect(page.getByRole("navigation", { name: "Study and Chat" })).toBeInViewport();
   expect(
     await page
       .locator("main[data-demo-scroll]")

@@ -146,8 +146,8 @@ export const TOOL_CATALOG: Record<TabKey, ToolMetadata> = {
   },
   speak: {
     key: "speak",
-    name: "Speak & Learn",
-    purpose: "Practice turning recognition into spoken language.",
+    name: "Chat",
+    purpose: "Practice with a conversation partner by voice or text.",
     stage: "Use",
     accent: "speaking",
   },

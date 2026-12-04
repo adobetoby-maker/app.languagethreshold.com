@@ -78,7 +78,7 @@ test("phone free conversation collapses navigation and keeps both menus reachabl
   await page.goto(appUrl({ tab: "speak", module: "roofing" }));
   await page.getByRole("tab", { name: "Free conversation", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Primary", exact: true })).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Speak & Learn", exact: true })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Chat", exact: true })).toBeHidden();
   await expect(page.getByRole("tablist", { name: "Speaking practice type" })).toBeHidden();
   await expect(page.getByText(/\d+ \/ \d+ exchanges/)).toBeVisible();
   const controls = page.getByRole("group", { name: "Conversation controls" });

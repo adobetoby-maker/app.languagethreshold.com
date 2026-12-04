@@ -20,7 +20,7 @@ async function openExplore(page: Page) {
 test("the Study screen keeps other features in one deeper navigation menu", async ({ page }) => {
   await openWithModule(page, "orthopedics");
   await expect(page.getByRole("navigation", { name: "Desktop navigation" })).not.toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Study and speak" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Study, Speak and Chat" })).toBeVisible();
   const menu = await openExplore(page);
   await expect(menu.getByRole("button", { name: "Core 60", exact: true })).toHaveCount(1);
   await expect(menu.getByRole("button", { name: "Modules", exact: true })).toBeVisible();
@@ -29,7 +29,7 @@ test("the Study screen keeps other features in one deeper navigation menu", asyn
     page.getByRole("navigation", { name: "Lesson practice modes", exact: true }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("navigation", { name: "Study and speak", exact: true }),
+    page.getByRole("navigation", { name: "Study, Speak and Chat", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Navigation menu", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Verbs", exact: true }).click();

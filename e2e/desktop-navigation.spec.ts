@@ -255,7 +255,7 @@ test("Speak opens the current module missions and lets learners browse other mod
     name: isMobile ? "Primary" : "Desktop navigation",
     exact: true,
   });
-  await navigation.getByRole("button", { name: "Speak", exact: true }).click();
+  await navigation.getByRole("button", { name: "Chat", exact: true }).click();
   const recommended = page.getByRole("group", { name: "Recommended speaking practice" });
   await expect(recommended).toContainText("Roofing Supervisor");
   await expect(

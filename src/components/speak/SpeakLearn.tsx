@@ -1,3 +1,4 @@
+import { OPEN_DRIVE_MODE } from "@/components/core30/V6AppChrome";
 import { NativeSpeakSurface } from "./NativeSpeakSurface";
 import { isSpeakingTestHost } from "@/lib/speaking-test-access";
 import { SPEAKING_CONSENT_MANUAL_OPEN } from "@/lib/speaking-consent-events";
@@ -620,7 +621,7 @@ export function SpeakLearn() {
     const Ctor = recognitionConstructor();
     if (!Ctor) {
       toast("Speech recognition not supported", {
-        description: "Try Chrome or Edge for the best Speak & Learn experience.",
+        description: "Try Chrome or Edge for the best Chat experience.",
       });
       return;
     }
@@ -898,7 +899,7 @@ export function SpeakLearn() {
     <div
       className={`fade-in mx-auto max-w-3xl ${surface === "conversation" ? "lt-free-conversation" : ""}`}
     >
-      <h1 className="lt-v6-speak-title">Speak</h1>
+      <h1 className="lt-v6-speak-title">Chat</h1>
       <SpeakingGuestConsent />
       <LessonReturnPill kind="say" />
       <header
@@ -957,7 +958,7 @@ export function SpeakLearn() {
                   category={getModule(state.activeModuleId)?.category ?? ""}
                   disabled={thinking || micActive || audioCaptureBusy}
                 />
-                <ModuleMatchPanel surface="Speak & Learn" className="mb-4" />
+                <ModuleMatchPanel surface="Chat" className="mb-4" />
 
                 <ChallengePanel
                   language={language}
@@ -1041,7 +1042,7 @@ export function SpeakLearn() {
             </details>
           )}
           <div>
-            <h1 className="lt-speaking-title font-serif text-2xl text-foreground">Speak & Learn</h1>
+            <h1 className="lt-speaking-title font-serif text-2xl text-foreground">Chat</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {surface === "missions"
                 ? `Practice a focused ${language} situation with a clear goal.`
@@ -1214,7 +1215,7 @@ export function SpeakLearn() {
                 <div className="rounded-xl border border-border/70 bg-card/60 p-4 text-center text-sm text-muted-foreground">
                   Speech recognition isn’t available in this browser.
                   <br />
-                  Try Chrome or Edge for the full Speak & Learn experience.
+                  Try Chrome or Edge for the full Chat experience.
                 </div>
               ) : (
                 <>
@@ -1343,6 +1344,10 @@ export function SpeakLearn() {
         canAsk={conversationAllowed}
       >
         <NativeSpeakSurface
+          onDriveMode={() => {
+            stopPractice();
+            window.dispatchEvent(new Event(OPEN_DRIVE_MODE));
+          }}
           lesson={lesson ? `Lesson ${lesson.lessonNumber} · ${lesson.title}` : "Open conversation"}
           language={language}
           transcript={transcript}

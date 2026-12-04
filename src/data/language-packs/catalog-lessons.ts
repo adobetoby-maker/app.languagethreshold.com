@@ -429,6 +429,7 @@ export function loadedCatalogCurriculum(
 export function loadCatalogCurriculum(
   moduleId: string,
   pack: LanguagePack,
+  fetchImpl?: typeof fetch,
 ): Promise<ModuleCurriculum | null> {
   const key = keyOf(pack, moduleId);
   if (curricula.has(key)) return Promise.resolve(curricula.get(key) ?? null);
@@ -436,7 +437,7 @@ export function loadCatalogCurriculum(
   if (existing) return existing;
   const where = catalogStageOf(moduleId, pack);
   const promise = (async () => {
-    const module = where ? await loadCatalogModule(pack, where.base) : null;
+    const module = where ? await loadCatalogModule(pack, where.base, fetchImpl) : null;
     const curriculum =
       module && where ? catalogCurriculum(module, where.stage, moduleId, pack) : null;
     if (module && where) rememberPractice(key, module, where.stage);

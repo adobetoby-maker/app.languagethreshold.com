@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Play, Repeat1, SkipForward, SlidersHorizontal } from "lucide-react";
+import { getModule } from "@/data/modules";
 import { nativeLanguageCode } from "@/data/languages";
 import { packFor } from "@/data/language-packs/registry";
 import { useApp, type Language, type NativeLanguage, type UserVocabItem } from "@/state/app-state";
@@ -13,12 +14,15 @@ import {
   buildDriveBlocks,
   customizeDriveLessons,
   firstDriveLessonCue,
+  driveLessonWords,
+  type DriveCue,
   nextDriveCue,
   playDriveCue,
   type DriveBlock,
   type DriveLessonSelection,
   type DrivePhase,
 } from "@/lib/drive-lesson-run";
+import { prepareLessonWords } from "@/lib/lesson-words";
 import { loadDriveLessons } from "@/lib/load-drive-lessons";
 import { speakRemote } from "@/lib/tts";
 import { CustomizeDriveLesson } from "./CustomizeDriveLesson";
@@ -141,6 +145,7 @@ function DrivePlayer({
   const [attempt, setAttempt] = useState(0);
   const [position, setPosition] = useState({ block: 0, cue: 0 });
   const [playing, setPlaying] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [audible, setAudible] = useState(false);
   const [notice, setNotice] = useState("");
   const [phase, setPhase] = useState<DrivePhase | null>(null);
@@ -230,6 +235,7 @@ function DrivePlayer({
     controller.current?.abort();
     controller.current = null;
     setPlaying(false);
+    setPreparing(false);
     setAudible(false);
   }
 
@@ -238,6 +244,63 @@ function DrivePlayer({
     setPhase(null);
     setVocabSession(null);
     setFocused(false);
+  }
+
+  async function resolveLesson(
+    item: DriveCue,
+    loaded: NonNullable<typeof course>,
+    controller: AbortController,
+  ) {
+    if (!item.pending || !fullAccess) {
+      throw new Error("This lesson’s Speak word list is unavailable.");
+    }
+    setPreparing(true);
+    try {
+      const words = await prepareLessonWords({
+        ...item.pending,
+        language: target,
+        nativeLanguage: native,
+      });
+      if (controller.signal.aborted) return null;
+      const original = loaded.lessons.find((lesson) => lesson.id === item.lessonId);
+      if (!original) throw new Error("This lesson isn’t available.");
+      const lesson = { ...original, words, pending: undefined };
+      if (!driveLessonWords(lesson).length)
+        throw new Error("This lesson has no playable words yet.");
+      const next = {
+        ...loaded,
+        lessons: loaded.lessons.map((entry) => (entry.id === lesson.id ? lesson : entry)),
+      };
+      const nextBlocks = buildDriveBlocks(customizeDriveLessons(next.lessons, lessonSelections));
+      const nextPosition = firstDriveLessonCue(nextBlocks, lesson.id);
+      if (!nextPosition) throw new Error("This lesson has no playable words yet.");
+      setCourse(next);
+      setPosition(nextPosition);
+      return { course: next, blocks: nextBlocks, position: nextPosition };
+    } finally {
+      if (!controller.signal.aborted) setPreparing(false);
+    }
+  }
+
+  async function customize() {
+    if (!course || !cue || controller.current) return;
+    if (!cue.pending) {
+      setCustomizing(true);
+      return;
+    }
+    const request = new AbortController();
+    controller.current = request;
+    setNotice("");
+    try {
+      if (await resolveLesson(cue, course, request)) setCustomizing(true);
+    } catch (error) {
+      if (!request.signal.aborted)
+        setNotice(
+          error instanceof Error ? error.message : "Couldn’t prepare this lesson. Try again.",
+        );
+    } finally {
+      if (controller.current === request) controller.current = null;
+    }
   }
 
   async function play(startAt = position) {
@@ -284,18 +347,35 @@ function DrivePlayer({
     setFocused(true);
     setPlaying(true);
     setNotice("");
+    let runCourse = course;
+    let runBlocks = blocks;
+    let cursor: typeof position | null = startAt;
     try {
-      let cursor: typeof position | null = startAt;
       while (cursor && active()) {
-        const item = blocks[cursor.block].cues[cursor.cue];
+        const item = runBlocks[cursor.block].cues[cursor.cue];
         setPosition(cursor);
+        if (item.pending && runCourse) {
+          const prepared = await resolveLesson(item, runCourse, run);
+          if (!prepared || !active()) break;
+          runCourse = prepared.course;
+          runBlocks = prepared.blocks;
+          cursor = prepared.position;
+          continue;
+        }
         await playDriveCue(item, speak, (ms) => wait(ms, run.signal), active, setPhase);
         if (!active()) break;
-        cursor = nextDriveCue(blocks, cursor, repeatLesson.current);
+        cursor = nextDriveCue(runBlocks, cursor, repeatLesson.current);
       }
       if (active()) setNotice("Run complete.");
-    } catch {
-      if (active()) setNotice("Audio stopped. Press Play to retry this cue.");
+    } catch (error) {
+      if (active()) {
+        const item = cursor && runBlocks[cursor.block].cues[cursor.cue];
+        setNotice(
+          item?.pending && error instanceof Error
+            ? error.message
+            : "Audio stopped. Press Play to retry this cue.",
+        );
+      }
     } finally {
       if (controller.current === run) {
         controller.current = null;
@@ -326,7 +406,11 @@ function DrivePlayer({
   if (!isVocab && (!course || !cue)) return <p role="status">Preparing audio blocks…</p>;
 
   if (focused && cue) {
-    const phrase = phase === "answer" || phase === "practice" ? cue.answer : cue.prompt;
+    const phrase = cue.pending
+      ? cue.title
+      : phase === "answer" || phase === "practice"
+        ? cue.answer
+        : cue.prompt;
     return (
       <div className="lt-drive-player" data-testid="speak-focused-player">
         {!isVocab && (
@@ -392,9 +476,9 @@ function DrivePlayer({
           )}
           {!playing && <Play className="lt-drive-resume" size={21} aria-hidden="true" />}
         </button>
-        {notice && (
+        {(notice || preparing) && (
           <p className="lt-drive-notice" role="status">
-            {notice}
+            {preparing ? "Preparing this lesson’s words…" : notice}
           </p>
         )}
         <div className="lt-drive-display" role="group" aria-label="Playback display">
@@ -527,10 +611,35 @@ function DrivePlayer({
   return (
     <div className="space-y-4">
       <label className="grid gap-2 text-sm font-semibold">
+        Starting lesson
+        <select
+          className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3"
+          value={cue.lessonId}
+          disabled={preparing}
+          onChange={(event) => {
+            const next = firstDriveLessonCue(blocks, event.target.value);
+            if (next) setPosition(next);
+            setNotice("");
+          }}
+        >
+          {course.lessons.map((lesson) => {
+            const separator = lesson.id.lastIndexOf(":");
+            const stage = getModule(lesson.id.slice(0, separator))?.name;
+            return (
+              <option key={lesson.id} value={lesson.id}>
+                {stage ? `${stage} · ` : ""}
+                {lesson.id.slice(separator + 1)}. {lesson.title}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      <label className="grid gap-2 text-sm font-semibold">
         Starting block
         <select
           className="min-h-11 rounded-xl border border-border bg-background px-3"
           value={position.block}
+          disabled={preparing}
           onChange={(event) => {
             setPosition({ block: Number(event.target.value), cue: 0 });
             setNotice("");
@@ -538,7 +647,10 @@ function DrivePlayer({
         >
           {blocks.map((entry, index) => (
             <option key={index} value={index}>
-              Block {index + 1} · ~{Math.max(1, Math.round(entry.estimatedMs / 60_000))} min
+              Block {index + 1} ·{" "}
+              {entry.cues.some((item) => item.pending)
+                ? "time pending"
+                : `~${Math.max(1, Math.round(entry.estimatedMs / 60_000))} min`}
             </option>
           ))}
         </select>
@@ -552,7 +664,8 @@ function DrivePlayer({
         <button
           type="button"
           className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gold"
-          onClick={() => setCustomizing(true)}
+          disabled={preparing || (Boolean(cue.pending) && !fullAccess)}
+          onClick={() => void customize()}
         >
           <SlidersHorizontal size={18} aria-hidden="true" /> Customize this lesson
         </button>
@@ -562,6 +675,7 @@ function DrivePlayer({
           ref={setupButton}
           type="button"
           className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gold px-5 font-semibold text-midnight"
+          disabled={preparing || (Boolean(cue.pending) && !fullAccess)}
           onClick={() => void play()}
         >
           <Play className="h-5 w-5" aria-hidden />
@@ -571,6 +685,7 @@ function DrivePlayer({
           <button
             type="button"
             className="min-h-12 rounded-xl border px-4"
+            disabled={preparing}
             onClick={() => {
               setPosition({ block: position.block, cue: 0 });
               setNotice("");
@@ -587,9 +702,11 @@ function DrivePlayer({
           {course.unavailable.length === 1 ? "lesson is" : "lessons are"} unavailable for this run.
         </p>
       )}
-      {notice && (
+      {(notice || preparing || (cue.pending && !fullAccess)) && (
         <p role="status" className="text-sm">
-          {notice}
+          {preparing
+            ? "Preparing this lesson’s words…"
+            : notice || "This lesson’s Speak word list is unavailable."}
         </p>
       )}
     </div>

@@ -140,9 +140,68 @@ test("lesson-words: a listed stage that failed to load is 503 try-again, not Unk
     // After the backoff the retry loads the stage: the failure state is gone.
     controls.status = 200;
     const retried = await afterBackoff(() => handler({ data: data("foundation-electrician", 59) }));
-    assert.deepEqual(retried, { words: null, error: "Unknown lesson" }, "loaded; lesson 59 does not exist");
+    assert.deepEqual(
+      retried,
+      { words: null, error: "Unknown lesson" },
+      "loaded; lesson 59 does not exist",
+    );
     assert.equal(calls["foundation-electrician"], 2);
     assert.equal(controls.status, 200);
+  }));
+
+test("lesson-words loads the catalog lesson before looking up a cached alternate-language list", () =>
+  lessonWords({}, async ({ handler, controls }) => {
+    const words = [
+      ...Array.from({ length: 6 }, (_, index) => ({
+        kind: "term",
+        es: `mot ${index}`,
+        en: `palabra ${index}`,
+      })),
+      ...Array.from({ length: 3 }, (_, index) => ({
+        kind: "phrase",
+        es: `Voici la phrase ${index}.`,
+        en: `Esta es la frase ${index}.`,
+      })),
+    ];
+    const keys = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+    Object.assign(process.env, {
+      SUPABASE_URL: "https://database.invalid",
+      SUPABASE_SERVICE_ROLE_KEY: "fixture-only",
+    });
+    const urls = [];
+    globalThis.fetch = async (url) => {
+      urls.push(String(url));
+      if (String(url).endsWith("/catalog/orthopedics.json"))
+        return Response.json(
+          JSON.parse(readFileSync("content/language-packs/fr/orthopedics.json", "utf8")),
+        );
+      if (String(url).endsWith("/claim_lesson_word_draft"))
+        return Response.json({ status: "hit", words });
+      throw new Error("Unexpected request");
+    };
+    try {
+      const result = await handler({
+        data: {
+          moduleId: "orthopedics",
+          lessonNumber: 2,
+          language: "French",
+          nativeLanguage: "Spanish",
+        },
+      });
+      assert.equal(controls.status, 200);
+      assert.equal(result.cached, true);
+      assert.deepEqual(result.words, words);
+      assert.deepEqual(urls, [
+        "https://app.languagethreshold.com/lesson-content/fr/catalog/orthopedics.json",
+        "https://database.invalid/rest/v1/rpc/claim_lesson_word_draft",
+      ]);
+    } finally {
+      for (const key of keys) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+    }
   }));
 
 // ─── /api/team-activity lesson_start ─────────────────────────────────────────

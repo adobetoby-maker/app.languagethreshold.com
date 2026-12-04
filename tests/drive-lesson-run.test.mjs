@@ -80,6 +80,23 @@ test("repeat loops the lesson across blocks and can resume advancing", () => {
   assert.equal(nextDriveCue(blocks, { block: 2, cue: 0 }, false), null);
 });
 
+test("a lesson waiting for words stays in sequence and has a selectable start", () => {
+  const waiting = {
+    id: "foundation:2",
+    title: "Preparing",
+    words: [],
+    pending: { moduleId: "foundation", lessonNumber: 2 },
+  };
+  const plan = buildDriveBlocks([lessons[0], waiting, lessons[1]], 14_000);
+  assert.deepEqual(
+    plan.flatMap(({ cues }) => cues.map((cue) => cue.lessonId)),
+    ["foundation:1", "foundation:2", "core:1"],
+  );
+  const next = nextDriveCue(plan, { block: 0, cue: 0 });
+  assert.deepEqual(plan[next.block].cues[next.cue].pending, waiting.pending);
+  assert.deepEqual(nextDriveCue(plan, { block: 0, cue: 0 }, true), { block: 0, cue: 0 });
+});
+
 test("each cue repeats the answer after two seconds and measures the practice gap", async () => {
   const cue = buildDriveBlocks(lessons)[0].cues[0];
   const actions = [];

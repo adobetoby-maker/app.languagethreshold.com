@@ -5,6 +5,7 @@ export interface DriveLesson {
   title: string;
   words: readonly LessonWord[];
   reviewEarlierCues?: boolean;
+  pending?: { moduleId: string; lessonNumber: number };
 }
 
 export interface DriveCue {
@@ -13,6 +14,7 @@ export interface DriveCue {
   prompt: string;
   answer: string;
   estimatedMs: number;
+  pending?: DriveLesson["pending"];
 }
 
 export type DrivePosition = { block: number; cue: number };
@@ -69,6 +71,18 @@ export function customizeDriveLessons(
 }
 
 function lessonCues(lesson: DriveLesson): DriveCue[] {
+  if (lesson.pending) {
+    return [
+      {
+        lessonId: lesson.id,
+        title: lesson.title,
+        prompt: "",
+        answer: "",
+        estimatedMs: 0,
+        pending: lesson.pending,
+      },
+    ];
+  }
   const cues = driveLessonWords(lesson).map(({ word: { en: prompt, es: answer } }) => {
     const answerMs = spokenMs(answer);
     return {

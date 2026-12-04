@@ -138,6 +138,15 @@ function requestWords(
   return promise;
 }
 
+/** Resolves one missing lesson through the same shared request and cache used by Study. */
+export function prepareLessonWords(data: Parameters<Generate>[0]["data"]) {
+  const key = lessonWordsKey(data.moduleId, data.lessonNumber, data.language, data.nativeLanguage);
+  const cached = readCachedWords(key);
+  return cached
+    ? Promise.resolve(cached)
+    : requestWords(key, generateLessonWords as Generate, data);
+}
+
 interface Fetched {
   key: string;
   words: LessonWord[];

@@ -17,7 +17,7 @@ import { CourseLessonPicker } from "./CourseLessonPicker";
 import { useTutor } from "@/state/tutor-state";
 import { OPEN_LESSON_SPEAK } from "@/lib/lesson-speaking";
 import { browserReturnStorage, readLessonReturn, writeLessonReturn } from "@/lib/lesson-return";
-import { pointAddressAtLessonReturn } from "@/lib/learning-link";
+import { pointAddressAtLessonReturn, requestedLesson } from "@/lib/learning-link";
 import { OPEN_DRIVE_MODE } from "@/lib/drive-lesson-run";
 import { useSpeak } from "@/state/speak-state";
 
@@ -180,6 +180,7 @@ export function V6AppNavigation() {
       ? lessonContext
       : null;
   const [courses, setCourses] = useState(false);
+  const [driveLessonNumber, setDriveLessonNumber] = useState<number>();
   const [driveSource, setDriveSource] = useState<"course" | "vocab" | null>(null);
   const driveContext =
     driveSource === "vocab"
@@ -188,7 +189,7 @@ export function V6AppNavigation() {
         ? ({
             kind: "course",
             moduleId: state.activeModuleId,
-            lessonNumber: currentLesson?.n,
+            lessonNumber: driveLessonNumber,
           } as const)
         : null;
   useEffect(() => {
@@ -264,8 +265,16 @@ export function V6AppNavigation() {
   }, [dispatch]);
   function select(destination: V6Destination | "drive") {
     if (destination === "drive") {
-      if (state.activeModuleId) setDriveSource("course");
-      else {
+      if (state.activeModuleId) {
+        const params = new URLSearchParams(window.location.search);
+        const linked =
+          params.get("target") === state.selectedLanguage &&
+          params.get("native") === state.nativeLanguage
+            ? requestedLesson(params, state.activeModuleId, Number.MAX_SAFE_INTEGER)?.lesson
+            : undefined;
+        setDriveLessonNumber(currentLesson?.n ?? linked);
+        setDriveSource("course");
+      } else {
         setCourseDestination("drive");
         setCourses(true);
       }

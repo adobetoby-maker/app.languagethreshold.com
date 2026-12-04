@@ -5,6 +5,7 @@ import { ensureStageForModule, stageLoadFailed } from "@/data/core60-stages";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { NATIVE_LANGUAGES } from "@/data/languages";
+import { catalogLessonPack, loadCatalogCurriculum } from "@/data/language-packs/catalog-lessons";
 import { packFor } from "@/data/language-packs/registry";
 import { getCurriculum } from "@/data/curriculum";
 import type { LessonWord } from "@/data/curriculum";
@@ -54,7 +55,8 @@ export const generateLessonWords = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => Input.parse(input))
   .handler(async ({ data }): Promise<LessonWordsResult> => {
     setResponseHeader("Cache-Control", "no-store");
-    const originError = learningGenerationOriginError(getRequest());
+    const httpRequest = getRequest();
+    const originError = learningGenerationOriginError(httpRequest);
     if (originError) {
       setResponseStatus(originError.status);
       return { words: null, error: originError.error };
@@ -67,7 +69,27 @@ export const generateLessonWords = createServerFn({ method: "POST" })
     }
     // The lesson is looked up here, never taken from the client, so a caller cannot make the
     // model write about arbitrary text.
-    await ensureStageForModule(module.id, { targetLanguage: data.language, nativeLanguage });
+    const catalog = catalogLessonPack(data.language);
+    if (catalog) {
+      const origin = new URL(httpRequest.url);
+      const local =
+        process.env.NODE_ENV === "development" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+      // Catalog assets are public static files. Use a fixed site origin in production.
+      const assets = local ? origin.origin : "https://app.languagethreshold.com";
+      const curriculum = await loadCatalogCurriculum(module.id, catalog, (path) =>
+        fetch(new URL(String(path), assets), {
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        }),
+      );
+      if (!curriculum) {
+        setResponseStatus(503);
+        return { words: null, error: "This course is temporarily unavailable. Try again shortly." };
+      }
+    } else {
+      await ensureStageForModule(module.id, { targetLanguage: data.language, nativeLanguage });
+    }
     if (stageLoadFailed(module.id)) {
       // A listed stage whose chunk failed to load: not an unknown lesson, try again shortly.
       setResponseStatus(503);

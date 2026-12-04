@@ -3056,3 +3056,161 @@ main:has(.lt-say-word-card) { padding-bottom: calc(190px + env(safe-area-inset-b
   .lt-say-word-card [data-testid="say-word-target"] { font-size: 26px; }
   .lt-say-word-card { padding: 12px; }
 }
+
+/* Speak keeps the setup dialog compact, then occupies the display during the run. */
+.lt-drive-focused[role="dialog"] {
+  inset: 0;
+  display: grid;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  translate: none;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  color: #f5f5f5;
+  box-shadow: none;
+  animation: none;
+  transition: none;
+}
+
+.lt-drive-focused > [data-overlay-close] {
+  display: none;
+}
+
+.lt-drive-player {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+.lt-drive-center {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding-inline: clamp(12px, 5vw, 48px);
+  border-radius: 12px;
+}
+
+.lt-drive-center:focus-visible,
+.lt-drive-display button:focus-visible,
+.lt-drive-back:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: -2px;
+}
+
+.lt-drive-back {
+  position: absolute;
+  inset-block-start: max(16px, env(safe-area-inset-top));
+  inset-inline-start: max(16px, env(safe-area-inset-left));
+  z-index: 1;
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.lt-drive-resume {
+  position: absolute;
+  bottom: 24px;
+}
+
+.lt-drive-phrase {
+  max-width: 25ch;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 5vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1.22;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lt-drive-notice {
+  position: absolute;
+  bottom: calc(66px + env(safe-area-inset-bottom));
+  right: 16px;
+  left: 16px;
+  color: #d4d4d8;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.lt-drive-display {
+  display: grid;
+  width: min(100%, 360px);
+  justify-self: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid #37373d;
+  border-radius: 16px;
+}
+
+.lt-drive-display button {
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  color: #d4d4d8;
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+
+.lt-drive-display button[aria-pressed="true"] {
+  background: #262629;
+  color: #fff;
+}
+
+.lt-drive-waveform {
+  display: flex;
+  height: 70px;
+  align-items: center;
+  gap: clamp(4px, 2vw, 9px);
+}
+
+.lt-drive-waveform i {
+  display: block;
+  width: clamp(3px, 1vw, 6px);
+  height: 52px;
+  transform: scaleY(0.1);
+  border-radius: 999px;
+  background: #a1a1aa;
+}
+
+.lt-drive-waveform[data-audible="true"] i {
+  transform: scaleY(0.48);
+  background: #f4f4f5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lt-drive-waveform[data-audible="true"] i {
+    animation: lt-drive-wave 760ms ease-in-out infinite alternate;
+  }
+
+  .lt-drive-waveform i:nth-child(3n + 1) {
+    animation-delay: -620ms;
+  }
+
+  .lt-drive-waveform i:nth-child(3n + 2) {
+    animation-delay: -340ms;
+  }
+
+  .lt-drive-waveform i:nth-child(even) {
+    animation-duration: 590ms;
+  }
+}
+
+@keyframes lt-drive-wave {
+  from { transform: scaleY(0.22); }
+  to { transform: scaleY(1); }
+}

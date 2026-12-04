@@ -19,6 +19,7 @@ export interface DriveBlock {
   estimatedMs: number;
 }
 
+export const OPEN_DRIVE_MODE = "lt:open-drive-mode";
 export const DRIVE_BLOCK_MS = 15 * 60_000;
 export const DRIVE_REPEAT_GAP_MS = 2_000;
 

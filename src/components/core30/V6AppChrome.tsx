@@ -18,10 +18,10 @@ import { useTutor } from "@/state/tutor-state";
 import { OPEN_LESSON_SPEAK } from "@/lib/lesson-speaking";
 import { browserReturnStorage, readLessonReturn, writeLessonReturn } from "@/lib/lesson-return";
 import { pointAddressAtLessonReturn } from "@/lib/learning-link";
+import { OPEN_DRIVE_MODE } from "@/lib/drive-lesson-run";
 import { useSpeak } from "@/state/speak-state";
 
 export type V6Destination = LessonModeId | "speak" | "study" | "verbs";
-export const OPEN_DRIVE_MODE = "lt:open-drive-mode";
 const DriveMode = lazy(() =>
   import("./DriveMode").then(({ DriveMode }) => ({ default: DriveMode })),
 );

@@ -1,4 +1,4 @@
-import { OPEN_DRIVE_MODE } from "@/components/core30/V6AppChrome";
+import { OPEN_DRIVE_MODE } from "@/lib/drive-lesson-run";
 import { NativeSpeakSurface } from "./NativeSpeakSurface";
 import { isSpeakingTestHost } from "@/lib/speaking-test-access";
 import { SPEAKING_CONSENT_MANUAL_OPEN } from "@/lib/speaking-consent-events";

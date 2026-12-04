@@ -273,12 +273,12 @@ function DrivePlayer({
           {block.cues.length}
         </p>
         <p className="mt-1 text-lg font-semibold">{cue.title}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{phaseLabel}</p>
+        {display === "audio" && <p className="mt-1 text-sm text-muted-foreground">{phaseLabel}</p>}
       </div>
       {display === "phrases" && (
         <div
           data-testid="speak-phrase-screen"
-          className="flex min-h-[32dvh] flex-col items-center justify-center gap-3 rounded-2xl bg-[#090d13] p-6 text-center text-[#f1f2f3]"
+          className="flex min-h-[22dvh] flex-col items-center justify-center gap-3 rounded-2xl bg-[#090d13] p-6 text-center text-[#f1f2f3]"
         >
           <p className="text-sm font-semibold text-[#e8bd69]">{phaseLabel}</p>
           <p className="font-display text-3xl font-semibold leading-snug sm:text-4xl">

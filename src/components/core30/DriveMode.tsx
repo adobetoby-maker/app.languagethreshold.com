@@ -24,7 +24,7 @@ import {
 } from "@/lib/drive-lesson-run";
 import { prepareLessonWords } from "@/lib/lesson-words";
 import { loadDriveLessons } from "@/lib/load-drive-lessons";
-import { speakRemote } from "@/lib/tts";
+import { playPracticePause, speakRemote } from "@/lib/tts";
 import { CustomizeDriveLesson } from "./CustomizeDriveLesson";
 import { SavedVocabRuns } from "./SavedVocabRuns";
 import {
@@ -246,6 +246,28 @@ function DrivePlayer({
     setFocused(false);
   }
 
+  useEffect(() => {
+    if (!playing || !navigator.mediaSession) return;
+    const media = navigator.mediaSession;
+    media.metadata = new MediaMetadata({
+      title: cue?.title ?? "Speak",
+      artist: "Language Threshold",
+    });
+    media.playbackState = "playing";
+    media.setActionHandler("pause", () => {
+      controller.current?.abort();
+      controller.current = null;
+      setPlaying(false);
+      setAudible(false);
+      setPreparing(false);
+    });
+    return () => {
+      media.setActionHandler("pause", null);
+      media.playbackState = "none";
+      media.metadata = null;
+    };
+  }, [cue?.title, playing]);
+
   async function resolveLesson(
     item: DriveCue,
     loaded: NonNullable<typeof course>,
@@ -362,7 +384,9 @@ function DrivePlayer({
           cursor = prepared.position;
           continue;
         }
-        await playDriveCue(item, speak, (ms) => wait(ms, run.signal), active, setPhase);
+        const playPause = (ms: number) =>
+          playPracticePause(ms, run.signal).catch(() => wait(ms, run.signal));
+        await playDriveCue(item, speak, playPause, active, setPhase);
         if (!active()) break;
         cursor = nextDriveCue(runBlocks, cursor, repeatLesson.current);
       }

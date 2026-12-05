@@ -351,3 +351,24 @@ test("starter playback never requests cloud synthesis, even with a saved cloud v
       await playback;
     }
   }));
+
+test("Speak gaps use the media clock and release their audio when paused", async () => {
+  await fixture(async ({ m, c }) => {
+    const run = new AbortController();
+    let finished = false;
+    const first = m.playPracticePause(2000, run.signal).then(() => (finished = true));
+    await tick();
+    assert.equal(finished, false);
+    assert.equal(c.timers.size, 0, "a suspended page timer cannot hold the media timeline");
+    assert.equal(c.audio.at(-1).src, c.created[0]);
+    c.audio.at(-1).onended();
+    await first;
+    assert.deepEqual(c.revoked, [c.created[0]]);
+    const second = m.playPracticePause(5500, run.signal);
+    run.abort();
+    await second;
+    assert.equal(c.audio.at(-1).src, "");
+    assert.equal(c.audio.at(-1).onended, null);
+    assert.deepEqual(c.revoked, c.created);
+  });
+});

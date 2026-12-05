@@ -102,6 +102,68 @@ function stopRoutedPlayback(): void {
   }
 }
 
+/** Keep Speak's practice pause on the media timeline when background timers are throttled. */
+export async function playPracticePause(durationMs: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  const sampleRate = 8_000;
+  const bytes = Math.round((durationMs * sampleRate) / 1000) * 2;
+  const buffer = new ArrayBuffer(44 + bytes);
+  const wav = new DataView(buffer);
+  wav.setUint32(0, 0x52494646); // RIFF
+  wav.setUint32(4, 36 + bytes, true);
+  wav.setUint32(8, 0x57415645); // WAVE
+  wav.setUint32(12, 0x666d7420); // fmt
+  wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true); // PCM
+  wav.setUint16(22, 1, true); // Mono
+  wav.setUint32(24, sampleRate, true);
+  wav.setUint32(28, sampleRate * 2, true);
+  wav.setUint16(32, 2, true);
+  wav.setUint16(34, 16, true);
+  wav.setUint32(36, 0x64617461); // data
+  wav.setUint32(40, bytes, true);
+
+  stopRoutedPlayback();
+  const ownedGeneration = generation;
+  const el = audioEl();
+  const url = URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+  try {
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener("abort", cancel);
+        if (generation === ownedGeneration) {
+          el.pause();
+          el.onended = null;
+          el.onerror = null;
+          el.removeAttribute("src");
+          el.load();
+          cancelPlayback = null;
+        }
+        if (error) reject(error);
+        else resolve();
+      };
+      const cancel = () => finish();
+      cancelPlayback = cancel;
+      signal.addEventListener("abort", cancel, { once: true });
+      el.onended = () => finish();
+      el.onerror = () => finish(new Error("Practice pause could not play"));
+      el.src = url;
+      el.playbackRate = 1;
+      prepareBrowserPlayback();
+      try {
+        void el.play().catch(() => finish(new Error("Practice pause could not start")));
+      } catch {
+        finish(new Error("Practice pause could not start"));
+      }
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function stopRemoteTTS(): void {
   stopRoutedPlayback();
   stopMissionTts();

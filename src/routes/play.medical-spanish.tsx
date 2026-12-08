@@ -144,12 +144,12 @@ function MedicalSpanishGame() {
     return () => window.removeEventListener("keydown", onKey);
   }, [ready, round]);
   return (
-    <main className="min-h-dvh bg-[#09111a] px-3 py-5 text-[#f4f3ef] sm:py-10">
+    <main className="min-h-dvh bg-[#09111a] px-3 py-3 text-[#f4f3ef] sm:py-10">
       <section className="mx-auto max-w-md">
-        <header className="flex items-center gap-2 border-b border-white/15 pb-3 text-sm font-semibold">
+        <header className="flex items-center gap-2 border-b border-white/15 pb-2 text-sm font-semibold">
           <img src="/favicon.svg" alt="" width="24" height="24" /> Language Threshold
         </header>
-        <p className="mt-5 text-sm font-semibold text-[#e7bd68]">Medical Spanish · Orthopedics</p>
+        <p className="mt-3 text-sm font-semibold text-[#e7bd68]">Medical Spanish · Orthopedics</p>
         <h1 className="mt-1 font-display text-3xl">{round ? "Missing letter" : "Quiz complete"}</h1>
         {round ? (
           <>
@@ -160,14 +160,17 @@ function MedicalSpanishGame() {
               aria-label="Quiz progress"
               value={progress.index}
               max={rounds.length}
-              className="my-3 h-1 w-full accent-[#e7bd68]"
+              className="my-2 block h-1 w-full accent-[#e7bd68]"
             />
             <p className="text-sm text-slate-300">
               Question {round.number} of {round.count}
             </p>
-            <div aria-live="polite" className="mt-2">
-              <h2 className="text-lg font-semibold">{round.en}</h2>
-              <p className="my-2 break-words font-display text-3xl text-[#e7bd68]">
+            <div
+              aria-live="polite"
+              className="mt-2 grid grid-cols-[minmax(0,1fr)_68px] items-center sm:block"
+            >
+              <h2 className="col-start-1 row-start-1 text-lg font-semibold">{round.en}</h2>
+              <p className="col-start-1 row-start-2 my-2 break-words font-display text-3xl text-[#e7bd68]">
                 {solved || lost ? round.es : round.masked}
               </p>
               <svg
@@ -178,7 +181,7 @@ function MedicalSpanishGame() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
-                className="text-slate-400"
+                className="col-start-2 row-span-2 row-start-1 h-auto w-full text-slate-400 sm:w-[140px]"
               >
                 <path d="M10 95h100 M30 95V6h65v10" />
                 {misses > 0 && <circle cx="95" cy="24" r="8" />}
@@ -188,7 +191,7 @@ function MedicalSpanishGame() {
                 {misses > 4 && <path d="m95 63-13 18" />}
                 {misses > 5 && <path d="m95 63 13 18" />}
               </svg>
-              <p className="my-3 text-sm">
+              <p className="col-span-2 my-2 text-sm">
                 {solved
                   ? "Correct letter!"
                   : lost
@@ -213,7 +216,7 @@ function MedicalSpanishGame() {
                 </div>
               ))}
             </div>
-            <div className="mt-4">
+            <div className="mt-3">
               {lost ? (
                 <button
                   className={primary}

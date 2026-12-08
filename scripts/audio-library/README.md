@@ -57,3 +57,52 @@ not sign, upload, alter course access, or change progress identifiers.
 The render option `--private-draft-languages French Italian` selects only the
 separate unreviewed native inventory. Its output stays in the private folder
 with the exact synthesis text and recording checksum.
+
+## English audio for Speak runs
+
+English prompts and answers share one en-US recording per exact authored cue and voice. Each filename is
+the SHA-256 of the trimmed NFC text. The web player reads a prefix index and fetches only the exact MP3 byte range from Storage.
+The native iPhone and iPad
+targets look in `Resources/SpeakEnglish` and the Apple Watch does not bundle those files.
+
+The recordings use Hexgrad Kokoro v1.0 (Apache 2.0), rendered locally with Sherpa-ONNX.
+Female is `af_heart` (default), and Male is `am_michael`. The English Voice choice in Speak
+setup leaves the other language’s voice unchanged. A missing male cue uses the recorded female
+cue when available before the existing speech fallback. The render receipt pins the model, voice table, lexicon and token hashes.
+Keep recordings produced with another voice or model in a new versioned directory. Private My Vocab
+words and lessons without saved cues keep their existing speech fallback.
+
+Run from the web repository. Pass the actual native release source resource directories to include
+their additional lesson cues. Use a persistent working directory with room for the audio.
+
+```sh
+node scripts/audio-library/speak-english-inventory.mjs --output "$audio_work/inventory.json" \
+  --pilot-output "$audio_work/pilot-inventory.json" \
+  --native-resources "v4=$v4_source/Resources" --native-resources "v6=$v6_source/Resources"
+"$kokoro_python" scripts/audio-library/render-speak-english.py \
+  "$audio_work/inventory.json" "$kokoro_model" "$audio_work/pack"
+python3 scripts/audio-library/stage-speak-english.py \
+  "$audio_work/inventory.json" "$audio_work/pack" "$v6_source/Resources/SpeakEnglish" --surface v6
+```
+
+Use `--voice am_michael` with a separate render output to build the male pack, and pass
+`--voice am_michael` during staging into the `male` subfolder of the existing destination.
+Pass `--priority-inventory` to render a selected module first, and `--module-contains`
+to build a scoped inventory from the actual lesson players' source data. For a local preview
+only, use `--merge` to add a scoped batch to a staging directory with the exact same provenance.
+
+For web/PWA, keep the assets outside the web build. After rendering both voices into
+`pack` and `pack-male`, build and upload the immutable public audio assets:
+
+```sh
+python3 scripts/audio-library/pack-speak-english-web.py "$audio_work" "$audio_work/web-v1"
+node scripts/audio-library/upload-speak-english-web.mjs "$audio_work/web-v1"
+```
+
+Use a new version for changes to published audio or its indexes; the uploader verifies
+existing bytes before accepting a resumed upload. Use `--surface v4` for V4. Add `SpeakEnglish` to the phone target as a folder reference if using an
+existing Xcode project. The project generators pick it up automatically when generating a fresh
+project. Process a pilot by passing `pilot-inventory.json` to the same scripts. The renderer writes
+MP3s and the prefix indexes atomically and skips completed clips on restart. Keep the MP3s and index
+from the same staging run when publishing. Audit and listen to short, technical and acronym-heavy
+samples before promoting a complete pack.

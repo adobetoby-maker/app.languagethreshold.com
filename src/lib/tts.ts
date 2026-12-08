@@ -8,6 +8,7 @@ import {
 } from "./listening-audio";
 import { prepareBrowserPlayback } from "./browser-audio-session";
 import { hasSiteHdRecordings, siteHdRecordingPath } from "./site-hd-recordings";
+import { speakEnglishRecording, type SpeakEnglishVoice } from "./speak-english-recordings";
 // Site-wide TTS routing. A learner-selected Google Cloud voice follows them
 // across Reader, cards, games, listening drills, Speak, and specialty modules.
 // Public recorded audio plays first and never needs an account. Device speech is the
@@ -266,6 +267,8 @@ export async function speakRemote(
     owner?: SpeakingRequestOwner;
     /** Protected QA listening text must never fall back to a remote provider. */
     deviceOnly?: boolean;
+    /** Prefer the local Kokoro English recording for an authored Speak-run cue. */
+    speakRunEnglishVoice?: SpeakEnglishVoice;
     cloudAllowed?: boolean;
     /** HD only: never substitute a device voice. */
     cloudOnly?: boolean;
@@ -290,6 +293,7 @@ export async function speakRemote(
     if (ownsGeneration()) stopRoutedPlayback();
   };
   opts?.signal?.addEventListener("abort", abortOwned, { once: true });
+  let speakRecordingUrl: string | undefined;
   try {
     let started = false;
     let source: ListeningPlaybackSource = "device";
@@ -310,8 +314,14 @@ export async function speakRemote(
     const googleVoice = opts?.deviceOnly ? null : selectedGoogleVoice(locale, opts?.voiceURI);
     // A recording made by the selected cloud voice, or (when the caller allows it) the public
     // recording for this accent and gender. Neither lookup needs an account.
+    const speakRecording =
+      opts?.speakRunEnglishVoice && !opts.deviceOnly
+        ? await speakEnglishRecording(text, locale, opts.speakRunEnglishVoice, opts.signal)
+        : null;
+    if (speakRecording && current()) speakRecordingUrl = URL.createObjectURL(speakRecording);
     const builtInRecording =
-      opts?.deviceOnly || opts?.usage === "mission"
+      speakRecordingUrl ??
+      (opts?.deviceOnly || opts?.usage === "mission"
         ? null
         : opts?.hdOnly
           ? googleVoice
@@ -321,7 +331,7 @@ export async function speakRemote(
             ? recordedPathForVoice(text, googleVoice.voiceName, googleVoice.languageCode)
             : opts?.recordedGender
               ? recordedPathForGender(text, locale, opts.recordedGender)
-              : null;
+              : null);
     const recordingVoice =
       googleVoice ??
       (opts?.recordedGender
@@ -584,5 +594,6 @@ export async function speakRemote(
     }
   } finally {
     opts?.signal?.removeEventListener("abort", abortOwned);
+    if (speakRecordingUrl) URL.revokeObjectURL(speakRecordingUrl);
   }
 }

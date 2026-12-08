@@ -1,5 +1,7 @@
+import type { SpeakEnglishVoice } from "@/lib/speak-english-recordings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Play, Repeat1, SkipForward, SlidersHorizontal } from "lucide-react";
+import { encodeGoogleVoicePreference } from "@/data/mission-tts";
 import { getModule } from "@/data/modules";
 import { nativeLanguageCode } from "@/data/languages";
 import { packFor } from "@/data/language-packs/registry";
@@ -9,6 +11,7 @@ import { useAuth } from "@/state/auth-state";
 import { useSpeech } from "@/state/speech-state";
 import { useSubscription } from "@/state/subscription-state";
 import { foundationAccess } from "@/lib/core30-plan";
+import { hdListeningSupported } from "@/lib/listening-audio";
 import { prepareBrowserPlayback } from "@/lib/browser-audio-session";
 import {
   buildDriveBlocks,
@@ -155,6 +158,20 @@ function DrivePlayer({
   const [customizing, setCustomizing] = useState(false);
   const [repeating, setRepeating] = useState(false);
   const repeatLesson = useRef(false);
+  const [englishVoice, setEnglishVoice] = useState<SpeakEnglishVoice>("female");
+  const [targetVoice, setTargetVoice] = useState<SpeakEnglishVoice>("female");
+  const targetVoiceLanguage = target === "English" ? native : target;
+  const targetVoiceKey = `lt-speak-target-voice-${targetVoiceLanguage}`;
+  useEffect(() => {
+    try {
+      setEnglishVoice(
+        window.localStorage.getItem("lt-speak-english-voice") === "male" ? "male" : "female",
+      );
+      setTargetVoice(window.localStorage.getItem(targetVoiceKey) === "male" ? "male" : "female");
+    } catch {
+      /* Keep the default when storage is unavailable. */
+    }
+  }, [targetVoiceKey]);
   const [display, setDisplay] = useState<"audio" | "phrases">("audio");
   const controller = useRef<AbortController | null>(null);
   const centerButton = useRef<HTMLButtonElement>(null);
@@ -341,12 +358,28 @@ function DrivePlayer({
       let start: number | undefined;
       let duration: number | undefined;
       try {
-        await speakRemote(text, isAnswer ? accent : cueLocale, {
+        const locale = isAnswer ? accent : cueLocale;
+        const english = (isAnswer ? target : native) === "English";
+        const usesRunChoice = !isVocab && (english || isAnswer || target === "English");
+        const choice = english ? englishVoice : targetVoice;
+        const cloudVoice =
+          usesRunChoice && isAnswer && hdListeningSupported(locale) && plan.mode !== "device"
+            ? encodeGoogleVoicePreference({
+                name: `${locale}-Chirp3-HD-${choice === "male" ? "Charon" : "Aoede"}`,
+                languageCodes: [locale],
+              })
+            : null;
+        await speakRemote(text, locale, {
           rate: 0.95,
+          speakRunEnglishVoice: isVocab ? undefined : englishVoice,
           signal: run.signal,
           owner: { userId: actor, isCurrent: active },
-          voiceURI: isAnswer ? plan.voiceURI : null,
-          recordedGender: isAnswer ? (plan.recordedGender ?? gender) : "female",
+          voiceURI: usesRunChoice ? cloudVoice : isAnswer ? plan.voiceURI : null,
+          recordedGender: usesRunChoice
+            ? choice
+            : isAnswer
+              ? (plan.recordedGender ?? gender)
+              : "female",
           cloudOnly: isAnswer && plan.strict,
           cloudAllowed: isAnswer && plan.cloudAllowed,
           onPlaybackStart: () => {
@@ -679,6 +712,22 @@ function DrivePlayer({
           ))}
         </select>
       </label>
+      <div className="grid grid-cols-2 gap-3">
+        <RunVoicePicker
+          label={`${targetVoiceLanguage} voice`}
+          voice={targetVoice}
+          disabled={preparing}
+          onChange={(voice) => saveRunVoice(targetVoiceKey, voice, setTargetVoice)}
+        />
+        {(target === "English" || native === "English") && (
+          <RunVoicePicker
+            label="English voice"
+            voice={englishVoice}
+            disabled={preparing}
+            onChange={(voice) => saveRunVoice("lt-speak-english-voice", voice, setEnglishVoice)}
+          />
+        )}
+      </div>
       <div className="rounded-2xl border border-border bg-card p-4">
         <p className="text-sm text-muted-foreground">
           Block {position.block + 1} of {blocks.length} · Cue {position.cue + 1} of{" "}
@@ -734,5 +783,45 @@ function DrivePlayer({
         </p>
       )}
     </div>
+  );
+}
+
+function saveRunVoice(
+  key: string,
+  voice: SpeakEnglishVoice,
+  update: (voice: SpeakEnglishVoice) => void,
+) {
+  update(voice);
+  try {
+    window.localStorage.setItem(key, voice);
+  } catch {
+    // The choice still applies to this run.
+  }
+}
+
+function RunVoicePicker({
+  label,
+  voice,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  voice: SpeakEnglishVoice;
+  disabled: boolean;
+  onChange: (voice: SpeakEnglishVoice) => void;
+}) {
+  return (
+    <label className="grid gap-2 text-sm font-semibold">
+      {label}
+      <select
+        className="min-h-11 rounded-xl border border-border bg-background px-3"
+        value={voice}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value === "male" ? "male" : "female")}
+      >
+        <option value="female">Female</option>
+        <option value="male">Male</option>
+      </select>
+    </label>
   );
 }

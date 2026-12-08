@@ -43,6 +43,14 @@ export function moduleLessonUrl({
     params.set("plan", planId);
   return "/?" + params.toString();
 }
+export const medicalHangmanLessonUrl = moduleLessonUrl({
+  moduleId: "foundation-orthopedics",
+  target: "Spanish",
+  native: "English",
+  lesson: 1,
+  way: "see",
+});
+
 export function requestedLesson(params: URLSearchParams, moduleId: string, total: number) {
   if (params.get("module") !== moduleId || params.get("tab") !== "core30") return null;
   const raw = params.get("lesson");

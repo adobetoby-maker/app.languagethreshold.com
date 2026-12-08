@@ -109,6 +109,7 @@ import { Route as ApiVerifyCheckoutRouteImport } from './routes/api.verify-check
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as DemoLessonWorkspaceRouteImport } from './routes/demo.lesson-workspace'
+import { Route as PlayMedicalSpanishRouteImport } from './routes/play.medical-spanish'
 import { Route as SubscribeSuccessRouteImport } from './routes/subscribe/success'
 import { Route as TeamAcceptRouteImport } from './routes/team_.accept'
 import { Route as VsClinicalingoRouteImport } from './routes/vs.clinicalingo'
@@ -622,6 +623,11 @@ const DemoLessonWorkspaceRoute = DemoLessonWorkspaceRouteImport.update({
   path: '/demo/lesson-workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlayMedicalSpanishRoute = PlayMedicalSpanishRouteImport.update({
+  id: '/play/medical-spanish',
+  path: '/play/medical-spanish',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubscribeSuccessRoute = SubscribeSuccessRouteImport.update({
   id: '/subscribe/success',
   path: '/subscribe/success',
@@ -743,6 +749,7 @@ export interface FileRoutesByFullPath {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team/accept': typeof TeamAcceptRoute
   '/vs/clinicalingo': typeof VsClinicalingoRoute
@@ -849,6 +856,7 @@ export interface FileRoutesByTo {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team/accept': typeof TeamAcceptRoute
   '/vs/clinicalingo': typeof VsClinicalingoRoute
@@ -956,6 +964,7 @@ export interface FileRoutesById {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team_/accept': typeof TeamAcceptRoute
   '/vs/clinicalingo': typeof VsClinicalingoRoute
@@ -1064,6 +1073,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team/accept'
     | '/vs/clinicalingo'
@@ -1170,6 +1180,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team/accept'
     | '/vs/clinicalingo'
@@ -1276,6 +1287,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team_/accept'
     | '/vs/clinicalingo'
@@ -1383,6 +1395,7 @@ export interface RootRouteChildren {
   ApiVerifyCheckoutRoute: typeof ApiVerifyCheckoutRoute
   BlogSlugRoute: typeof BlogSlugRoute
   DemoLessonWorkspaceRoute: typeof DemoLessonWorkspaceRoute
+  PlayMedicalSpanishRoute: typeof PlayMedicalSpanishRoute
   SubscribeSuccessRoute: typeof SubscribeSuccessRoute
   TeamAcceptRoute: typeof TeamAcceptRoute
   VsClinicalingoRoute: typeof VsClinicalingoRoute
@@ -2092,6 +2105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoLessonWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/play/medical-spanish': {
+      id: '/play/medical-spanish'
+      path: '/play/medical-spanish'
+      fullPath: '/play/medical-spanish'
+      preLoaderRoute: typeof PlayMedicalSpanishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/subscribe/success': {
       id: '/subscribe/success'
       path: '/subscribe/success'
@@ -2224,6 +2244,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVerifyCheckoutRoute: ApiVerifyCheckoutRoute,
   BlogSlugRoute: BlogSlugRoute,
   DemoLessonWorkspaceRoute: DemoLessonWorkspaceRoute,
+  PlayMedicalSpanishRoute: PlayMedicalSpanishRoute,
   SubscribeSuccessRoute: SubscribeSuccessRoute,
   TeamAcceptRoute: TeamAcceptRoute,
   VsClinicalingoRoute: VsClinicalingoRoute,

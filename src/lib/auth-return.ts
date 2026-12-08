@@ -1,3 +1,4 @@
+import { medicalHangmanLessonUrl } from "./learning-link.ts";
 import { appTab } from "./app-navigation.ts";
 import { speakingMissionId } from "./speaking-auth-return.ts";
 import { examsLocation, legacyExamsLocation, examLessonNumber } from "./exam-navigation.ts";
@@ -34,6 +35,7 @@ export function authReturnPath(value: string): string | null {
   )
     return null;
   const url = new URL(value, "https://auth-return.invalid");
+  if (url.pathname === "/play/medical-spanish") return medicalHangmanLessonUrl;
   if (url.pathname === "/refer") {
     const code = url.searchParams.get("code");
     return code && uuid.test(code) ? "/refer?" + new URLSearchParams({ code }) : "/refer";

@@ -35,6 +35,12 @@ export function authReturnPath(value: string): string | null {
   )
     return null;
   const url = new URL(value, "https://auth-return.invalid");
+  if (url.pathname === "/play/daily-words") {
+    const day = url.searchParams.get("day");
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day)
+      ? "/play/daily-words?day=" + day
+      : "/play/daily-words";
+  }
   if (url.pathname === "/play/medical-spanish")
     return medicalHangmanLessonUrl(medicalHangmanSection(url.searchParams.get("lesson")));
   if (url.pathname === "/refer") {

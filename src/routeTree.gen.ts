@@ -53,6 +53,7 @@ import { Route as ApiCreateCheckoutRouteImport } from './routes/api.create-check
 import { Route as ApiCrmSignupRouteImport } from './routes/api.crm-signup'
 import { Route as ApiCustomerReferralRouteImport } from './routes/api.customer-referral'
 import { Route as ApiCustomerUnsubscribeRouteImport } from './routes/api.customer-unsubscribe'
+import { Route as ApiDailyWordGameRouteImport } from './routes/api.daily-word-game'
 import { Route as ApiDiscussionRouteImport } from './routes/api.discussion'
 import { Route as ApiDocumentsRouteImport } from './routes/api.documents'
 import { Route as ApiDownloadLeadRouteImport } from './routes/api.download-lead'
@@ -109,6 +110,7 @@ import { Route as ApiVerifyCheckoutRouteImport } from './routes/api.verify-check
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as DemoLessonWorkspaceRouteImport } from './routes/demo.lesson-workspace'
+import { Route as PlayDailyWordsRouteImport } from './routes/play.daily-words'
 import { Route as PlayMedicalSpanishRouteImport } from './routes/play.medical-spanish'
 import { Route as SubscribeSuccessRouteImport } from './routes/subscribe/success'
 import { Route as TeamAcceptRouteImport } from './routes/team_.accept'
@@ -337,6 +339,11 @@ const ApiCustomerReferralRoute = ApiCustomerReferralRouteImport.update({
 const ApiCustomerUnsubscribeRoute = ApiCustomerUnsubscribeRouteImport.update({
   id: '/api/customer-unsubscribe',
   path: '/api/customer-unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDailyWordGameRoute = ApiDailyWordGameRouteImport.update({
+  id: '/api/daily-word-game',
+  path: '/api/daily-word-game',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDiscussionRoute = ApiDiscussionRouteImport.update({
@@ -623,6 +630,11 @@ const DemoLessonWorkspaceRoute = DemoLessonWorkspaceRouteImport.update({
   path: '/demo/lesson-workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlayDailyWordsRoute = PlayDailyWordsRouteImport.update({
+  id: '/play/daily-words',
+  path: '/play/daily-words',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlayMedicalSpanishRoute = PlayMedicalSpanishRouteImport.update({
   id: '/play/medical-spanish',
   path: '/play/medical-spanish',
@@ -694,6 +706,7 @@ export interface FileRoutesByFullPath {
   '/api/crm-signup': typeof ApiCrmSignupRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
+  '/api/daily-word-game': typeof ApiDailyWordGameRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/download-lead': typeof ApiDownloadLeadRoute
@@ -749,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/daily-words': typeof PlayDailyWordsRoute
   '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team/accept': typeof TeamAcceptRoute
@@ -801,6 +815,7 @@ export interface FileRoutesByTo {
   '/api/crm-signup': typeof ApiCrmSignupRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
+  '/api/daily-word-game': typeof ApiDailyWordGameRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/download-lead': typeof ApiDownloadLeadRoute
@@ -856,6 +871,7 @@ export interface FileRoutesByTo {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/daily-words': typeof PlayDailyWordsRoute
   '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team/accept': typeof TeamAcceptRoute
@@ -909,6 +925,7 @@ export interface FileRoutesById {
   '/api/crm-signup': typeof ApiCrmSignupRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
+  '/api/daily-word-game': typeof ApiDailyWordGameRoute
   '/api/discussion': typeof ApiDiscussionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/download-lead': typeof ApiDownloadLeadRoute
@@ -964,6 +981,7 @@ export interface FileRoutesById {
   '/api/verify-checkout': typeof ApiVerifyCheckoutRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/demo/lesson-workspace': typeof DemoLessonWorkspaceRoute
+  '/play/daily-words': typeof PlayDailyWordsRoute
   '/play/medical-spanish': typeof PlayMedicalSpanishRoute
   '/subscribe/success': typeof SubscribeSuccessRoute
   '/team_/accept': typeof TeamAcceptRoute
@@ -1018,6 +1036,7 @@ export interface FileRouteTypes {
     | '/api/crm-signup'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
+    | '/api/daily-word-game'
     | '/api/discussion'
     | '/api/documents'
     | '/api/download-lead'
@@ -1073,6 +1092,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/daily-words'
     | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team/accept'
@@ -1125,6 +1145,7 @@ export interface FileRouteTypes {
     | '/api/crm-signup'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
+    | '/api/daily-word-game'
     | '/api/discussion'
     | '/api/documents'
     | '/api/download-lead'
@@ -1180,6 +1201,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/daily-words'
     | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team/accept'
@@ -1232,6 +1254,7 @@ export interface FileRouteTypes {
     | '/api/crm-signup'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
+    | '/api/daily-word-game'
     | '/api/discussion'
     | '/api/documents'
     | '/api/download-lead'
@@ -1287,6 +1310,7 @@ export interface FileRouteTypes {
     | '/api/verify-checkout'
     | '/blog/$slug'
     | '/demo/lesson-workspace'
+    | '/play/daily-words'
     | '/play/medical-spanish'
     | '/subscribe/success'
     | '/team_/accept'
@@ -1340,6 +1364,7 @@ export interface RootRouteChildren {
   ApiCrmSignupRoute: typeof ApiCrmSignupRoute
   ApiCustomerReferralRoute: typeof ApiCustomerReferralRoute
   ApiCustomerUnsubscribeRoute: typeof ApiCustomerUnsubscribeRoute
+  ApiDailyWordGameRoute: typeof ApiDailyWordGameRoute
   ApiDiscussionRoute: typeof ApiDiscussionRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiDownloadLeadRoute: typeof ApiDownloadLeadRoute
@@ -1395,6 +1420,7 @@ export interface RootRouteChildren {
   ApiVerifyCheckoutRoute: typeof ApiVerifyCheckoutRoute
   BlogSlugRoute: typeof BlogSlugRoute
   DemoLessonWorkspaceRoute: typeof DemoLessonWorkspaceRoute
+  PlayDailyWordsRoute: typeof PlayDailyWordsRoute
   PlayMedicalSpanishRoute: typeof PlayMedicalSpanishRoute
   SubscribeSuccessRoute: typeof SubscribeSuccessRoute
   TeamAcceptRoute: typeof TeamAcceptRoute
@@ -1711,6 +1737,13 @@ declare module '@tanstack/react-router' {
       path: '/api/customer-unsubscribe'
       fullPath: '/api/customer-unsubscribe'
       preLoaderRoute: typeof ApiCustomerUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/daily-word-game': {
+      id: '/api/daily-word-game'
+      path: '/api/daily-word-game'
+      fullPath: '/api/daily-word-game'
+      preLoaderRoute: typeof ApiDailyWordGameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/discussion': {
@@ -2105,6 +2138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoLessonWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/play/daily-words': {
+      id: '/play/daily-words'
+      path: '/play/daily-words'
+      fullPath: '/play/daily-words'
+      preLoaderRoute: typeof PlayDailyWordsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/play/medical-spanish': {
       id: '/play/medical-spanish'
       path: '/play/medical-spanish'
@@ -2189,6 +2229,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCrmSignupRoute: ApiCrmSignupRoute,
   ApiCustomerReferralRoute: ApiCustomerReferralRoute,
   ApiCustomerUnsubscribeRoute: ApiCustomerUnsubscribeRoute,
+  ApiDailyWordGameRoute: ApiDailyWordGameRoute,
   ApiDiscussionRoute: ApiDiscussionRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiDownloadLeadRoute: ApiDownloadLeadRoute,
@@ -2244,6 +2285,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVerifyCheckoutRoute: ApiVerifyCheckoutRoute,
   BlogSlugRoute: BlogSlugRoute,
   DemoLessonWorkspaceRoute: DemoLessonWorkspaceRoute,
+  PlayDailyWordsRoute: PlayDailyWordsRoute,
   PlayMedicalSpanishRoute: PlayMedicalSpanishRoute,
   SubscribeSuccessRoute: SubscribeSuccessRoute,
   TeamAcceptRoute: TeamAcceptRoute,

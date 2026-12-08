@@ -226,3 +226,14 @@ test("speaking authentication retains only a valid public mission selection", ()
   }
   assert.equal(new URL(authReturnPath("/?tab=reader&mission=public-id"), "https://qa.invalid").searchParams.has("mission"), false);
 });
+
+test("a guest quiz signup returns to the free Orthopedics lesson without forwarding campaign parameters", () => {
+  const current = "https://app.languagethreshold.com/play/medical-spanish?utm_source=instagram";
+  const redirect = new URL(authenticationRedirectUrl(current));
+  assert.equal(redirect.origin, new URL(current).origin);
+  assert.equal(redirect.pathname, "/");
+  assert.deepEqual(Object.fromEntries(redirect.searchParams), {
+    module: "foundation-orthopedics", tab: "core30", target: "Spanish",
+    native: "English", lesson: "1", way: "see",
+  });
+});

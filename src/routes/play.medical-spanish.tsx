@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import course from "@/data/core60/es/foundation-orthopedics.json";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { AuthProvider, useAuth } from "@/state/auth-state";
-import { moduleLessonUrl } from "@/lib/learning-link";
+import { medicalHangmanLessonUrl } from "@/lib/learning-link";
 
 export const Route = createFileRoute("/play/medical-spanish")({
   head: () => ({
@@ -65,13 +65,6 @@ const storageKey = "lt.medical-hangman.foundation.v1";
 const initial = { index: 0, guesses: "" };
 const primary =
   "block w-full rounded-xl bg-[#e7bd68] px-4 py-3 text-center font-bold text-[#101923] disabled:opacity-40";
-const lessonUrl = moduleLessonUrl({
-  moduleId: "foundation-orthopedics",
-  target: "Spanish",
-  native: "English",
-  lesson: 1,
-  way: "see",
-});
 
 function Finish() {
   const { user, loading } = useAuth();
@@ -79,7 +72,7 @@ function Finish() {
   return (
     <>
       {user ? (
-        <a className={primary} href={lessonUrl}>
+        <a className={primary} href={medicalHangmanLessonUrl}>
           Open my free lessons
         </a>
       ) : (

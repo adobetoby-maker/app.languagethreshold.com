@@ -18,12 +18,14 @@ type Mode = "signin" | "signup" | "forgot" | "check-email" | "signup-ready";
 export function AuthModal({
   open,
   onOpenChange,
+  initialMode = "signin",
 }: {
+  initialMode?: "signup" | "signin";
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
   const { signIn, signUp, resetPassword, signInWithGoogle } = useAuth();
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);

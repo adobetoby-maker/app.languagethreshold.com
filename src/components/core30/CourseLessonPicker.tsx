@@ -82,6 +82,9 @@ export function CourseLessonPicker({
           <AudioLines size={20} aria-hidden="true" />
           My Vocab Speak Run
         </button>
+        {id === "foundation-orthopedics" && state.selectedLanguage === "Spanish" && state.nativeLanguage === "English" && (
+          <a href="/play/medical-spanish" className="min-h-11 rounded-xl border border-border px-4 py-3 font-semibold text-gold">Play Medical Spanish Hangman</a>
+        )}
         {status === "loading" && <p role="status">Loading lessons…</p>}
         {status !== "loading" && !curriculum && (
           <p>This course’s lessons are not available for this language pair yet.</p>

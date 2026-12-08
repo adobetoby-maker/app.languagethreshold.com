@@ -237,3 +237,11 @@ test("a guest quiz signup returns to the free Orthopedics lesson without forward
     native: "English", lesson: "1", way: "see",
   });
 });
+
+test("guest lesson campaigns keep the selected lesson through signup", () => {
+  for (const [value, expected] of [["4", "4"], ["10", "10"], ["11", "1"], ["2.5", "1"], ["", "1"]]) {
+    const result = new URL(authenticationRedirectUrl("https://app.example/play/medical-spanish?lesson=" + value + "&utm_source=facebook"));
+    assert.equal(result.searchParams.get("lesson"), expected);
+    assert.equal(result.searchParams.has("utm_source"), false);
+  }
+});

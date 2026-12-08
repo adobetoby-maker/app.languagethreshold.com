@@ -43,13 +43,19 @@ export function moduleLessonUrl({
     params.set("plan", planId);
   return "/?" + params.toString();
 }
-export const medicalHangmanLessonUrl = moduleLessonUrl({
-  moduleId: "foundation-orthopedics",
-  target: "Spanish",
-  native: "English",
-  lesson: 1,
-  way: "see",
-});
+export function medicalHangmanSection(value: unknown): number | undefined {
+  if (typeof value !== "number" && typeof value !== "string") return undefined;
+  return /^(?:[1-9]|10)$/.test(String(value)) ? Number(value) : undefined;
+}
+
+export const medicalHangmanLessonUrl = (lesson = 1) =>
+  moduleLessonUrl({
+    moduleId: "foundation-orthopedics",
+    target: "Spanish",
+    native: "English",
+    lesson,
+    way: "see",
+  });
 
 export function requestedLesson(params: URLSearchParams, moduleId: string, total: number) {
   if (params.get("module") !== moduleId || params.get("tab") !== "core30") return null;

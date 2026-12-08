@@ -3,19 +3,30 @@ import { useEffect, useState } from "react";
 import course from "@/data/core60/es/foundation-orthopedics.json";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { AuthProvider, useAuth } from "@/state/auth-state";
-import { medicalHangmanLessonUrl } from "@/lib/learning-link";
+import { medicalHangmanLessonUrl, medicalHangmanSection } from "@/lib/learning-link";
 
 export const Route = createFileRoute("/play/medical-spanish")({
-  head: () => ({
+  validateSearch: (search): { lesson?: number } => ({
+    lesson: medicalHangmanSection(search.lesson),
+  }),
+  loaderDeps: ({ search }) => ({ lesson: search.lesson }),
+  loader: ({ deps }) => course.lessons.find((item) => item.n === deps.lesson)?.title ?? null,
+  head: ({ loaderData, match }) => ({
     meta: [
       { title: "Medical Spanish Hangman · Language Threshold" },
       { property: "og:title", content: "Medical Spanish Hangman · Play the missing letter" },
       {
         property: "og:description",
-        content:
-          "The clue is the knee. Which letter completes la ro_illa? Play all ten Foundation lessons.",
+        content: loaderData
+          ? `Play a full Medical Spanish lesson: ${loaderData}. Start without an email.`
+          : "The clue is the knee. Which letter completes la ro_illa? Play all ten Foundation lessons.",
       },
-      { property: "og:url", content: "https://app.languagethreshold.com/play/medical-spanish" },
+      {
+        property: "og:url",
+        content:
+          "https://app.languagethreshold.com/play/medical-spanish" +
+          (match.search.lesson ? `?lesson=${match.search.lesson}` : ""),
+      },
       {
         property: "og:image",
         content: "https://app.languagethreshold.com/icons/medical-spanish-hangman.jpg",
@@ -39,7 +50,7 @@ export const Route = createFileRoute("/play/medical-spanish")({
   component: MedicalSpanishGame,
 });
 
-const rounds = course.lessons.flatMap((lesson) => {
+const allRounds = course.lessons.flatMap((lesson) => {
   const words = [...lesson.words];
   // Lead with the two advertised puzzles, retaining every entry in the Foundation lesson.
   if (lesson.n === 1) words.push(...words.splice(0, 1));
@@ -61,18 +72,28 @@ const rounds = course.lessons.flatMap((lesson) => {
   });
 });
 const rows = ["áéíóúüñ", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const storageKey = "lt.medical-hangman.foundation.v1";
+const fullQuizKey = "lt.medical-hangman.foundation.v1";
 const initial = { index: 0, guesses: "" };
 const primary =
   "block w-full rounded-xl bg-[#e7bd68] px-4 py-3 text-center font-bold text-[#101923] disabled:opacity-40";
 
-function Finish() {
+function campaignHref(href: string) {
+  const resource = new URL(href, "https://app.languagethreshold.com");
+  const source = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+  for (const name of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
+    const value = source.get(name);
+    if (value && value.length <= 160) resource.searchParams.set(name, value);
+  }
+  return href.startsWith("/") ? resource.pathname + resource.search : resource.href;
+}
+
+function Finish({ lesson }: { lesson?: number }) {
   const { user, loading } = useAuth();
   const [join, setJoin] = useState(false);
   return (
     <>
       {user ? (
-        <a className={primary} href={medicalHangmanLessonUrl}>
+        <a className={primary} href={medicalHangmanLessonUrl(lesson)}>
           Open my free lessons
         </a>
       ) : (
@@ -86,6 +107,17 @@ function Finish() {
 }
 
 function MedicalSpanishGame() {
+  const { lesson } = Route.useSearch();
+  return <GuestQuiz key={lesson ?? "full"} lesson={lesson} />;
+}
+
+const sectionRounds = new Map(
+  course.lessons.map(({ n }) => [n, allRounds.filter((r) => r.lesson === n)]),
+);
+
+function GuestQuiz({ lesson }: { lesson?: number }) {
+  const rounds = (lesson && sectionRounds.get(lesson)) || allRounds;
+  const storageKey = lesson ? `${fullQuizKey}.lesson-${lesson}` : fullQuizKey;
   const [progress, setProgress] = useState(initial);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -104,7 +136,7 @@ function MedicalSpanishGame() {
       /* Storage is optional for guest play. */
     }
     setReady(true);
-  }, []);
+  }, [rounds, storageKey]);
   useEffect(() => {
     if (ready) {
       try {
@@ -113,7 +145,7 @@ function MedicalSpanishGame() {
         /* Private browsing. */
       }
     }
-  }, [ready, progress]);
+  }, [ready, progress, storageKey]);
   const round = rounds[progress.index];
   const solved = !!round && progress.guesses.includes(round.answer);
   const misses = progress.guesses.length - Number(solved);
@@ -150,7 +182,9 @@ function MedicalSpanishGame() {
           <img src="/favicon.svg" alt="" width="24" height="24" /> Language Threshold
         </header>
         <p className="mt-3 text-sm font-semibold text-[#e7bd68]">Medical Spanish · Orthopedics</p>
-        <h1 className="mt-1 font-display text-3xl">{round ? "Missing letter" : "Quiz complete"}</h1>
+        <h1 className="mt-1 font-display text-3xl">
+          {round ? "Missing letter" : lesson ? "Lesson complete" : "Quiz complete"}
+        </h1>
         {round ? (
           <>
             <p className="mt-2 text-sm text-slate-300">
@@ -231,7 +265,9 @@ function MedicalSpanishGame() {
                   onClick={() => setProgress({ index: progress.index + 1, guesses: "" })}
                 >
                   {progress.index + 1 === rounds.length
-                    ? "Finish quiz"
+                    ? lesson
+                      ? "Finish lesson"
+                      : "Finish quiz"
                     : round.number === round.count
                       ? "Next lesson"
                       : "Next word"}
@@ -242,12 +278,32 @@ function MedicalSpanishGame() {
         ) : (
           <div className="mt-4 space-y-4">
             <p>
-              You finished all {rounds.length} words and phrases from the ten Orthopedics Foundation
-              lessons.
+              {lesson
+                ? `You finished all ${rounds.length} questions in “${rounds[0].title}.”`
+                : `You finished all ${rounds.length} words and phrases from the ten Orthopedics Foundation lessons.`}
             </p>
+            <a
+              className="block rounded-xl border border-white/25 p-4"
+              href={campaignHref("https://medicalspanish.app/free-downloads/")}
+            >
+              <strong className="block text-[#e7bd68]">
+                Email me a free Medical Spanish practice sheet
+              </strong>
+              <span className="mt-1 block text-sm">
+                Choose a printable and enter your email. Weekly practice is optional.
+              </span>
+            </a>
             <AuthProvider>
-              <Finish />
+              <Finish lesson={lesson} />
             </AuthProvider>
+            {lesson && lesson < course.lessons.length && (
+              <a
+                className="block text-center font-semibold underline"
+                href={campaignHref(`/play/medical-spanish?lesson=${lesson + 1}`)}
+              >
+                Play lesson {lesson + 1} without signing up
+              </a>
+            )}
             <button className="w-full py-3 text-[#e7bd68]" onClick={() => setProgress(initial)}>
               Play again
             </button>

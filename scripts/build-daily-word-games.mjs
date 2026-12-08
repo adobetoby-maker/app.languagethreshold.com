@@ -4,6 +4,15 @@ const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 const modules = json("public/lesson-content/index.json").files.filter(
   (row) => row.language === "es",
 );
+const index = json("src/data/curriculum-word-index.json");
+const byLesson = new Map();
+for (const [es, en, moduleIndex, lesson] of index.entries) {
+  const m = index.modules[moduleIndex];
+  if (m.target !== "Spanish" || m.native !== "English") continue;
+  const key = m.id + ":" + lesson;
+  if (!byLesson.has(key)) byLesson.set(key, []);
+  byLesson.get(key).push({ es, en });
+}
 const first = [
   "orthopedics",
   "roofing",
@@ -35,6 +44,7 @@ const catalog = modules
         ...(authored.find((l) => l.n === Number(number))?.words || []),
         ...(lesson.words || []),
         ...(decks[number] || []),
+        ...(byLesson.get(id + ":" + number) || []),
         ...(lesson.verbs || []).map((v) => ({ es: v.infinitive, en: v.native })),
       ];
       const seen = new Set();

@@ -15,12 +15,12 @@ export const Route = createFileRoute("/play/medical-spanish")({
   head: ({ loaderData, match }) => ({
     meta: [
       { title: "Medical Spanish Hangman · Language Threshold" },
-      { property: "og:title", content: "Medical Spanish Hangman · Play the missing letter" },
+      { property: "og:title", content: "Medical Spanish Hangman · Guess the whole word" },
       {
         property: "og:description",
         content: loaderData
           ? `Play a full Medical Spanish lesson: ${loaderData}. Start without an email.`
-          : "The clue is the knee. Which letter completes la ro_illa? Play all ten Foundation lessons.",
+          : "The clue is the knee. Can you guess the Spanish words? Play all ten Foundation lessons.",
       },
       {
         property: "og:url",
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/play/medical-spanish")({
       },
       {
         property: "og:image:alt",
-        content: "The medical Spanish missing-letter game with a QWERTY keyboard",
+        content: "The Medical Spanish Hangman game with a QWERTY keyboard",
       },
       {
         name: "twitter:image",
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/play/medical-spanish")({
       {
         name: "description",
         content:
-          "Guess the missing letters in the ten Orthopedics Foundation lessons. Play the full quiz for free.",
+          "Play Hangman with words from the ten Orthopedics Foundation lessons. The full quiz is free.",
       },
     ],
   }),
@@ -55,22 +55,13 @@ const allRounds = course.lessons.flatMap((lesson) => {
   const words = [...lesson.words];
   // Lead with the two advertised puzzles, retaining every entry in the Foundation lesson.
   if (lesson.n === 1) words.push(...words.splice(0, 1));
-  return words.map((word, index) => {
-    const chars = Array.from(word.es.normalize("NFC"));
-    const letters = chars.flatMap((c, i) => (/\p{L}/u.test(c) ? [i] : []));
-    const blank = letters[Math.floor(letters.length / 2)];
-    const answer = chars[blank].toLowerCase();
-    chars[blank] = "_";
-    return {
-      ...word,
-      masked: chars.join(""),
-      answer,
-      lesson: lesson.n,
-      title: `Lesson ${lesson.n} of ${course.lessons.length} · ${lesson.title}`,
-      number: index + 1,
-      count: words.length,
-    };
-  });
+  return words.map((word, index) => ({
+    ...word,
+    lesson: lesson.n,
+    title: `Lesson ${lesson.n} of ${course.lessons.length} · ${lesson.title}`,
+    number: index + 1,
+    count: words.length,
+  }));
 });
 const fullQuizKey = "lt.medical-hangman.foundation.v1";
 

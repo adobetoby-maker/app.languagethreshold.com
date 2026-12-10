@@ -1,6 +1,24 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 const rows = ["áéíóúüñ", "qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const alphabet = rows.join("");
+const maxMisses = 6;
 const initial = { index: 0, guesses: "" };
+const isLetter = (character: string) => /\p{L}/u.test(character);
+
+function wordState(word: string, guesses: string) {
+  const characters = Array.from(word.normalize("NFC"));
+  const keys = new Set(characters.filter(isLetter).map((character) => character.toLowerCase()));
+  const guessed = new Set(guesses);
+  return {
+    solved: [...keys].every((key) => guessed.has(key)),
+    misses: [...guessed].filter((key) => !keys.has(key)).length,
+    masked: characters
+      .map((character) =>
+        isLetter(character) && !guessed.has(character.toLowerCase()) ? "_" : character,
+      )
+      .join(""),
+  };
+}
 export const primary =
   "block w-full rounded-xl bg-[#e7bd68] px-4 py-3 text-center font-bold text-[#101923] disabled:opacity-40";
 
@@ -17,8 +35,6 @@ export function campaignHref(href: string) {
 type GameRound = {
   es: string;
   en: string;
-  answer: string;
-  masked: string;
   title: string;
   number: number;
   count: number;
@@ -43,15 +59,18 @@ export function GuestWordQuiz({
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      const guesses = saved?.guesses;
       if (
         saved &&
         Number.isInteger(saved.index) &&
         saved.index >= 0 &&
         saved.index <= rounds.length &&
-        typeof saved.guesses === "string" &&
-        /^[a-záéíóúüñ]{0,7}$/.test(saved.guesses)
-      )
-        setProgress(saved);
+        typeof guesses === "string" &&
+        guesses.length <= alphabet.length &&
+        Array.from(guesses).every((letter) => alphabet.includes(letter))
+      ) {
+        setProgress({ index: saved.index, guesses: [...new Set(guesses)].join("") });
+      }
     } catch {
       /* Storage is optional for guest play. */
     }
@@ -67,17 +86,20 @@ export function GuestWordQuiz({
     }
   }, [ready, progress, storageKey]);
   const round = rounds[progress.index];
-  const solved = !!round && progress.guesses.includes(round.answer);
-  const misses = progress.guesses.length - Number(solved);
-  const lost = misses >= 6;
-  function guess(letter: string) {
-    setProgress((p) => {
-      const r = rounds[p.index];
-      if (!r || p.guesses.includes(r.answer) || p.guesses.length >= 6 || p.guesses.includes(letter))
-        return p;
-      return { ...p, guesses: p.guesses + letter };
-    });
-  }
+  const { solved, misses, masked } = wordState(round?.es ?? "", progress.guesses);
+  const lost = misses >= maxMisses;
+  const guess = useCallback(
+    (letter: string) => {
+      setProgress((p) => {
+        const r = rounds[p.index];
+        if (!r || p.guesses.includes(letter)) return p;
+        const state = wordState(r.es, p.guesses);
+        if (state.solved || state.misses >= maxMisses) return p;
+        return { ...p, guesses: p.guesses + letter };
+      });
+    },
+    [rounds],
+  );
   useEffect(() => {
     if (!ready || !round) return;
     const onKey = (e: KeyboardEvent) => {
@@ -88,13 +110,13 @@ export function GuestWordQuiz({
         !e.metaKey &&
         !e.ctrlKey &&
         key.length === 1 &&
-        rows.some((r) => r.includes(key))
+        alphabet.includes(key)
       )
         guess(key);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ready, round]);
+  }, [ready, round, guess]);
   return (
     <main className="min-h-dvh bg-[#09111a] px-3 py-3 text-[#f4f3ef] sm:py-10">
       <section className="mx-auto max-w-md">
@@ -102,7 +124,7 @@ export function GuestWordQuiz({
           <img src="/favicon.svg" alt="" width="24" height="24" /> Language Threshold
         </header>
         <p className="mt-3 text-sm font-semibold text-[#e7bd68]">{series}</p>
-        <h1 className="mt-1 font-display text-3xl">{round ? "Missing letter" : completeTitle}</h1>
+        <h1 className="mt-1 font-display text-3xl">{round ? "Hangman" : completeTitle}</h1>
         {round ? (
           <>
             <p className="mt-2 text-sm text-slate-300">{round.title}</p>
@@ -120,14 +142,18 @@ export function GuestWordQuiz({
               className="mt-2 grid grid-cols-[minmax(0,1fr)_68px] items-center sm:block"
             >
               <h2 className="col-start-1 row-start-1 text-lg font-semibold">{round.en}</h2>
-              <p className="col-start-1 row-start-2 my-2 break-words font-display text-3xl text-[#e7bd68]">
-                {solved || lost ? round.es : round.masked}
+              <p
+                data-testid="hangman-word"
+                className="col-start-1 row-start-2 my-2 whitespace-pre-wrap break-words font-mono text-3xl text-[#e7bd68]"
+              >
+                {lost ? round.es : masked}
               </p>
               <svg
                 viewBox="0 0 160 100"
                 width="140"
                 height="87"
-                aria-hidden="true"
+                role="img"
+                aria-label={`${misses} of ${maxMisses} incorrect guesses`}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -143,10 +169,10 @@ export function GuestWordQuiz({
               </svg>
               <p className="col-span-2 my-2 text-sm">
                 {solved
-                  ? "Correct letter!"
+                  ? "Word solved!"
                   : lost
-                    ? `The missing letter is ${round.answer}. Try this word again.`
-                    : `Guess the missing letter. ${6 - misses} tries left.`}
+                    ? "Try this word again."
+                    : `Guess a letter. ${maxMisses - misses} ${misses === maxMisses - 1 ? "try" : "tries"} left.`}
               </p>
             </div>
             <div role="group" aria-label="Spanish QWERTY keyboard" className="space-y-1">

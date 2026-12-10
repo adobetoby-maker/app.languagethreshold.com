@@ -16,8 +16,9 @@ export const Route = createFileRoute("/play/daily-words")({
     if (!game) throw notFound();
     return {
       ...game,
-      rounds: game.words.map((w, i) => ({
-        ...w,
+      rounds: game.words.map(({ es, en }, i) => ({
+        es,
+        en,
         title: game.title + " · Lesson " + game.lesson,
         number: i + 1,
         count: game.words.length,
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/play/daily-words")({
       { property: "og:title", content: g?.title + " · Three Spanish words" },
       {
         name: "description",
-        content: "Guess the missing letters in three words from today’s Language Threshold lesson.",
+        content: "Play Hangman with three words from today’s Language Threshold lesson.",
       },
     ],
   }),

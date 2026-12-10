@@ -61,6 +61,7 @@ const platform = {
   categories: [
     { category: "Subscriptions", income_cents: 482000, expense_cents: 0, net_cents: 482000 },
   ],
+  practiceSince: "2026-10-01T00:00:00Z",
   siteUsage: [
     { module_id: "roofing", active_seconds: 54000, active_users: 31 },
     { module_id: "restaurant", active_seconds: 21000, active_users: 12 },
@@ -226,6 +227,7 @@ const app = {
   active7d: 58,
   active30d: 141,
   totalAccounts: 412,
+  practiceSince: platform.practiceSince,
   modules: platform.siteUsage,
   revenue: days(30).map((date, i) => ({
     date,
@@ -430,6 +432,21 @@ async function openOwner(page: Page, tab = "overview", { gaConfigured = true } =
             ],
           };
         case "/api/owner-analytics":
+          if (url.searchParams.get("part") === "learners") {
+            if (url.searchParams.get("since") !== platform.practiceSince) return [];
+            return url.searchParams.get("module") === "roofing"
+              ? [
+                  {
+                    id: "learner-1",
+                    name: "Module Tester",
+                    email: "module@example.test",
+                    seconds: 59,
+                    lastPractice: "2026-10-04T12:30:00Z",
+                    junior: false,
+                  },
+                ]
+              : [];
+          }
           if (url.searchParams.get("part") === "app") return app;
           return gaConfigured
             ? ga
@@ -501,6 +518,21 @@ test("owner tabs switch with the URL and render each section without horizontal 
   await expect(page.getByText("user.disabled")).toBeVisible();
   await expect(page.getByText("owner-e2e@example.test").first()).toBeVisible();
 });
+
+for (const tab of ["overview", "analytics"]) {
+  test(`${tab} module rows show learners for the selected module and period`, async ({ page }) => {
+    await openOwner(page, tab);
+    const roofing = page.getByRole("button", { name: /^roofing.*31 learners/i });
+    await roofing.click();
+    const users = page.getByRole("list", { name: "Learners who practiced roofing" });
+    await expect(users).toContainText("module@example.test");
+    await expect(users).toContainText("59 sec");
+    await page.getByRole("button", { name: /^restaurant.*12 learners/i }).click();
+    await expect(users).toHaveCount(0);
+    await expect(page.getByText("No recorded learners in this period.")).toBeVisible();
+    await expect(roofing).toHaveAttribute("aria-expanded", "false");
+  });
+}
 
 test("analytics shows GA charts, and a Connect card when GA is not configured", async ({
   page,

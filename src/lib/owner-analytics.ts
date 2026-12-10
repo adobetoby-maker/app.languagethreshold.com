@@ -52,6 +52,7 @@ export type GaResponse =
   | ({ configured: true; error?: undefined } & GaAnalytics);
 
 export type AppAnalytics = {
+  practiceSince: string;
   range: AnalyticsRange;
   signups: { date: string; count: number }[];
   signupTotal: number;

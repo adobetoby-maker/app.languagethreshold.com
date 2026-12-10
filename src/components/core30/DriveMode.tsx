@@ -88,7 +88,7 @@ export function DriveMode({
       <DialogContent
         className={
           useFocusedLayout
-            ? "lt-drive-focused"
+            ? "lt-drive-focused translate-x-0 translate-y-0"
             : "max-h-[90dvh] overflow-y-auto [&>[data-overlay-close]]:absolute [&>[data-overlay-close]]:right-4 [&>[data-overlay-close]]:top-4 [&>[data-overlay-close]]:bg-transparent"
         }
       >

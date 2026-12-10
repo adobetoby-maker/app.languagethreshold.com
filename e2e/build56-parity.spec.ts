@@ -1,6 +1,26 @@
 import { test, expect } from "@playwright/test";
 import { prepare } from "./speaking-role-fixture";
 
+test("the focused Speak player fills the viewport", async ({ page }) => {
+  await prepare(page, false, "light", false, "foundation-spanish-basics");
+  await page.getByTestId("native-nav-study").click();
+  const navigation = page.getByRole("navigation", { name: "Study, Speak and Chat" });
+  await navigation.getByRole("button", { name: "Speak", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const player = page.getByRole("dialog").filter({ has: page.getByTestId("speak-focused-player") });
+  await expect(player).toBeVisible();
+  await expect
+    .poll(async () =>
+      player.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return [rect.left, rect.top, rect.right - innerWidth, rect.bottom - innerHeight].every(
+          (offset) => Math.abs(offset) <= 1,
+        );
+      }),
+    )
+    .toBe(true);
+});
+
 test("EN translates the entire long partner reply without adding chat turns", async ({ page }) => {
   await prepare(page, false, "light");
   const source =

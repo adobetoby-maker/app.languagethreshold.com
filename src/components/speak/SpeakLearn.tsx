@@ -1,3 +1,4 @@
+import { useRatingConversation } from "@/hooks/use-rating-conversation";
 import { ReplyTranslation } from "./ReplyTranslation";
 import { OPEN_DRIVE_MODE } from "@/lib/drive-lesson-run";
 import { NativeSpeakSurface } from "./NativeSpeakSurface";
@@ -249,6 +250,8 @@ export function SpeakLearn() {
     ]),
     speakingAuth,
   );
+  const [ratingRun, setRatingRun] = useState(0);
+  const ratingSession = useRatingConversation("speak", `${lifecycleKey}:${ratingRun}`);
   const { speak: speakOwned, stop: stopOwned } = useOwnedPlayback(lifecycleKey, speakingAuth);
   const [consentStatus, setConsentStatus] = useState<{ owner: string | null; allowed: boolean }>({
     owner: null,
@@ -402,6 +405,7 @@ export function SpeakLearn() {
     if (/slow down|slower|más despacio|mais devagar/i.test(userText)) replyRate.current = 0.75;
     else if (/normal speed|velocidad normal|velocidade normal/i.test(userText))
       replyRate.current = 1;
+    const settleRating = ratingSession.begin();
     setThinking(true);
     setConversationError(null);
     const ctrl = new AbortController();
@@ -543,6 +547,7 @@ export function SpeakLearn() {
         if (!startConversation) {
           incrementExchanges();
           awardExchange();
+          settleRating(true);
         }
       }
     } catch (e: unknown) {
@@ -558,6 +563,7 @@ export function SpeakLearn() {
         });
       }
     } finally {
+      settleRating(false);
       window.clearTimeout(timeout);
       releaseTimeout();
       closeReader?.();
@@ -1360,6 +1366,21 @@ export function SpeakLearn() {
         canAsk={conversationAllowed}
       >
         <NativeSpeakSurface
+          onFinishSession={
+            ratingSession.ready &&
+            !thinking &&
+            !micActive &&
+            !audioCaptureBusy &&
+            !conversationError &&
+            !typedTurn.trim()
+              ? () => {
+                  if (ratingSession.finish()) {
+                    stopPractice();
+                    dispatch({ type: "SET_TAB", payload: "dashboard" });
+                  }
+                }
+              : undefined
+          }
           onDriveMode={() => {
             stopPractice();
             window.dispatchEvent(new Event(OPEN_DRIVE_MODE));
@@ -1408,6 +1429,7 @@ export function SpeakLearn() {
           }}
           onLatest={chatFollow.jumpToLatest}
           onReset={() => {
+            setRatingRun((value) => value + 1);
             stopPractice();
             clear(true);
             setTypedTurn("");

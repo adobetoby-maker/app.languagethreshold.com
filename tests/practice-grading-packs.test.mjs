@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { packFor } from "../src/data/language-packs/registry.ts";
 import { isCorrectAnswer, typedAnswerHint } from "../src/lib/lesson-practice.ts";
 import { gameAnswer, gameSubjects } from "../src/lib/lesson-verb-games.ts";
@@ -81,7 +82,7 @@ test("French and Italian QA packs grade typed, verb-game and recall answers from
     execFileSync(process.execPath, ["--input-type=module", "-e", script], {
       env: { ...process.env, LT_QA: "1" },
       encoding: "utf8",
-      cwd: new URL("..", import.meta.url).pathname,
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
     }),
   );
   assert.equal(out.ouAccent, false);

@@ -21,6 +21,7 @@ export function NativeSpeakSurface({
   partnerTitle,
   conversationStarted = false,
   onDriveMode,
+  onFinishSession,
 }: {
   lesson: string;
   language: string;
@@ -41,6 +42,7 @@ export function NativeSpeakSurface({
   partnerTitle: string;
   conversationStarted?: boolean;
   onDriveMode?(): void;
+  onFinishSession?(): void;
 }) {
   const [viewportHeight, setViewportHeight] = useState<number>();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -191,6 +193,17 @@ export function NativeSpeakSurface({
           >
             Choose speaking partner
           </button>
+          {onFinishSession && (
+            <button
+              className="min-h-11 w-full text-left"
+              onClick={() => {
+                setMenu(false);
+                onFinishSession();
+              }}
+            >
+              Finish session
+            </button>
+          )}
           <button
             className="min-h-11 w-full text-left"
             onClick={() => {

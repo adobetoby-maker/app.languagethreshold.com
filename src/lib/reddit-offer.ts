@@ -23,6 +23,12 @@ export const feedbackInput = z
     usefulnessRating: z.number().int().min(1).max(5).optional(),
     improvement: z.string().trim().max(1000).optional(),
     testimonialConsent: z.boolean().optional(),
+    termsRating: z.number().int().min(1).max(5).optional(),
+    learningMethodAvailable: z.enum(["yes", "partly", "no"]).optional(),
+    medicalRole: z.string().trim().max(120).optional(),
+    expansion: z.string().trim().max(500).optional(),
+    testimonial: z.string().trim().min(20).max(1000).optional(),
+    invitationId: z.string().uuid().optional(),
   })
   .strict();
 export function promoActive(expiresAt: unknown, now = Date.now()): boolean {

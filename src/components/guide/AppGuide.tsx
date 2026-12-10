@@ -1,3 +1,4 @@
+import { notifyRatingSessionCompleted } from "@/lib/app-rating";
 import { financeLesson } from "@/data/finance";
 import {
   LessonWorkspaceHeader,
@@ -1383,6 +1384,7 @@ function OwnedLessonRunner({
       }
       completed.current = sequential;
       if (sequential) onComplete();
+      if (mark || sequential) notifyRatingSessionCompleted("study", userId ?? null);
     } finally {
       if (lease.isCurrent() && markFlight.current === controller) setMarking(false);
       if (markFlight.current === controller) markFlight.current = null;
@@ -1614,7 +1616,11 @@ function OwnedLessonRunner({
 
           <LessonReader
             nativeCards
-            onRoundFinished={() => selectSection("recall", true)}
+            onRoundFinished={() => {
+              selectSection("recall", true);
+              if (capture().isCurrent() && userId && canUseReader(userId))
+                notifyRatingSessionCompleted("study", userId);
+            }}
             moduleId={moduleId}
             readingTemplate={lesson.readingTemplate}
             lessonNumber={lesson.n}

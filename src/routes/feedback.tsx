@@ -1,3 +1,6 @@
+import { ReviewSurveyFields } from "@/components/ReviewSurveyFields";
+import { appRatingFeedback } from "@/lib/app-rating";
+import type { ReviewSurvey } from "@/lib/review-workflow";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
@@ -51,6 +54,7 @@ function Feedback() {
   const r = useOwnerResource("/api/product-feedback", false);
   const [category, setCategory] = useState("experience");
   const [message, setMessage] = useState("");
+  const [survey, setSurvey] = useState<ReviewSurvey>({});
   const [notice, setNotice] = useState("");
   const [rating, setRating] = useState<number>();
   const [easeRating, setEaseRating] = useState<number>();
@@ -63,6 +67,7 @@ function Feedback() {
   const id = useRef<string | null>(null);
   useEffect(() => {
     setMessage("");
+    setSurvey({});
     setNotice("");
     setRating(undefined);
     setEaseRating(undefined);
@@ -92,8 +97,15 @@ function Feedback() {
               const out = await r.run<{ notice: string }>({
                 id: id.current,
                 category,
-                message,
+                message:
+                  rating && message.trim().length < 10
+                    ? appRatingFeedback(id.current, rating, message).message
+                    : message,
                 rating,
+                ...survey,
+                testimonial: testimonialConsent ? survey.testimonial : undefined,
+                invitationId:
+                  new URLSearchParams(window.location.search).get("invitation") || undefined,
                 easeRating,
                 usefulnessRating,
                 improvement,
@@ -102,6 +114,7 @@ function Feedback() {
               if (out) {
                 setNotice(out.notice);
                 setMessage("");
+                setSurvey({});
                 setRating(undefined);
                 setEaseRating(undefined);
                 setUsefulnessRating(undefined);
@@ -158,11 +171,12 @@ function Feedback() {
             }}
           />
           <label>
-            What worked, and what was confusing or broken?
+            Open feedback: what worked, and what was confusing or broken? (optional with a star
+            rating)
             <textarea
-              required
-              minLength={10}
-              maxLength={2500}
+              required={!rating}
+              minLength={rating ? undefined : 10}
+              maxLength={1000}
               value={message}
               onChange={(e) => {
                 setMessage(e.target.value);
@@ -185,27 +199,25 @@ function Feedback() {
               className="block w-full rounded-lg border bg-background p-3"
             />
           </label>
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              checked={testimonialConsent}
-              onChange={(e) => {
-                setTestimonialConsent(e.target.checked);
-                id.current = null;
-              }}
-              className="mt-1"
-            />
-            <span>
-              You may consider my comment for a public testimonial after review. Leave unchecked to
-              keep it private. My email address will not be published.
-            </span>
-          </label>
+          <ReviewSurveyFields
+            value={survey}
+            onChange={(value) => {
+              setSurvey(value);
+              id.current = null;
+            }}
+            consent={testimonialConsent}
+            onConsent={(value) => {
+              setTestimonialConsent(value);
+              id.current = null;
+            }}
+            disabled={r.busy}
+          />
           <p className="text-sm">
             Saved with your account so we can understand your experience. Please omit passwords,
             payment details and patient information.
           </p>
           <button
-            disabled={r.busy || message.trim().length < 10}
+            disabled={r.busy || (!rating && message.trim().length < 10)}
             className="rounded-xl bg-primary p-4 text-primary-foreground disabled:opacity-50"
           >
             {r.busy ? "Saving…" : "Send feedback"}

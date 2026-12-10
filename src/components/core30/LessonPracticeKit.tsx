@@ -1,3 +1,5 @@
+import { notifyRatingSessionCompleted } from "@/lib/app-rating";
+import { useAuth } from "@/state/auth-state";
 import { soundSpellingMatches } from "@/lib/sound-practice-core";
 import { playFlashcardSuccess } from "@/lib/sound-effects";
 // Built by TAC — 2026-10-15
@@ -1778,6 +1780,7 @@ export function LessonPracticeKit({
   writingResponse,
 }: LessonPracticeKitProps) {
   const { state, dispatch } = useApp();
+  const { user: ratingUser, isCurrentUser: ratingIsCurrentUser } = useAuth();
   const languages = useMemo(
     () => ({
       target: language,
@@ -1814,8 +1817,10 @@ export function LessonPracticeKit({
       fired.current.add(activity);
       setCompleted(new Set(fired.current));
       onActivity?.(activity);
+      if (activity === "study" && ratingUser && ratingIsCurrentUser(ratingUser.id))
+        notifyRatingSessionCompleted("study", ratingUser.id);
     },
-    [onActivity],
+    [onActivity, ratingUser, ratingIsCurrentUser],
   );
 
   const addAll = () => {

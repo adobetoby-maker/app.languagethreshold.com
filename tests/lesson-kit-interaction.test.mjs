@@ -28,6 +28,7 @@ const FIXTURE = `
  export const useHandwritingReader=()=>async()=>({kind:'manual',message:null});
  export const AnswerFeedback='stub-answer-feedback',HandwritingPad='stub-pad',Dialog='stub-dialog',DialogContent='stub-dialog-content',DialogTitle='stub-dialog-title',DialogDescription='stub-dialog-description',VerbPractice='stub-verb-practice',GameRound='stub-game-round';
  export const useApp=()=>({state:{vocabByLanguage:{},userVocab:[],selectedLanguage:'Spanish'},dispatch(){}});
+ export const useAuth=()=>({user:null,isCurrentUser:()=>false});
  export const useFlashcards=()=>({addCard(){},hasCard:()=>false});
  export const ACCENTS_BY_LANGUAGE={Spanish:[{code:'es-CR'}],English:[{code:'en-US'}]};
  export const useListeningSpeaker=(scope,language,card)=>{R.speakers.push({scope,language,card});return {speak:text=>R.spoken.push(text),stop(){},locale:'es-CR'};};
@@ -133,7 +134,7 @@ async function fixture(run) {
             b.onResolve(
               {
                 filter:
-                  /^(fixture|react|react\/jsx-runtime|lucide-react|@\/lib\/sound-effects|@\/hooks\/(use-handwriting-reader|use-listening-speaker)|@\/components\/core30\/(AnswerFeedback|HandwritingPad|VerbPractice|LessonVerbGames)|@\/components\/ui\/dialog|@\/state\/(app|flashcard|speech)-state)$/,
+                  /^(fixture|react|react\/jsx-runtime|lucide-react|@\/lib\/sound-effects|@\/hooks\/(use-handwriting-reader|use-listening-speaker)|@\/components\/core30\/(AnswerFeedback|HandwritingPad|VerbPractice|LessonVerbGames)|@\/components\/ui\/dialog|@\/state\/(app|flashcard|speech|auth)-state)$/,
               },
               () => ({ path: "host", namespace: "fixture" }),
             );

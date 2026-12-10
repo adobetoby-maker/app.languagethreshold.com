@@ -1,3 +1,4 @@
+import { notifyRatingSessionCompleted } from "@/lib/app-rating";
 import { useChatFollow } from "@/hooks/use-chat-follow";
 import { SpeakingConversationControls } from "./SpeakingConversationControls";
 import { SpeakTutorDock, type SpeakTutorSelection } from "./SpeakTutorDock";
@@ -298,6 +299,7 @@ export function SpeakingMissionsPreview({
   const previousViewKeyRef = useRef<string | null>(null);
   const sessionStartedAtRef = useRef<number | null>(null);
   const practiceRecordedRef = useRef(false);
+  const ratingEligibleRef = useRef(false);
   const audioRef = useRef<AbortController | null>(null);
   const sessionOwnerRef = useRef<string | null>(null);
   const [coreEntryRequested] = useState(() =>
@@ -739,6 +741,7 @@ export function SpeakingMissionsPreview({
     stopActiveWork();
     sessionOwnerRef.current = lifecycleKey;
     practiceRecordedRef.current = false;
+    ratingEligibleRef.current = false;
     setWordRequest(null);
     const opening: MissionTurn = {
       id: missionTurnId(),
@@ -809,6 +812,7 @@ export function SpeakingMissionsPreview({
     setStatus("ready");
     sessionStartedAtRef.current = null;
     practiceRecordedRef.current = false;
+    ratingEligibleRef.current = false;
   };
 
   // A sign-in resets all private work. Reopen only the explicitly requested public setup.
@@ -1073,7 +1077,7 @@ export function SpeakingMissionsPreview({
       }
       const payload = (await response.json()) as MissionTurnResponse | { error?: string };
       if (!current()) return;
-      if (!response.ok || !("assistantText" in payload)) {
+      if (!response.ok || !("assistantText" in payload) || !payload.assistantText.trim()) {
         throw new Error(
           "error" in payload && payload.error
             ? payload.error
@@ -1320,20 +1324,47 @@ export function SpeakingMissionsPreview({
       return;
     }
     practiceRecordedRef.current = true;
+    if (
+      !errorMessage &&
+      completionReason === "natural" &&
+      turns.some((turn) => turn.role === "partner" && turn.text.trim())
+    )
+      ratingEligibleRef.current = true;
     appDispatch({
       type: "MARK_PRACTICE",
       payload: { language: selectedMission.language },
     });
-  }, [appDispatch, selectedMission, status, turns, capture, lifecycleKey]);
+  }, [
+    appDispatch,
+    selectedMission,
+    status,
+    turns,
+    capture,
+    lifecycleKey,
+    errorMessage,
+    completionReason,
+    actor,
+  ]);
 
   const finishMission = () => {
     if (!capture().isCurrent()) return;
+    ratingEligibleRef.current =
+      status === "ready" &&
+      !errorMessage &&
+      !requestRef.current &&
+      !audioCaptureBusy &&
+      !typedTurn.trim() &&
+      turns.filter((turn) => turn.role === "learner").length >= 3;
     stopActiveWork();
     setWordRequest(null);
     setInterim("");
     setErrorMessage(null);
     setCompletionReason("learner");
     setStatus("complete");
+    if (ratingEligibleRef.current) {
+      ratingEligibleRef.current = false;
+      notifyRatingSessionCompleted("speak", actor);
+    }
   };
 
   const openWordDefinition = useCallback(
@@ -1352,7 +1383,10 @@ export function SpeakingMissionsPreview({
   );
 
   const closeMission = () => {
+    const askForRating = status === "complete" && ratingEligibleRef.current && !errorMessage;
+    ratingEligibleRef.current = false;
     exitMission();
+    if (askForRating) notifyRatingSessionCompleted("speak", actor);
     if (embeddedMissionPrefix) onEmbeddedClose?.();
     else setSelectedMission(null);
   };

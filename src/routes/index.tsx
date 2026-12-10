@@ -43,6 +43,8 @@ import { MatchAchievementsBridge } from "@/components/match/MatchAchievementsBri
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { FirstRunEntry } from "@/components/onboarding/FirstRunEntry";
 import { PushReminderSync } from "@/components/PushReminderSync";
+import { AppRatingPrompt } from "@/components/AppRatingPrompt";
+import { AppRatingSummary } from "@/components/AppRatingSummary";
 import { GlobalVocabCapture } from "@/components/vocab/GlobalVocabCapture";
 import { TeamActivityBridge } from "@/components/team/TeamActivityBridge";
 import {
@@ -420,6 +422,7 @@ function Index() {
                                   {/* Main column */}
                                   <div className="lt-main-column flex min-h-0 min-w-0 flex-1 flex-col">
                                     <TopNav />
+                                    <AppRatingSummary />
                                     <V6AppNavigation />
                                     <SaveProgressBanner />
                                     <MobilePwaPrompt />
@@ -430,6 +433,7 @@ function Index() {
                                       className="lt-scroll-safe lt-safe-top-main min-h-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 sm:pb-10"
                                     >
                                       <AppDemo />
+                                      <AppRatingPrompt />
                                       <GatedTabShell />
                                     </main>
                                   </div>

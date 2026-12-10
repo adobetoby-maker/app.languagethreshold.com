@@ -9,7 +9,7 @@ import {
   type GaResponse,
 } from "@/lib/owner-analytics";
 
-const minutes = (seconds: number) => `${ownerNumber(Math.round(seconds / 60))} min`;
+import { ModulePractice } from "./ModulePractice";
 type Resource<T> = ReturnType<typeof useOwnerResource<T>>;
 
 export function OwnerAnalytics() {
@@ -209,16 +209,10 @@ function AppSection({ resource }: { resource: Resource<AppAnalytics> }) {
               points={data.revenue.map((r) => ({ date: r.date, value: r.receiptsCents }))}
             />
           </div>
-          <BarList
-            title="Practice time by module"
-            format={minutes}
-            rows={data.modules.slice(0, 12).map((m) => ({
-              label: m.module_id,
-              value: m.active_seconds,
-              note: `${ownerNumber(m.active_users)} learners`,
-            }))}
-            empty="No recorded practice in this period."
-          />
+          <section aria-label="Practice time by module">
+            <h3 className="mb-2 font-semibold">Practice time by module</h3>
+            <ModulePractice modules={data.modules} since={data.practiceSince} />
+          </section>
         </div>
       )}
     </section>

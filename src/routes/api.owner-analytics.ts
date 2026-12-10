@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createFileRoute } from "@tanstack/react-router";
 import { ownerServiceFetch } from "@/lib/owner-service-fetch";
 import { readGaConfig } from "@/lib/ga-data";
@@ -25,9 +26,10 @@ import {
 
 async function appAnalytics(db: TeamDb, range: AppAnalytics["range"]): Promise<AppAnalytics> {
   const sinceDay = dayKeys(range)[0];
+  const practiceSince = `${sinceDay}T00:00:00Z`;
   const [counts, modules, ledger, entitlements, directory] = await Promise.all([
     db.rpc("platform_account_counts"),
-    db.rpc("platform_site_usage_summary", { p_since: `${sinceDay}T00:00:00Z` }),
+    db.rpc("platform_site_usage_summary", { p_since: practiceSince }),
     db
       .from("platform_ledger_entries")
       .select("occurred_on,amount_cents,source")
@@ -63,6 +65,7 @@ async function appAnalytics(db: TeamDb, range: AppAnalytics["range"]): Promise<A
   const seats = teamSeatMetrics((entitlements.data ?? []) as Parameters<typeof teamSeatMetrics>[0]);
   return {
     range,
+    practiceSince,
     signups,
     signupTotal: signups.reduce((sum, s) => sum + s.count, 0),
     unconfirmedSignups: signupsByDay(
@@ -99,6 +102,22 @@ export const Route = createFileRoute("/api/owner-analytics")({
             actor = await authenticatedTeamUser(request, db);
           await requirePlatformOwner(db, actor);
           const params = new URL(request.url).searchParams;
+          if (params.get("part") === "learners") {
+            const module = z.string().min(1).max(120).parse(params.get("module"));
+            const since = z.string().datetime().parse(params.get("since"));
+            await audit(db, actor.id, "analytics.view", undefined, {
+              part: "learners",
+              module,
+              since,
+            });
+            const { data, error } = await db.rpc("platform_module_learners", {
+              p_module: module,
+              p_since: since,
+            });
+            if (error) throw error;
+            requireCurrentTeamRequest(db);
+            return json(data);
+          }
           const range = analyticsRange(params.get("range"));
           const part = params.get("part") === "ga" ? "ga" : "app";
           await audit(db, actor.id, "analytics.view", undefined, { part, range });

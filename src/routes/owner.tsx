@@ -12,6 +12,7 @@ import { OwnerMarketing } from "@/components/owner/OwnerMarketing";
 import { OwnerAccounts } from "@/components/owner/OwnerAccounts";
 import { OwnerSupport } from "@/components/owner/OwnerSupport";
 import { OwnerDiscounts } from "@/components/owner/OwnerDiscounts";
+import { ModulePractice } from "@/components/owner/ModulePractice";
 import { OwnerAnalytics } from "@/components/owner/OwnerAnalytics";
 import { OwnerActivity } from "@/components/owner/OwnerActivity";
 import { OwnerTeamManager } from "@/components/owner/OwnerTeamManager";
@@ -108,6 +109,7 @@ type PlatformData = {
     expense_cents: number;
     net_cents: number;
   }[];
+  practiceSince: string;
   siteUsage: { module_id: string; active_seconds: number; active_users: number }[];
   organizations: Organization[];
   entitlements: Entitlement[];
@@ -458,22 +460,12 @@ function OwnedOwnerDashboard() {
                       Active app minutes by selected module, including individual and team learners.
                       No conversations or recordings are included.
                     </p>
-                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                      {data.siteUsage
-                        .sort((a, b) => b.active_seconds - a.active_seconds)
-                        .map((module) => (
-                          <div
-                            key={module.module_id}
-                            className="rounded-xl border border-border p-3"
-                          >
-                            <strong>{module.module_id}</strong>
-                            <p className="text-sm text-muted-foreground">
-                              {Math.round(module.active_seconds / 60)} minutes ·{" "}
-                              {module.active_users} learners
-                            </p>
-                          </div>
-                        ))}
-                    </div>
+                    <ModulePractice
+                      since={data.practiceSince}
+                      modules={[...data.siteUsage].sort(
+                        (a, b) => b.active_seconds - a.active_seconds,
+                      )}
+                    />
                   </section>
                 </>
               )}

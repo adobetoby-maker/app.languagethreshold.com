@@ -63,6 +63,7 @@ export const Route = createFileRoute("/api/platform")({
             new URL(request.url).searchParams.get("since") ??
             new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
           z.string().date().parse(since);
+          const practiceSince = new Date(Date.now() - 30 * 86400000).toISOString();
           const [
             counts,
             financial,
@@ -81,7 +82,7 @@ export const Route = createFileRoute("/api/platform")({
             db.rpc("platform_financial_summary", { p_since: since }),
             db.rpc("platform_financial_categories", { p_since: since }),
             db.rpc("platform_site_usage_summary", {
-              p_since: new Date(Date.now() - 30 * 86400000).toISOString(),
+              p_since: practiceSince,
             }),
             db
               .from("team_organizations")
@@ -143,6 +144,7 @@ export const Route = createFileRoute("/api/platform")({
             counts: counts.data,
             financial: financial.data,
             categories: categories.data ?? [],
+            practiceSince,
             siteUsage: siteUsage.data ?? [],
             organizations: orgs.data ?? [],
             entitlements: entitlements.data ?? [],

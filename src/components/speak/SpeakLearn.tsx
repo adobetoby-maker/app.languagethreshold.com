@@ -1,3 +1,4 @@
+import { ReplyTranslation } from "./ReplyTranslation";
 import { OPEN_DRIVE_MODE } from "@/lib/drive-lesson-run";
 import { NativeSpeakSurface } from "./NativeSpeakSurface";
 import { isSpeakingTestHost } from "@/lib/speaking-test-access";
@@ -847,6 +848,17 @@ export function SpeakLearn() {
                         )}
                       </span>
                     </div>
+                    {t.role === "ai" && t.text && (!thinking || t.id !== turns.at(-1)?.id) && (
+                      <ReplyTranslation
+                        key={JSON.stringify([t.id, t.text, lifecycleKey])}
+                        text={t.text}
+                        language={language}
+                        nativeLanguage={state.nativeLanguage}
+                        level={state.level}
+                        actor={actor}
+                        capture={capture}
+                      />
+                    )}
                     {showFeedback && t.tip && (
                       <div className="mt-1 inline-block rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-xs text-gold">
                         💡 Tip: {t.tip}
@@ -875,6 +887,10 @@ export function SpeakLearn() {
       </div>
     ),
     [
+      actor,
+      capture,
+      lifecycleKey,
+      state.level,
       contentRef,
       onTranscriptScroll,
       transcriptRef,

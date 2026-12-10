@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { ownerDate, ownerNumber } from "@/lib/owner-format";
 import type { AppAnalytics } from "@/lib/owner-analytics";
 import { useOwnerResource } from "./use-owner-resource";
@@ -89,10 +88,9 @@ export function ModulePractice({
                   {Number(module.active_users) === 1 ? "learner" : "learners"}
                 </span>
               </span>
-              <ChevronDown
+              <span
                 aria-hidden="true"
-                size={18}
-                className={expanded ? "shrink-0 rotate-180" : "shrink-0"}
+                className={`mr-1 h-2.5 w-2.5 shrink-0 border-b-2 border-r-2 ${expanded ? "rotate-[225deg]" : "rotate-45"}`}
               />
             </button>
             {expanded && <Learners module={module.module_id} since={since} />}

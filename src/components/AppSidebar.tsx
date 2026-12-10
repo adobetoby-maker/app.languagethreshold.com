@@ -843,7 +843,7 @@ export function AppSidebar({ onOpenMatch }: { onOpenMatch?: () => void }) {
                   Pricing
                 </a>
                 <a href="/feedback" className="text-sm font-semibold underline">
-                  Feedback
+                  Rate & feedback
                 </a>
                 <AuthButton />
               </div>

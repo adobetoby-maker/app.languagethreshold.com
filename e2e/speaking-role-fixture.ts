@@ -2,7 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { appUrl } from "./app-state";
 
 // Synthetic account and provider responses only: no real microphone, AI or account writes.
-export async function prepare(page: Page, mission: boolean, theme: string, recordedAudio = false) {
+export async function prepare(
+  page: Page,
+  mission: boolean,
+  theme: string,
+  recordedAudio = false,
+  moduleId = "roofing",
+  scenarioId = "scenario_version_construction_safety_briefing_es_v1",
+) {
   const id = "00000000-0000-4000-8000-00000000c044";
   const exp = Math.floor(Date.now() / 1000) + 86400;
   const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url");
@@ -54,7 +61,7 @@ export async function prepare(page: Page, mission: boolean, theme: string, recor
     route.fulfill({ status: 503, json: { error: "No audio provider in fixture" } }),
   );
   await page.addInitScript(
-    ({ id, session, mission, theme, recordedAudio }) => {
+    ({ id, session, mission, theme, recordedAudio, moduleId, scenarioId }) => {
       if (!recordedAudio)
         Object.defineProperty(window, "MediaRecorder", { value: undefined, configurable: true });
       localStorage.setItem("sb-pollhlkgltdkdskdzsgd-auth-token", JSON.stringify(session));
@@ -68,7 +75,7 @@ export async function prepare(page: Page, mission: boolean, theme: string, recor
             selectedLanguage: "Spanish",
             nativeLanguage: "English",
             currentTab: "speak",
-            activeModuleId: "roofing",
+            activeModuleId: moduleId,
             onboardingComplete: true,
           },
         }),
@@ -90,11 +97,7 @@ export async function prepare(page: Page, mission: boolean, theme: string, recor
           },
         }),
       );
-      if (mission)
-        sessionStorage.setItem(
-          "lt.speaking.open-mission",
-          "scenario_version_construction_safety_briefing_es_v1",
-        );
+      if (mission) sessionStorage.setItem("lt.speaking.open-mission", scenarioId);
       const recognitions: object[] = [];
       let playbackStarts = 0;
       HTMLMediaElement.prototype.play = function () {
@@ -167,7 +170,7 @@ export async function prepare(page: Page, mission: boolean, theme: string, recor
         };
       }
     },
-    { id, session, mission, theme, recordedAudio },
+    { id, session, mission, theme, recordedAudio, moduleId, scenarioId },
   );
   const requests: Array<{ mode: string; messages?: Array<{ role: string; content: string }> }> = [];
   await page.route("**/api/speak", (route) => {
@@ -189,12 +192,15 @@ export async function prepare(page: Page, mission: boolean, theme: string, recor
       body: `data: ${JSON.stringify({ choices: [{ delta: { content: assistantText } }] })}\n\ndata: [DONE]\n\n`,
     });
   });
-  await page.goto(appUrl({ tab: "speak", module: "roofing" }));
+  await page.goto(appUrl({ tab: "speak", module: moduleId }));
   if (mission) {
+    await page.getByRole("button", { name: "Speaking menu", exact: true }).click();
+    await page.getByRole("button", { name: "Scenario missions", exact: true }).click();
     const steps = page.getByRole("tablist", { name: "Speaking practice steps" });
     await steps.getByRole("tab", { name: "Conversation", exact: true }).click();
     await page.getByRole("button", { name: "Start mission", exact: true }).click();
-  } else await page.getByRole("tab", { name: "Free conversation", exact: true }).click();
+  } else
+    await expect(page.getByRole("region", { name: "Free conversation practice" })).toBeVisible();
   await page.evaluate(
     (theme) => document.documentElement.classList.toggle("dark", theme === "dark"),
     theme,

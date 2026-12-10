@@ -47,6 +47,11 @@ function LearnerRating({ userId }: { userId: string }) {
       }
       if (!shouldAskForAppRating(1, saved, Date.now())) return;
       visibleRef.current = true;
+      setSubmitted(false);
+      setRating(0);
+      setComment("");
+      setNotice("");
+      id.current = null;
       setVisible(true);
     };
     window.addEventListener(APP_RATING_COMPLETED, completed);
@@ -75,7 +80,7 @@ function LearnerRating({ userId }: { userId: string }) {
       }}
     >
       <DialogContent
-        className="max-w-md text-foreground"
+        className="w-[calc(100vw-2rem)] max-w-md text-foreground"
         onInteractOutside={(event) => {
           if (request.busy) event.preventDefault();
         }}

@@ -1616,7 +1616,11 @@ function OwnedLessonRunner({
 
           <LessonReader
             nativeCards
-            onRoundFinished={() => selectSection("recall", true)}
+            onRoundFinished={() => {
+              selectSection("recall", true);
+              if (capture().isCurrent() && userId && canUseReader(userId))
+                notifyRatingSessionCompleted("study", userId);
+            }}
             moduleId={moduleId}
             readingTemplate={lesson.readingTemplate}
             lessonNumber={lesson.n}

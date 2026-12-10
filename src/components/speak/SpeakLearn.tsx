@@ -1366,6 +1366,21 @@ export function SpeakLearn() {
         canAsk={conversationAllowed}
       >
         <NativeSpeakSurface
+          onFinishSession={
+            ratingSession.ready &&
+            !thinking &&
+            !micActive &&
+            !audioCaptureBusy &&
+            !conversationError &&
+            !typedTurn.trim()
+              ? () => {
+                  if (ratingSession.finish()) {
+                    stopPractice();
+                    dispatch({ type: "SET_TAB", payload: "dashboard" });
+                  }
+                }
+              : undefined
+          }
           onDriveMode={() => {
             stopPractice();
             window.dispatchEvent(new Event(OPEN_DRIVE_MODE));
@@ -1534,27 +1549,6 @@ export function SpeakLearn() {
               )}
               <button className="lt-native-stop" onClick={stopPractice}>
                 Stop
-              </button>
-              <button
-                type="button"
-                className="min-h-11 rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-40"
-                disabled={
-                  !ratingSession.ready ||
-                  thinking ||
-                  micActive ||
-                  audioCaptureBusy ||
-                  !!conversationError ||
-                  !!typedTurn.trim()
-                }
-                title="Available after three successful exchanges; keep chatting as long as you like"
-                onClick={() => {
-                  if (ratingSession.finish()) {
-                    stopPractice();
-                    dispatch({ type: "SET_TAB", payload: "dashboard" });
-                  }
-                }}
-              >
-                Finish session
               </button>
               {conversationError && <p role="alert">{conversationError}</p>}
             </div>

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useOwnerResource } from "./use-owner-resource";
 import { ownerButton, ownerField, ownerPanel } from "./owner-ui";
+const SURVEY_LABELS: Record<string,string> = {easeRating:"Ease of use",usefulnessRating:"Usefulness",termsRating:"Depth of terms",learningMethodAvailable:"Preferred learning method available",medicalRole:"Medical role",expansion:"Area to expand"};
 type ReviewDesk = {
   users: {
     id: string;
@@ -193,7 +194,8 @@ export function OwnerReviews() {
                   {f.survey &&
                     Object.entries(f.survey).map(([k, v]) => (
                       <p key={k}>
-                        {k}: {String(v ?? "—")}
+                        {SURVEY_LABELS[k] ?? k}
+                        : {String(v ?? "—")}
                       </p>
                     ))}
                   <p>
@@ -229,7 +231,8 @@ export function OwnerReviews() {
                   </button>
                   <p className="text-sm">
                     Public reviews disclose the gift. Approval does not depend on the star score.
-                    One gift per account.
+                    One gift per account. Complimentary access does not change an existing paid
+                    subscription’s billing.
                   </p>
                 </article>
               );

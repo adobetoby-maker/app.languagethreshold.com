@@ -1,15 +1,6 @@
 import { getModule } from "@/data/modules";
-import { useMemo } from "react";
-import {
-  Star,
-  BookOpen,
-  Award,
-  Lock,
-  Trophy,
-  Sparkles,
-  Swords,
-  NotebookPen,
-} from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { Star, BookOpen, Award, Lock, Trophy, Sparkles, Swords, NotebookPen } from "lucide-react";
 import { ACHIEVEMENTS, nextTierProgress, useApp, type Language } from "@/state/app-state";
 import { POINTS_PER_TIER, RANK_BADGE, RANK_TITLE, useMatch } from "@/state/match-state";
 import { CountUp } from "@/components/CountUp";
@@ -38,6 +29,13 @@ function formatDay(date: string) {
 
 export function Dashboard() {
   const { state, dispatch } = useApp();
+  useEffect(() => {
+    if (window.location.hash !== "#daily-practice-reminder") return;
+    const frame = window.requestAnimationFrame(() =>
+      document.getElementById("daily-practice-reminder")?.scrollIntoView({ block: "start" }),
+    );
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   const m = useMatch();
   const progress = nextTierProgress(state.xp);
 
@@ -260,8 +258,8 @@ export function Dashboard() {
         </div>
         {state.recentChallenges.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Speak a challenge in <span className="text-gold-ink">Chat</span> to fill this
-            trophy shelf with mastered sentences.
+            Speak a challenge in <span className="text-gold-ink">Chat</span> to fill this trophy
+            shelf with mastered sentences.
           </p>
         ) : (
           <ul className="space-y-3">

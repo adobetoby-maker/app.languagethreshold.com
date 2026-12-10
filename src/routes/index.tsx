@@ -44,6 +44,7 @@ import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
 import { FirstRunEntry } from "@/components/onboarding/FirstRunEntry";
 import { PushReminderSync } from "@/components/PushReminderSync";
 import { AppRatingPrompt } from "@/components/AppRatingPrompt";
+import { AppRatingSummary } from "@/components/AppRatingSummary";
 import { GlobalVocabCapture } from "@/components/vocab/GlobalVocabCapture";
 import { TeamActivityBridge } from "@/components/team/TeamActivityBridge";
 import {
@@ -421,6 +422,7 @@ function Index() {
                                   {/* Main column */}
                                   <div className="lt-main-column flex min-h-0 min-w-0 flex-1 flex-col">
                                     <TopNav />
+                                    <AppRatingSummary />
                                     <V6AppNavigation />
                                     <SaveProgressBanner />
                                     <MobilePwaPrompt />

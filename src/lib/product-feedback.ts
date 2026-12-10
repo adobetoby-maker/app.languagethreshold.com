@@ -7,6 +7,13 @@ export function productFeedbackMessage(input: z.infer<typeof feedbackInput>) {
     input.rating ? `Overall rating: ${input.rating}/5` : "",
     input.easeRating ? `Ease of use: ${input.easeRating}/5` : "",
     input.usefulnessRating ? `Usefulness: ${input.usefulnessRating}/5` : "",
+    input.termsRating ? `Depth of terminology: ${input.termsRating}/5` : "",
+    input.learningMethodAvailable
+      ? `Learning method available: ${input.learningMethodAvailable}`
+      : "",
+    input.medicalRole ? `Medical role: ${input.medicalRole}` : "",
+    input.expansion ? `Area to expand: ${input.expansion}` : "",
+    input.testimonial && input.testimonialConsent ? `Website review: ${input.testimonial}` : "",
     input.improvement ? `Requested improvement: ${input.improvement}` : "",
     input.testimonialConsent === undefined
       ? ""

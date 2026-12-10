@@ -1,3 +1,9 @@
 {
-  "buildCommand": "npm run build && npm run verify:vercel-artifact"
+  "buildCommand": "npm run build && npm run verify:vercel-artifact",
+  "crons": [
+    {
+      "path": "/api/cron-learning-emails",
+      "schedule": "0 16 * * *"
+    }
+  ]
 }

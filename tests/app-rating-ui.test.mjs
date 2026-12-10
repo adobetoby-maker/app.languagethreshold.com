@@ -7,6 +7,8 @@ import { resolve, join } from "node:path";
 test("rating UI keeps failed submissions retryable, prevents double saves, and ignores old-account responses", async () => {
   const dir = mkdtempSync(resolve("node_modules/.cache/app-rating-ui-"));
   const previousStorage = globalThis.localStorage;
+  const previousWindow = globalThis.window;
+  globalThis.window = new EventTarget();
   const store = new Map();
   globalThis.localStorage = {
     getItem: (key) => store.get(key) ?? null,
@@ -32,7 +34,7 @@ test("rating UI keeps failed submissions retryable, prevents double saves, and i
             b.onResolve(
               {
                 filter:
-                  /^(fixture|react|react\/jsx-runtime|lucide-react|@\/state\/app-state|@\/state\/auth-state|@\/hooks\/use-practice-time|@\/components\/owner\/use-owner-resource)$/,
+                  /^(fixture|react|react\/jsx-runtime|lucide-react|@\/state\/app-state|@\/state\/auth-state|@\/hooks\/use-practice-time|@\/components\/owner\/use-owner-resource|@\/components\/ui\/dialog)$/,
               },
               () => ({ path: "fixture", namespace: "fixture" }),
             );
@@ -42,7 +44,7 @@ test("rating UI keeps failed submissions retryable, prevents double saves, and i
           export function useState(v){const i=controls.cursor++;if(!(i in controls.slots)) controls.slots[i]=v;return [controls.slots[i],v=>controls.slots[i]=v]}
           export function useRef(v){const i=controls.cursor++;if(!(i in controls.slots)) controls.slots[i]={current:v};return controls.slots[i]}
           export function useEffect(f){const i=controls.cursor++;if(!(i in controls.slots)){controls.slots[i]=true;controls.effects.push(f)}}
-          export const jsx=(type,props)=>({type,props}), jsxs=jsx, Fragment='fragment', Star='star';
+          export const jsx=(type,props)=>({type,props}), jsxs=jsx, Fragment='fragment', Star='star', Dialog='dialog', DialogContent='dialog-content', DialogTitle='dialog-title', DialogDescription='dialog-description';
           export const useApp=()=>({state:{currentTab:'core30'}});
           export const useAuth=()=>({user:{id:controls.owner},isCurrentUser:()=>controls.current});
           export const useLessonsToday=()=>controls.lessons;
@@ -72,7 +74,14 @@ test("rating UI keeps failed submissions retryable, prevents double saves, and i
     };
     const submit = (tree) =>
       find(tree, (n) => n.type === "form").props.onSubmit({ preventDefault() {} });
-    render();
+    assert.equal(render(), null);
+    const completed = () =>
+      window.dispatchEvent(
+        new CustomEvent("lt:rating-session-completed", {
+          detail: { kind: "study", userId: c.owner, sessionId: crypto.randomUUID() },
+        }),
+      );
+    completed();
     let tree = render();
     assert.equal(find(tree, (n) => n.props?.type === "submit").props.disabled, true);
     find(tree, (n) => n.props?.["aria-label"] === "2 stars").props.onChange();
@@ -95,6 +104,7 @@ test("rating UI keeps failed submissions retryable, prevents double saves, and i
     c.slots = [];
     c.owner = "learner-b";
     render();
+    completed();
     tree = render();
     find(tree, (n) => n.props?.["aria-label"] === "1 star").props.onChange();
     tree = render();
@@ -109,6 +119,7 @@ test("rating UI keeps failed submissions retryable, prevents double saves, and i
     );
   } finally {
     globalThis.localStorage = previousStorage;
+    globalThis.window = previousWindow;
     rmSync(dir, { recursive: true, force: true });
   }
 });

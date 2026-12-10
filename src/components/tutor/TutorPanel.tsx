@@ -1,3 +1,4 @@
+import { useRatingConversation } from "@/hooks/use-rating-conversation";
 import {
   externalTutorHref,
   localSiteGuideReply,
@@ -90,6 +91,7 @@ export function TutorPanel() {
     [lessonReference],
   );
   const threadId = lessonReference ? tutorLessonThread(lessonReference) : selected.id;
+  const ratingSession = useRatingConversation("chat", JSON.stringify([threadId, tutor.state.open]));
   const messages = tutor.messagesFor(threadId);
   const sourceContext = tutor.contextFor(threadId);
   const [input, setInput] = useState("");
@@ -175,6 +177,7 @@ export function TutorPanel() {
   };
 
   const doSend = async (trimmed: string) => {
+    const settleRating = ratingSession.begin();
     setError(null);
     // Reader context belongs to the first contextual turn only. Later free-form
     // questions in the same thread should not be steered by a stale word card.
@@ -293,6 +296,7 @@ export function TutorPanel() {
       const decoder = new TextDecoder();
       let buffer = "";
       let done = false;
+      let fullReply = "";
 
       while (!done) {
         const { done: streamDone, value } = await reader.read();
@@ -314,13 +318,19 @@ export function TutorPanel() {
           try {
             const parsed = JSON.parse(payload);
             const delta = parsed.choices?.[0]?.delta?.content as string | undefined;
-            if (delta) tutor.appendDelta(threadId, assistantId, delta);
+            if (delta) {
+              fullReply += delta;
+              tutor.appendDelta(threadId, assistantId, delta);
+            }
           } catch {
             buffer = line + "\n" + buffer;
             break;
           }
         }
       }
+      if (!done || !fullReply.trim() || controller.signal.aborted)
+        throw new Error("The reply was interrupted. Please try again.");
+      settleRating(true);
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       const msg = e instanceof Error ? e.message : "Something went wrong";
@@ -328,6 +338,7 @@ export function TutorPanel() {
       tutor.appendDelta(threadId, assistantId, `\n\n_⚠ ${msg}_`);
       toast.error("Tutor error", { description: msg });
     } finally {
+      settleRating(false);
       setStreaming(false);
       abortRef.current = null;
     }
@@ -359,9 +370,11 @@ export function TutorPanel() {
 
   return (
     <div
-      className={sidePanel
-        ? "pointer-events-none fixed inset-0 z-40"
-        : "fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px]"}
+      className={
+        sidePanel
+          ? "pointer-events-none fixed inset-0 z-40"
+          : "fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-[2px]"
+      }
       style={{
         paddingTop: "max(12px, env(safe-area-inset-top))",
         paddingBottom: "max(12px, env(safe-area-inset-bottom))",
@@ -382,13 +395,15 @@ export function TutorPanel() {
         className="lt-tutor-panel pointer-events-auto relative flex w-full max-w-[min(100%,440px)] flex-col overflow-hidden rounded-2xl border border-gold/40 bg-card/95 shadow-luxe backdrop-blur-xl"
         style={{
           maxHeight: "calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
-          ...(sidePanel ? {
-            position: "fixed",
-            left: sidePanel.left,
-            top: sidePanel.top,
-            width: sidePanel.width,
-            maxHeight: sidePanel.maxHeight,
-          } : {}),
+          ...(sidePanel
+            ? {
+                position: "fixed",
+                left: sidePanel.left,
+                top: sidePanel.top,
+                width: sidePanel.width,
+                maxHeight: sidePanel.maxHeight,
+              }
+            : {}),
         }}
       >
         {/* Header */}
@@ -401,9 +416,23 @@ export function TutorPanel() {
             <span className="text-base">{flagFor(appState.selectedLanguage)}</span>
           </div>
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!ratingSession.ready || streaming || !!error || !!input.trim()}
+              className="min-h-11 rounded-lg border border-border px-2 text-sm disabled:opacity-40"
+              title="Complete three successful exchanges to finish"
+              onClick={() => {
+                if (ratingSession.finish()) tutor.setOpen(false);
+              }}
+            >
+              Finish chat
+            </button>
             {messages.length > 0 && (
               <button
-                onClick={() => tutor.clearThread(threadId)}
+                onClick={() => {
+                  tutor.clearThread(threadId);
+                  tutor.setOpen(false);
+                }}
                 aria-label="Clear conversation"
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background/50 hover:text-destructive"
               >

@@ -1,3 +1,4 @@
+import { notifyRatingSessionCompleted } from "@/lib/app-rating";
 import { financeLesson } from "@/data/finance";
 import {
   LessonWorkspaceHeader,
@@ -1383,6 +1384,7 @@ function OwnedLessonRunner({
       }
       completed.current = sequential;
       if (sequential) onComplete();
+      if (mark || sequential) notifyRatingSessionCompleted("study", userId ?? null);
     } finally {
       if (lease.isCurrent() && markFlight.current === controller) setMarking(false);
       if (markFlight.current === controller) markFlight.current = null;

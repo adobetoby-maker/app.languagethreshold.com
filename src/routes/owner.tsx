@@ -1,3 +1,4 @@
+import { OwnerReviews } from "@/components/owner/OwnerReviews";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
@@ -482,6 +483,9 @@ function OwnedOwnerDashboard() {
             </OwnerTabPanel>
             <OwnerTabPanel id="email" active={tab === "email"}>
               <OwnerCrm />
+            </OwnerTabPanel>
+            <OwnerTabPanel id="reviews" active={tab === "reviews"}>
+              <OwnerReviews />
             </OwnerTabPanel>
             <OwnerTabPanel id="marketing" active={tab === "marketing"}>
               <OwnerMarketing />

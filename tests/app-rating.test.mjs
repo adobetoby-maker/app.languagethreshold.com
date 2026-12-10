@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadModule } from "./helpers/bundle.mjs";
-const { shouldAskForAppRating, appRatingFeedback, RATING_COOLDOWN_MS } =
-  await loadModule("src/lib/app-rating.ts");
+const {
+  shouldAskForAppRating,
+  appRatingFeedback,
+  RATING_COOLDOWN_MS,
+  RatingConversation,
+  publicAppRatingSummary,
+} = await loadModule("src/lib/app-rating.ts");
 const { feedbackInput } = await loadModule("src/lib/reddit-offer.ts");
 const { productFeedbackMessage } = await loadModule("src/lib/product-feedback.ts");
 
@@ -46,4 +51,41 @@ test("optional comments preserve content and retries preserve the supplied id", 
   );
   for (const rating of [0, 6, 1.5])
     assert.equal(feedbackInput.safeParse(appRatingFeedback(id, rating, "")).success, false);
+});
+
+test("public stars stay hidden until ten reviews, regardless of the score", () => {
+  for (const count of [0, 1, 8, 9])
+    assert.equal(publicAppRatingSummary({ count, average: 5 }), null);
+  for (const average of [1, 2.7, 5])
+    assert.deepEqual(publicAppRatingSummary({ count: 10, average }), { count: 10, average });
+  for (const value of [
+    null,
+    {},
+    { count: 10, average: NaN },
+    { count: 10, average: 6 },
+    { count: 10.5, average: 4 },
+  ])
+    assert.equal(publicAppRatingSummary(value), null);
+});
+
+test("a chat can continue beyond three exchanges and finishes only explicitly after success", () => {
+  const session = new RatingConversation();
+  for (let n = 0; n < 5; n++) {
+    const attempt = session.begin();
+    assert.equal(session.ready, false);
+    session.settle(attempt, true);
+    if (n < 2) assert.equal(session.finish(), false);
+  }
+  assert.equal(session.ready, true);
+  const failed = session.begin();
+  session.settle(failed, false);
+  assert.equal(session.finish(), false);
+  const interrupted = session.begin();
+  const retry = session.begin();
+  session.settle(interrupted, true);
+  assert.equal(session.ready, false);
+  session.settle(retry, true);
+  assert.equal(session.finish(), true);
+  assert.equal(session.finish(), false);
+  assert.equal(session.ready, false);
 });

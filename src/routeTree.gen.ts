@@ -44,6 +44,7 @@ import { Route as TeamRouteImport } from './routes/team'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AccountPasswordRouteImport } from './routes/account_.password'
 import { Route as ApiAccountDeletionRequestRouteImport } from './routes/api.account-deletion-request'
+import { Route as ApiAppRatingsRouteImport } from './routes/api.app-ratings'
 import { Route as ApiAppleSubscriptionRouteImport } from './routes/api.apple-subscription'
 import { Route as ApiAppleSubscriptionNotificationsRouteImport } from './routes/api.apple-subscription-notifications'
 import { Route as ApiCancelSubscriptionRouteImport } from './routes/api.cancel-subscription'
@@ -51,6 +52,7 @@ import { Route as ApiCaptureEmailRouteImport } from './routes/api.capture-email'
 import { Route as ApiCertificateRouteImport } from './routes/api.certificate'
 import { Route as ApiCreateCheckoutRouteImport } from './routes/api.create-checkout'
 import { Route as ApiCrmSignupRouteImport } from './routes/api.crm-signup'
+import { Route as ApiCronLearningEmailsRouteImport } from './routes/api.cron-learning-emails'
 import { Route as ApiCustomerReferralRouteImport } from './routes/api.customer-referral'
 import { Route as ApiCustomerUnsubscribeRouteImport } from './routes/api.customer-unsubscribe'
 import { Route as ApiDailyWordGameRouteImport } from './routes/api.daily-word-game'
@@ -66,6 +68,7 @@ import { Route as ApiExamReviewersRouteImport } from './routes/api.exam-reviewer
 import { Route as ApiExamsRouteImport } from './routes/api.exams'
 import { Route as ApiFamilyAddKidRouteImport } from './routes/api.family-add-kid'
 import { Route as ApiFieldPrepRouteImport } from './routes/api.field-prep'
+import { Route as ApiMarketingReviewsRouteImport } from './routes/api.marketing-reviews'
 import { Route as ApiMissionTtsRouteImport } from './routes/api.mission-tts'
 import { Route as ApiModuleFieldPrepRouteImport } from './routes/api.module-field-prep'
 import { Route as ApiModuleRequestRouteImport } from './routes/api.module-request'
@@ -84,6 +87,7 @@ import { Route as ApiOwnerJapaneseDraftsRouteImport } from './routes/api.owner-j
 import { Route as ApiOwnerJapaneseLunchDraftsRouteImport } from './routes/api.owner-japanese-lunch-drafts'
 import { Route as ApiOwnerMarketingRouteImport } from './routes/api.owner-marketing'
 import { Route as ApiOwnerRedditRouteImport } from './routes/api.owner-reddit'
+import { Route as ApiOwnerReviewsRouteImport } from './routes/api.owner-reviews'
 import { Route as ApiOwnerStaffCouponRouteImport } from './routes/api.owner-staff-coupon'
 import { Route as ApiOwnerSupportRouteImport } from './routes/api.owner-support'
 import { Route as ApiOwnerTeamsRouteImport } from './routes/api.owner-teams'
@@ -295,6 +299,11 @@ const ApiAccountDeletionRequestRoute =
     path: '/api/account-deletion-request',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAppRatingsRoute = ApiAppRatingsRouteImport.update({
+  id: '/api/app-ratings',
+  path: '/api/app-ratings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAppleSubscriptionRoute = ApiAppleSubscriptionRouteImport.update({
   id: '/api/apple-subscription',
   path: '/api/apple-subscription',
@@ -329,6 +338,11 @@ const ApiCreateCheckoutRoute = ApiCreateCheckoutRouteImport.update({
 const ApiCrmSignupRoute = ApiCrmSignupRouteImport.update({
   id: '/api/crm-signup',
   path: '/api/crm-signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCronLearningEmailsRoute = ApiCronLearningEmailsRouteImport.update({
+  id: '/api/cron-learning-emails',
+  path: '/api/cron-learning-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCustomerReferralRoute = ApiCustomerReferralRouteImport.update({
@@ -404,6 +418,11 @@ const ApiFamilyAddKidRoute = ApiFamilyAddKidRouteImport.update({
 const ApiFieldPrepRoute = ApiFieldPrepRouteImport.update({
   id: '/api/field-prep',
   path: '/api/field-prep',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMarketingReviewsRoute = ApiMarketingReviewsRouteImport.update({
+  id: '/api/marketing-reviews',
+  path: '/api/marketing-reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMissionTtsRoute = ApiMissionTtsRouteImport.update({
@@ -498,6 +517,11 @@ const ApiOwnerMarketingRoute = ApiOwnerMarketingRouteImport.update({
 const ApiOwnerRedditRoute = ApiOwnerRedditRouteImport.update({
   id: '/api/owner-reddit',
   path: '/api/owner-reddit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOwnerReviewsRoute = ApiOwnerReviewsRouteImport.update({
+  id: '/api/owner-reviews',
+  path: '/api/owner-reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOwnerStaffCouponRoute = ApiOwnerStaffCouponRouteImport.update({
@@ -697,6 +721,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account/password': typeof AccountPasswordRoute
   '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/app-ratings': typeof ApiAppRatingsRoute
   '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
   '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
@@ -704,6 +729,7 @@ export interface FileRoutesByFullPath {
   '/api/certificate': typeof ApiCertificateRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/crm-signup': typeof ApiCrmSignupRoute
+  '/api/cron-learning-emails': typeof ApiCronLearningEmailsRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
   '/api/daily-word-game': typeof ApiDailyWordGameRoute
@@ -719,6 +745,7 @@ export interface FileRoutesByFullPath {
   '/api/exams': typeof ApiExamsRoute
   '/api/family-add-kid': typeof ApiFamilyAddKidRoute
   '/api/field-prep': typeof ApiFieldPrepRoute
+  '/api/marketing-reviews': typeof ApiMarketingReviewsRoute
   '/api/mission-tts': typeof ApiMissionTtsRoute
   '/api/module-field-prep': typeof ApiModuleFieldPrepRoute
   '/api/module-request': typeof ApiModuleRequestRoute
@@ -737,6 +764,7 @@ export interface FileRoutesByFullPath {
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
   '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
+  '/api/owner-reviews': typeof ApiOwnerReviewsRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
   '/api/owner-teams': typeof ApiOwnerTeamsRoute
@@ -806,6 +834,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/account/password': typeof AccountPasswordRoute
   '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/app-ratings': typeof ApiAppRatingsRoute
   '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
   '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
@@ -813,6 +842,7 @@ export interface FileRoutesByTo {
   '/api/certificate': typeof ApiCertificateRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/crm-signup': typeof ApiCrmSignupRoute
+  '/api/cron-learning-emails': typeof ApiCronLearningEmailsRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
   '/api/daily-word-game': typeof ApiDailyWordGameRoute
@@ -828,6 +858,7 @@ export interface FileRoutesByTo {
   '/api/exams': typeof ApiExamsRoute
   '/api/family-add-kid': typeof ApiFamilyAddKidRoute
   '/api/field-prep': typeof ApiFieldPrepRoute
+  '/api/marketing-reviews': typeof ApiMarketingReviewsRoute
   '/api/mission-tts': typeof ApiMissionTtsRoute
   '/api/module-field-prep': typeof ApiModuleFieldPrepRoute
   '/api/module-request': typeof ApiModuleRequestRoute
@@ -846,6 +877,7 @@ export interface FileRoutesByTo {
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
   '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
+  '/api/owner-reviews': typeof ApiOwnerReviewsRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
   '/api/owner-teams': typeof ApiOwnerTeamsRoute
@@ -916,6 +948,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/account_/password': typeof AccountPasswordRoute
   '/api/account-deletion-request': typeof ApiAccountDeletionRequestRoute
+  '/api/app-ratings': typeof ApiAppRatingsRoute
   '/api/apple-subscription': typeof ApiAppleSubscriptionRoute
   '/api/apple-subscription-notifications': typeof ApiAppleSubscriptionNotificationsRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
@@ -923,6 +956,7 @@ export interface FileRoutesById {
   '/api/certificate': typeof ApiCertificateRoute
   '/api/create-checkout': typeof ApiCreateCheckoutRoute
   '/api/crm-signup': typeof ApiCrmSignupRoute
+  '/api/cron-learning-emails': typeof ApiCronLearningEmailsRoute
   '/api/customer-referral': typeof ApiCustomerReferralRoute
   '/api/customer-unsubscribe': typeof ApiCustomerUnsubscribeRoute
   '/api/daily-word-game': typeof ApiDailyWordGameRoute
@@ -938,6 +972,7 @@ export interface FileRoutesById {
   '/api/exams': typeof ApiExamsRoute
   '/api/family-add-kid': typeof ApiFamilyAddKidRoute
   '/api/field-prep': typeof ApiFieldPrepRoute
+  '/api/marketing-reviews': typeof ApiMarketingReviewsRoute
   '/api/mission-tts': typeof ApiMissionTtsRoute
   '/api/module-field-prep': typeof ApiModuleFieldPrepRoute
   '/api/module-request': typeof ApiModuleRequestRoute
@@ -956,6 +991,7 @@ export interface FileRoutesById {
   '/api/owner-japanese-lunch-drafts': typeof ApiOwnerJapaneseLunchDraftsRoute
   '/api/owner-marketing': typeof ApiOwnerMarketingRoute
   '/api/owner-reddit': typeof ApiOwnerRedditRoute
+  '/api/owner-reviews': typeof ApiOwnerReviewsRoute
   '/api/owner-staff-coupon': typeof ApiOwnerStaffCouponRoute
   '/api/owner-support': typeof ApiOwnerSupportRoute
   '/api/owner-teams': typeof ApiOwnerTeamsRoute
@@ -1027,6 +1063,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account/password'
     | '/api/account-deletion-request'
+    | '/api/app-ratings'
     | '/api/apple-subscription'
     | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
@@ -1034,6 +1071,7 @@ export interface FileRouteTypes {
     | '/api/certificate'
     | '/api/create-checkout'
     | '/api/crm-signup'
+    | '/api/cron-learning-emails'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
     | '/api/daily-word-game'
@@ -1049,6 +1087,7 @@ export interface FileRouteTypes {
     | '/api/exams'
     | '/api/family-add-kid'
     | '/api/field-prep'
+    | '/api/marketing-reviews'
     | '/api/mission-tts'
     | '/api/module-field-prep'
     | '/api/module-request'
@@ -1067,6 +1106,7 @@ export interface FileRouteTypes {
     | '/api/owner-japanese-lunch-drafts'
     | '/api/owner-marketing'
     | '/api/owner-reddit'
+    | '/api/owner-reviews'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
     | '/api/owner-teams'
@@ -1136,6 +1176,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account/password'
     | '/api/account-deletion-request'
+    | '/api/app-ratings'
     | '/api/apple-subscription'
     | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
@@ -1143,6 +1184,7 @@ export interface FileRouteTypes {
     | '/api/certificate'
     | '/api/create-checkout'
     | '/api/crm-signup'
+    | '/api/cron-learning-emails'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
     | '/api/daily-word-game'
@@ -1158,6 +1200,7 @@ export interface FileRouteTypes {
     | '/api/exams'
     | '/api/family-add-kid'
     | '/api/field-prep'
+    | '/api/marketing-reviews'
     | '/api/mission-tts'
     | '/api/module-field-prep'
     | '/api/module-request'
@@ -1176,6 +1219,7 @@ export interface FileRouteTypes {
     | '/api/owner-japanese-lunch-drafts'
     | '/api/owner-marketing'
     | '/api/owner-reddit'
+    | '/api/owner-reviews'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
     | '/api/owner-teams'
@@ -1245,6 +1289,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account_/password'
     | '/api/account-deletion-request'
+    | '/api/app-ratings'
     | '/api/apple-subscription'
     | '/api/apple-subscription-notifications'
     | '/api/cancel-subscription'
@@ -1252,6 +1297,7 @@ export interface FileRouteTypes {
     | '/api/certificate'
     | '/api/create-checkout'
     | '/api/crm-signup'
+    | '/api/cron-learning-emails'
     | '/api/customer-referral'
     | '/api/customer-unsubscribe'
     | '/api/daily-word-game'
@@ -1267,6 +1313,7 @@ export interface FileRouteTypes {
     | '/api/exams'
     | '/api/family-add-kid'
     | '/api/field-prep'
+    | '/api/marketing-reviews'
     | '/api/mission-tts'
     | '/api/module-field-prep'
     | '/api/module-request'
@@ -1285,6 +1332,7 @@ export interface FileRouteTypes {
     | '/api/owner-japanese-lunch-drafts'
     | '/api/owner-marketing'
     | '/api/owner-reddit'
+    | '/api/owner-reviews'
     | '/api/owner-staff-coupon'
     | '/api/owner-support'
     | '/api/owner-teams'
@@ -1355,6 +1403,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   AccountPasswordRoute: typeof AccountPasswordRoute
   ApiAccountDeletionRequestRoute: typeof ApiAccountDeletionRequestRoute
+  ApiAppRatingsRoute: typeof ApiAppRatingsRoute
   ApiAppleSubscriptionRoute: typeof ApiAppleSubscriptionRoute
   ApiAppleSubscriptionNotificationsRoute: typeof ApiAppleSubscriptionNotificationsRoute
   ApiCancelSubscriptionRoute: typeof ApiCancelSubscriptionRoute
@@ -1362,6 +1411,7 @@ export interface RootRouteChildren {
   ApiCertificateRoute: typeof ApiCertificateRoute
   ApiCreateCheckoutRoute: typeof ApiCreateCheckoutRoute
   ApiCrmSignupRoute: typeof ApiCrmSignupRoute
+  ApiCronLearningEmailsRoute: typeof ApiCronLearningEmailsRoute
   ApiCustomerReferralRoute: typeof ApiCustomerReferralRoute
   ApiCustomerUnsubscribeRoute: typeof ApiCustomerUnsubscribeRoute
   ApiDailyWordGameRoute: typeof ApiDailyWordGameRoute
@@ -1377,6 +1427,7 @@ export interface RootRouteChildren {
   ApiExamsRoute: typeof ApiExamsRoute
   ApiFamilyAddKidRoute: typeof ApiFamilyAddKidRoute
   ApiFieldPrepRoute: typeof ApiFieldPrepRoute
+  ApiMarketingReviewsRoute: typeof ApiMarketingReviewsRoute
   ApiMissionTtsRoute: typeof ApiMissionTtsRoute
   ApiModuleFieldPrepRoute: typeof ApiModuleFieldPrepRoute
   ApiModuleRequestRoute: typeof ApiModuleRequestRoute
@@ -1395,6 +1446,7 @@ export interface RootRouteChildren {
   ApiOwnerJapaneseLunchDraftsRoute: typeof ApiOwnerJapaneseLunchDraftsRoute
   ApiOwnerMarketingRoute: typeof ApiOwnerMarketingRoute
   ApiOwnerRedditRoute: typeof ApiOwnerRedditRoute
+  ApiOwnerReviewsRoute: typeof ApiOwnerReviewsRoute
   ApiOwnerStaffCouponRoute: typeof ApiOwnerStaffCouponRoute
   ApiOwnerSupportRoute: typeof ApiOwnerSupportRoute
   ApiOwnerTeamsRoute: typeof ApiOwnerTeamsRoute
@@ -1676,6 +1728,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAccountDeletionRequestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/app-ratings': {
+      id: '/api/app-ratings'
+      path: '/api/app-ratings'
+      fullPath: '/api/app-ratings'
+      preLoaderRoute: typeof ApiAppRatingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/apple-subscription': {
       id: '/api/apple-subscription'
       path: '/api/apple-subscription'
@@ -1723,6 +1782,13 @@ declare module '@tanstack/react-router' {
       path: '/api/crm-signup'
       fullPath: '/api/crm-signup'
       preLoaderRoute: typeof ApiCrmSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cron-learning-emails': {
+      id: '/api/cron-learning-emails'
+      path: '/api/cron-learning-emails'
+      fullPath: '/api/cron-learning-emails'
+      preLoaderRoute: typeof ApiCronLearningEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/customer-referral': {
@@ -1828,6 +1894,13 @@ declare module '@tanstack/react-router' {
       path: '/api/field-prep'
       fullPath: '/api/field-prep'
       preLoaderRoute: typeof ApiFieldPrepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/marketing-reviews': {
+      id: '/api/marketing-reviews'
+      path: '/api/marketing-reviews'
+      fullPath: '/api/marketing-reviews'
+      preLoaderRoute: typeof ApiMarketingReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mission-tts': {
@@ -1954,6 +2027,13 @@ declare module '@tanstack/react-router' {
       path: '/api/owner-reddit'
       fullPath: '/api/owner-reddit'
       preLoaderRoute: typeof ApiOwnerRedditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/owner-reviews': {
+      id: '/api/owner-reviews'
+      path: '/api/owner-reviews'
+      fullPath: '/api/owner-reviews'
+      preLoaderRoute: typeof ApiOwnerReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/owner-staff-coupon': {
@@ -2219,6 +2299,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   AccountPasswordRoute: AccountPasswordRoute,
   ApiAccountDeletionRequestRoute: ApiAccountDeletionRequestRoute,
+  ApiAppRatingsRoute: ApiAppRatingsRoute,
   ApiAppleSubscriptionRoute: ApiAppleSubscriptionRoute,
   ApiAppleSubscriptionNotificationsRoute:
     ApiAppleSubscriptionNotificationsRoute,
@@ -2227,6 +2308,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCertificateRoute: ApiCertificateRoute,
   ApiCreateCheckoutRoute: ApiCreateCheckoutRoute,
   ApiCrmSignupRoute: ApiCrmSignupRoute,
+  ApiCronLearningEmailsRoute: ApiCronLearningEmailsRoute,
   ApiCustomerReferralRoute: ApiCustomerReferralRoute,
   ApiCustomerUnsubscribeRoute: ApiCustomerUnsubscribeRoute,
   ApiDailyWordGameRoute: ApiDailyWordGameRoute,
@@ -2242,6 +2324,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExamsRoute: ApiExamsRoute,
   ApiFamilyAddKidRoute: ApiFamilyAddKidRoute,
   ApiFieldPrepRoute: ApiFieldPrepRoute,
+  ApiMarketingReviewsRoute: ApiMarketingReviewsRoute,
   ApiMissionTtsRoute: ApiMissionTtsRoute,
   ApiModuleFieldPrepRoute: ApiModuleFieldPrepRoute,
   ApiModuleRequestRoute: ApiModuleRequestRoute,
@@ -2260,6 +2343,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOwnerJapaneseLunchDraftsRoute: ApiOwnerJapaneseLunchDraftsRoute,
   ApiOwnerMarketingRoute: ApiOwnerMarketingRoute,
   ApiOwnerRedditRoute: ApiOwnerRedditRoute,
+  ApiOwnerReviewsRoute: ApiOwnerReviewsRoute,
   ApiOwnerStaffCouponRoute: ApiOwnerStaffCouponRoute,
   ApiOwnerSupportRoute: ApiOwnerSupportRoute,
   ApiOwnerTeamsRoute: ApiOwnerTeamsRoute,

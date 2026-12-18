@@ -6,6 +6,17 @@ import { expect, test, type Page } from "@playwright/test";
 // server-side owner gate is covered by tests/owner-admin-routes.test.mjs.
 // @dev-only: needs the local dev server (the API mocks never reach production).
 
+const assistantPolicy = {
+  mode: "review",
+  instructions: "Keep replies short.",
+  knowledge: "Offer one free month after checking eligibility.",
+  courtesyDays: 30,
+};
+const assistantAdvice = {
+  summary: "The customer needs help.",
+  reply: "Hi, we received your request and will confirm once complete.",
+  nextSteps: ["Verify the customer account before making changes."],
+};
 const SUPABASE_REF = "pollhlkgltdkdskdzsgd";
 const OWNER_ID = "00000000-0000-4000-8000-0000000000aa";
 const LEARNER_ID = "00000000-0000-4000-8000-0000000000bb";
@@ -364,6 +375,11 @@ async function openOwner(page: Page, tab = "overview", { gaConfigured = true } =
     const url = new URL(route.request().url());
     if (route.request().method() === "POST") {
       posted.push({ path: url.pathname, body: route.request().postDataJSON() });
+      const body = route.request().postDataJSON();
+      if (url.pathname === "/api/owner-support" && body.action === "assist")
+        return route.fulfill({ json: { advice: assistantAdvice, mode: "review" } });
+      if (url.pathname === "/api/owner-support" && body.action === "policy")
+        return route.fulfill({ json: { policy: body.policy } });
       return route.fulfill({ json: { notice: "Done (mocked).", ok: true } });
     }
     const json = (() => {
@@ -464,6 +480,8 @@ async function openOwner(page: Page, tab = "overview", { gaConfigured = true } =
         case "/api/owner-activity":
           return activityLog;
         case "/api/owner-support":
+          if (url.searchParams.get("assistant") === "1")
+            return { configured: true, policy: assistantPolicy };
           return url.searchParams.has("id")
             ? { configured: true, ticket: supportFixture }
             : { configured: true, tickets: [supportFixture], nextCursor: null };
@@ -722,5 +740,33 @@ test.describe("download leads", () => {
     await report.getByRole("button", { name: "Refresh", exact: true }).click();
     await expect(report.getByRole("alert")).toContainText("unavailable");
     await expect(report.getByText(/No recorded download requests/)).toHaveCount(0);
+  });
+});
+
+test("support assistant saves instructions and copies a draft without sending", async ({
+  page,
+}) => {
+  const posted = await openOwner(page, "support");
+  await page.getByText("Support assistant: instructions and training", { exact: true }).click();
+  await page
+    .getByLabel("How to respond")
+    .fill("Use plain language and ask one question at a time.");
+  await page.getByRole("button", { name: "Save assistant instructions" }).click();
+  await expect(page.getByText(/Instructions saved for future drafts/)).toBeVisible();
+  expect(posted[0].body.action).toBe("policy");
+  await page.getByRole("button", { name: "Help setting up a crew" }).click();
+  await page.getByLabel("Instructions for this request").fill("Help with cancellation.");
+  await page.getByRole("button", { name: "Prepare reply and next steps" }).click();
+  await expect(page.getByLabel("Assistant recommendation")).toContainText(
+    "Verify the customer account",
+  );
+  await page.getByRole("button", { name: "Copy draft into reply editor" }).click();
+  await expect(page.getByRole("textbox", { name: "Reply to crew@example.test" })).toHaveValue(
+    assistantAdvice.reply,
+  );
+  expect(posted.map((p) => p.body.action)).toEqual(["policy", "assist"]);
+  await page.screenshot({
+    path: `test-results/support-assistant-${test.info().project.name}.png`,
+    fullPage: true,
   });
 });

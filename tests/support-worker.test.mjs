@@ -168,3 +168,32 @@ test("oversize dashboard previews do not discard the Gmail-forwarded receipt", a
   assert.equal(t.previewUnavailable, true);
   assert.equal(t.forwarding, "request_completed");
 });
+
+test("assistant policy is private, persistent and cannot enable autonomous actions", async () => {
+  const f = fixture();
+  const policy = {
+    mode: "review",
+    instructions: "Be concise",
+    knowledge: "Use approved help",
+    courtesyDays: 30,
+  };
+  let response = await inboxRequest(f.req("/assistant-policy", policy, "wrong-token"), f.env);
+  assert.equal(response.status, 401);
+  assert.equal(f.values.size, 0);
+  for (const bad of [
+    { ...policy, mode: "automatic" },
+    { ...policy, courtesyDays: 32 },
+    { ...policy, send: true },
+    { ...policy, knowledge: "x".repeat(10001) },
+  ]) {
+    response = await inboxRequest(f.req("/assistant-policy", bad), f.env);
+    assert.equal(response.status, 400);
+    assert.equal(f.values.size, 0);
+  }
+  response = await inboxRequest(f.req("/assistant-policy", policy), f.env);
+  assert.equal(response.status, 200);
+  response = await inboxRequest(f.req("/assistant-policy"), f.env);
+  assert.deepEqual((await response.json()).policy, policy);
+  const tickets = await inboxRequest(f.req("/tickets"), f.env);
+  assert.deepEqual((await tickets.json()).tickets, []);
+});

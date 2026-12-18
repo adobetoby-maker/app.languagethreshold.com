@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supportPolicy } from "./support-assistant";
 
 export const supportId = z.string().regex(/^\d{13}-[a-f0-9-]{36}$/);
 export const supportTicket = z.object({
@@ -16,6 +17,14 @@ export const supportTicket = z.object({
 export type SupportTicket = z.infer<typeof supportTicket>;
 export type SupportPage = { tickets: SupportTicket[]; nextCursor: string | null };
 export const supportAction = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("policy"), policy: supportPolicy }).strict(),
+  z
+    .object({
+      action: z.literal("assist"),
+      id: supportId,
+      instruction: z.string().trim().max(2000),
+    })
+    .strict(),
   z
     .object({
       action: z.literal("status"),

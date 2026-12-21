@@ -1,6 +1,7 @@
 import { RedditFeedbackCohort } from "./RedditFeedbackCohort";
 import { StaffCoupon } from "./StaffCoupon";
 import { useRef, useState } from "react";
+import type { OwnerUser } from "@/lib/owner-users";
 import { z } from "zod";
 import { useOwnerResource } from "./use-owner-resource";
 import { OwnerEmailAI } from "./OwnerEmailAI";
@@ -33,9 +34,26 @@ const importSchema = z
     drafts: z.array(crmDraft).max(10).optional(),
   })
   .strict();
-export function OwnerCrm() {
+export function OwnerCrm({ initialAccount, onClearAccount }: { initialAccount?: OwnerUser | null; onClearAccount?: () => void } = {}) {
   const r = useOwnerResource<CrmData>("/api/owner-crm");
-  const [selected, select] = useState<string | null>(null);
+  const [selected, select] = useState<string | null>(initialAccount ? "account" : null);
+  const [initialContact] = useState(() => ({
+    ...emptyContact(),
+    name: (initialAccount?.displayName || initialAccount?.email || "").slice(0, 120),
+    email: initialAccount?.email || "",
+    user_id: initialAccount?.id ?? null,
+    status: "follow_up" as const,
+  }));
+  const [newContact, setNewContact] = useState(emptyContact);
+  const linked = r.data?.contacts.find((c) => c.user_id === initialAccount?.id);
+  const emailMatch = initialAccount?.email ? r.data?.contacts.find(
+    (c) => c.email.toLowerCase() === initialAccount.email?.toLowerCase(),
+  ) : undefined;
+  const canPrefill = !!r.data && r.data.contacts.length < 100 && !!initialContact.email && !emailMatch;
+  const crmContactForAccount = linked || (emailMatch && !emailMatch.user_id ? emailMatch : null) || (canPrefill ? initialContact : null);
+  const workspaceContact = selected === "account" ? crmContactForAccount :
+    selected === "new" ? newContact : r.data?.contacts.find((c) => c.id === selected);
+
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -83,7 +101,7 @@ export function OwnerCrm() {
           <button className={ownerButton} disabled={r.busy} onClick={r.refresh}>
             Refresh CRM
           </button>
-          <button className={ownerButton} disabled={r.busy} onClick={() => select("new")}>
+          <button className={ownerButton} disabled={r.busy} onClick={() => { setNewContact(emptyContact()); select("new"); }}>
             New contact
           </button>
           <label className={ownerButton}>
@@ -145,20 +163,22 @@ export function OwnerCrm() {
               reminders here; no automatic outreach.
             </p>
           </div>
-          {selected ? (
+          {workspaceContact ? (
             <ContactWorkspace
-              key={selected}
-              contact={r.data.contacts.find((c) => c.id === selected) ?? emptyContact()}
+              key={workspaceContact.id}
+              contact={workspaceContact}
               data={r.data}
               onSaved={(id) => {
                 r.refresh();
                 select(id);
               }}
-              onClose={() => select(null)}
+              onClose={() => { select(null); onClearAccount?.(); }}
             />
           ) : (
             <div className={ownerPanel}>
-              Choose a contact to prepare an email or ad review packet.
+              {selected === "account"
+                ? "An existing contact could not be safely identified in this list. Search existing contacts or use the customer email tools in Users."
+                : "Choose a contact to prepare an email or ad review packet."}
             </div>
           )}
         </div>

@@ -477,6 +477,22 @@ function OwnedOwnerDashboard() {
                   </div>
                   <OwnerEngagement onSelect={openAccounts} />
                   <section className={panel}>
+                    <h2 className="text-xl font-semibold">Advertising and acquisition</h2>
+                    <p className="mt-2 text-sm text-muted-foreground">Recorded cash expenses in the selected ledger period; not an ad-platform spend estimate. Review receipts before allocating shared services.</p>
+                    <div className="my-4 grid gap-3 sm:grid-cols-2">
+                      <button onClick={() => selectTab("money")} className="rounded-xl border border-border p-4 text-left hover:border-gold">
+                        <span className="text-sm">Recorded advertising / marketing costs</span>
+                        <strong className="block text-2xl">{new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(data.categories.filter(c => /advertis|marketing|paid media/i.test(c.category)).reduce((sum,c) => sum + Math.abs(c.expense_cents),0)/100)}</strong>
+                        Inspect ledger and add reviewed receipts →
+                      </button>
+                      <button onClick={() => selectTab("analytics")} className="rounded-xl border border-border p-4 text-left hover:border-gold">
+                        <strong className="block">Campaign drivers</strong>
+                        View tracked leads and later registrations by source →
+                      </button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Cost per lead and registration require verified spend allocated to the same campaign and time window. Unallocated costs and unknown sources are not ranked.</p>
+                  </section>
+                  <section className={panel}>
                     <h2 className="mb-3 text-xl font-semibold">
                       Practice across the site · last 30 days
                     </h2>
@@ -512,6 +528,7 @@ function OwnedOwnerDashboard() {
             </OwnerTabPanel>
             <OwnerTabPanel id="marketing" active={tab === "marketing"}>
               <OwnerMarketing />
+              <OwnerDownloadLeads />
             </OwnerTabPanel>
             <OwnerTabPanel id="companies" active={tab === "companies"}>
               {teamOrg && (

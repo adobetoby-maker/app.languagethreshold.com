@@ -21,7 +21,7 @@ export const DIRECTORY_FILTERS = [
   "no_subscription",
   "free",
   "disabled",
-  "unconfirmed",
+  "unconfirmed", "adult", "junior", "team_learner", "team_admin", "team_both", "no_team", "spanish", "portuguese", "japanese", "no_language",
 ] as const;
 export const DIRECTORY_SORTS = ["created", "last_sign_in", "activity"] as const;
 export type DirectoryFilter = (typeof DIRECTORY_FILTERS)[number];
@@ -45,6 +45,7 @@ export const DIRECTORY_FILTER_LABELS: Record<DirectoryFilter, string> = {
   free: "Free access",
   disabled: "Disabled",
   unconfirmed: "Email unconfirmed",
+  adult: "Adult accounts", junior: "Junior accounts", team_learner: "Team learners only", team_admin: "Team administrators only", team_both: "Learners and administrators", no_team: "No active team membership", spanish: "Spanish", portuguese: "Portuguese", japanese: "Japanese", no_language: "No saved language",
 };
 export const DIRECTORY_SORT_LABELS: Record<DirectorySort, string> = {
   created: "Newest accounts",
@@ -77,10 +78,10 @@ export function accountStatus(u: Partial<OwnerUser>, now = Date.now()) {
 export const ENGAGEMENT_FILTERS = [
   "active7", "active30", "inactive30", "signed_no_practice", "never_signed_in",
   "no_practice", "new7", "new30", "confirmed", "unconfirmed",
-  "subscription_active", "trialing", "no_subscription",
+  "subscription_active", "trialing", "no_subscription", "adult", "junior", "team_learner", "team_admin", "team_both", "no_team", "spanish", "portuguese", "japanese", "no_language",
 ] as const satisfies readonly DirectoryFilter[];
 export type EngagementFilter = (typeof ENGAGEMENT_FILTERS)[number];
-export type EngagementSummary = { total: number; counts: Record<EngagementFilter, number>; truncated: boolean };
+export type EngagementSummary = { total: number; counts: Record<EngagementFilter, number>; truncated: boolean; unknownHistory: number };
 const recent = (value: string | null | undefined, days: number, now: number) =>
   time(value) > 0 && time(value) <= now && time(value) >= now - days * 86400000;
 const practiced = (u: Partial<OwnerUser>) =>
@@ -88,6 +89,16 @@ const practiced = (u: Partial<OwnerUser>) =>
 
 export function matchesFilter(u: Partial<OwnerUser>, filter: DirectoryFilter, now = Date.now()) {
   switch (filter) {
+    case "adult": return !u.email?.endsWith("@kids.languagethreshold.app");
+    case "junior": return !!u.email?.endsWith("@kids.languagethreshold.app");
+    case "team_learner": return u.membership === "learner";
+    case "team_admin": return u.membership === "admin";
+    case "team_both": return u.membership === "both";
+    case "no_team": return u.membership === "none";
+    case "spanish": return /^(spanish|es)$/i.test(u.language ?? "");
+    case "portuguese": return /^(portuguese|pt)$/i.test(u.language ?? "");
+    case "japanese": return /^(japanese|ja)$/i.test(u.language ?? "");
+    case "no_language": return u.language === "";
     case "all":
       return true;
     case "paid":
@@ -100,11 +111,11 @@ export function matchesFilter(u: Partial<OwnerUser>, filter: DirectoryFilter, no
       return time(u.lastPracticeAt) > 0 && time(u.lastPracticeAt) < now - 30 * 86400000 &&
         !matchesFilter(u, "active30", now);
     case "signed_no_practice":
-      return !practiced(u) && time(u.lastSignInAt) > 0;
+      return u.practiceHistoryKnown !== false && !practiced(u) && time(u.lastSignInAt) > 0;
     case "never_signed_in":
-      return !practiced(u) && time(u.lastSignInAt) === 0;
+      return u.practiceHistoryKnown !== false && !practiced(u) && time(u.lastSignInAt) === 0;
     case "no_practice":
-      return !practiced(u);
+      return u.practiceHistoryKnown !== false && !practiced(u);
     case "new7":
       return recent(u.createdAt, 7, now);
     case "new30":
@@ -130,7 +141,7 @@ export function engagementSummary(users: OwnerUser[], truncated: boolean, now = 
   const counts = Object.fromEntries(ENGAGEMENT_FILTERS.map((filter) => [
     filter, users.filter((u) => matchesFilter(u, filter, now)).length,
   ])) as Record<EngagementFilter, number>;
-  return { total: users.length, counts, truncated };
+  return { total: users.length, counts, truncated, unknownHistory: users.filter(u => u.practiceHistoryKnown === false).length };
 }
 
 export function sortUsers<T extends Partial<OwnerUser>>(users: T[], sort: DirectorySort): T[] {

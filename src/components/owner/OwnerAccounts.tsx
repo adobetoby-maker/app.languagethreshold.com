@@ -26,12 +26,12 @@ function initialUntil() {
 }
 const untilIso = (s: string) => new Date(`${s}T23:59:59`).toISOString();
 
-export function OwnerAccounts() {
+export function OwnerAccounts({ initialFilter = "all", onCrm }: { initialFilter?: DirectoryFilter; onCrm?: (account: OwnerUser) => void } = {}) {
   const [search, setSearch] = useState(""),
     [applied, setApplied] = useState(""),
     [page, setPage] = useState(0),
     [selected, setSelected] = useState<OwnerUser | null>(null),
-    [filter, setFilter] = useState<DirectoryFilter>("all"),
+    [filter, setFilter] = useState<DirectoryFilter>(initialFilter),
     [sort, setSort] = useState<DirectorySort>("created");
   const resource = useOwnerResource<OwnerDirectory>(
     `/api/owner-users?search=${encodeURIComponent(applied)}&page=${page}&filter=${filter}&sort=${sort}`,
@@ -301,6 +301,8 @@ export function OwnerAccounts() {
                     {Math.round(account.activeSeconds30d / 60)} recorded minutes ·{" "}
                     {account.activeDays30d} active days
                   </span>
+                  <span className="block text-sm">Last practice: {date(account.lastPracticeAt)}</span>
+                  <span className="block text-sm">Subscription: {account.subscriptionStatus || "none"}</span>
                   {isDisabled(account) && (
                     <span className="mt-1 inline-block rounded-full border border-red-600/60 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300">
                       Disabled
@@ -350,6 +352,7 @@ export function OwnerAccounts() {
           emailReady={resource.data?.emailReady ?? false}
           onClose={() => setSelected(null)}
           onChanged={() => resource.refresh()}
+          onCrm={onCrm}
         />
       )}
     </section>
@@ -375,11 +378,13 @@ function UserDetails({
   emailReady,
   onClose,
   onChanged,
+  onCrm,
 }: {
   account: OwnerUser;
   emailReady: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onCrm?: (account: OwnerUser) => void;
 }) {
   const details = useOwnerResource<Detail>(`/api/owner-users?userId=${account.id}`),
     actions = useOwnerResource<OwnerDirectory>("/api/owner-users", false);
@@ -615,6 +620,11 @@ function UserDetails({
         account={account}
         onChanged={onChanged}
       />
+      {onCrm && account.email && (
+        <button type="button" className={button + " my-3"} onClick={() => onCrm(account)}>
+          Open CRM contact and follow-up →
+        </button>
+      )}
       <OwnerCustomerTools key={account.id} userId={account.id} email={account.email} />
     </div>
   );

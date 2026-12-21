@@ -8,6 +8,17 @@ export const DIRECTORY_FILTERS = [
   "all",
   "paid",
   "active30",
+  "active7",
+  "inactive30",
+  "signed_no_practice",
+  "never_signed_in",
+  "no_practice",
+  "new7",
+  "new30",
+  "confirmed",
+  "trialing",
+  "subscription_active",
+  "no_subscription",
   "free",
   "disabled",
   "unconfirmed",
@@ -18,8 +29,19 @@ export type DirectorySort = (typeof DIRECTORY_SORTS)[number];
 export const DIRECTORY_PAGE_SIZE = 50;
 export const DIRECTORY_FILTER_LABELS: Record<DirectoryFilter, string> = {
   all: "All accounts",
-  paid: "Paid subscription",
-  active30: "Active in 30 days",
+  paid: "Subscription recorded (active, trialing or past due)",
+  active30: "Practiced in 30 days",
+  active7: "Practiced in 7 days",
+  inactive30: "Last practiced over 30 days ago",
+  signed_no_practice: "Signed in, no recorded practice",
+  never_signed_in: "Never signed in, no recorded practice",
+  no_practice: "No recorded practice",
+  new7: "Registered in 7 days",
+  new30: "Registered in 30 days",
+  confirmed: "Email confirmed",
+  trialing: "Trialing subscription",
+  subscription_active: "Active subscription status",
+  no_subscription: "No recorded subscription status",
   free: "Free access",
   disabled: "Disabled",
   unconfirmed: "Email unconfirmed",
@@ -52,6 +74,18 @@ export function accountStatus(u: Partial<OwnerUser>, now = Date.now()) {
   return "Active";
 }
 
+export const ENGAGEMENT_FILTERS = [
+  "active7", "active30", "inactive30", "signed_no_practice", "never_signed_in",
+  "no_practice", "new7", "new30", "confirmed", "unconfirmed",
+  "subscription_active", "trialing", "no_subscription",
+] as const satisfies readonly DirectoryFilter[];
+export type EngagementFilter = (typeof ENGAGEMENT_FILTERS)[number];
+export type EngagementSummary = { total: number; counts: Record<EngagementFilter, number>; truncated: boolean };
+const recent = (value: string | null | undefined, days: number, now: number) =>
+  time(value) > 0 && time(value) <= now && time(value) >= now - days * 86400000;
+const practiced = (u: Partial<OwnerUser>) =>
+  time(u.lastPracticeAt) > 0 || (u.activeDays30d ?? 0) > 0 || (u.activeSeconds30d ?? 0) > 0;
+
 export function matchesFilter(u: Partial<OwnerUser>, filter: DirectoryFilter, now = Date.now()) {
   switch (filter) {
     case "all":
@@ -59,7 +93,30 @@ export function matchesFilter(u: Partial<OwnerUser>, filter: DirectoryFilter, no
     case "paid":
       return PAID.has(u.subscriptionStatus ?? "none");
     case "active30":
-      return (u.activeDays30d ?? 0) > 0;
+      return recent(u.lastPracticeAt, 30, now) || (u.activeDays30d ?? 0) > 0 || (u.activeSeconds30d ?? 0) > 0;
+    case "active7":
+      return recent(u.lastPracticeAt, 7, now);
+    case "inactive30":
+      return time(u.lastPracticeAt) > 0 && time(u.lastPracticeAt) < now - 30 * 86400000 &&
+        !matchesFilter(u, "active30", now);
+    case "signed_no_practice":
+      return !practiced(u) && time(u.lastSignInAt) > 0;
+    case "never_signed_in":
+      return !practiced(u) && time(u.lastSignInAt) === 0;
+    case "no_practice":
+      return !practiced(u);
+    case "new7":
+      return recent(u.createdAt, 7, now);
+    case "new30":
+      return recent(u.createdAt, 30, now);
+    case "confirmed":
+      return !!u.confirmed;
+    case "subscription_active":
+      return u.subscriptionStatus === "active";
+    case "trialing":
+      return u.subscriptionStatus === "trialing";
+    case "no_subscription":
+      return !u.subscriptionStatus || u.subscriptionStatus === "none";
     case "free":
       return !!u.freeActive;
     case "disabled":
@@ -67,6 +124,13 @@ export function matchesFilter(u: Partial<OwnerUser>, filter: DirectoryFilter, no
     case "unconfirmed":
       return !u.confirmed;
   }
+}
+
+export function engagementSummary(users: OwnerUser[], truncated: boolean, now = Date.now()): EngagementSummary {
+  const counts = Object.fromEntries(ENGAGEMENT_FILTERS.map((filter) => [
+    filter, users.filter((u) => matchesFilter(u, filter, now)).length,
+  ])) as Record<EngagementFilter, number>;
+  return { total: users.length, counts, truncated };
 }
 
 export function sortUsers<T extends Partial<OwnerUser>>(users: T[], sort: DirectorySort): T[] {

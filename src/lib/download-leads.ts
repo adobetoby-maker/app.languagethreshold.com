@@ -66,3 +66,9 @@ export type LeadReport = {
     is_test: boolean;
   }[];
 };
+
+export type AcquisitionReport = {
+  truncated: boolean;
+  rows: { site: string; source: string; campaign: string; leads: number; registrations: number;
+    contacts: { email: string; requestedAt: string; registeredAt: string | null }[] }[];
+};

@@ -10,6 +10,9 @@ import { assessmentCsv } from "@/lib/assessments/export";
 import { OwnerDownloadLeads } from "@/components/owner/OwnerDownloadLeads";
 import { OwnerCrm } from "@/components/owner/OwnerCrm";
 import { OwnerMarketing } from "@/components/owner/OwnerMarketing";
+import { OwnerEngagement } from "@/components/owner/OwnerEngagement";
+import type { DirectoryFilter } from "@/lib/owner-directory";
+import type { OwnerUser } from "@/lib/owner-users";
 import { OwnerAccounts } from "@/components/owner/OwnerAccounts";
 import { OwnerSupport } from "@/components/owner/OwnerSupport";
 import { OwnerDiscounts } from "@/components/owner/OwnerDiscounts";
@@ -145,11 +148,22 @@ function OwnedOwnerDashboard() {
     new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10),
   );
   const [teamOrg, setTeamOrg] = useState<string | null>(null);
+  const [accountFilter, setAccountFilter] = useState<DirectoryFilter>("all");
+  const [crmAccount, setCrmAccount] = useState<OwnerUser | null>(null);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const tab = ownerTab(search.tab);
   const selectTab = (next: OwnerTab) =>
     void navigate({ search: (prev) => ({ ...prev, tab: next }), replace: true });
+
+  const openAccounts = (filter: DirectoryFilter) => {
+    setAccountFilter(filter);
+    selectTab("users");
+  };
+  const openCrm = (account: OwnerUser) => {
+    setCrmAccount(account);
+    selectTab("email");
+  };
 
   const { key, capture } = usePracticeLifecycle(
     JSON.stringify(["owner-dashboard", since, authLoading]),
@@ -427,7 +441,7 @@ function OwnedOwnerDashboard() {
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                       ["Total accounts", data.counts.total_accounts],
-                      ["Companies", data.counts.organizations],
+                      ["Registered companies", data.counts.organizations],
                       ["Enabled learner seats", seatMetrics.enabled],
                       ["Paid learner seats", seatMetrics.paid],
                       ["Pilot learner seats", seatMetrics.pilot],
@@ -442,17 +456,26 @@ function OwnedOwnerDashboard() {
                         "Active accounts · 7d / 30d",
                         `${data.counts.active_7d} / ${data.counts.active_30d}`,
                       ],
-                    ].map(([label, value]) => (
-                      <div key={String(label)} className={panel}>
-                        <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                          {label}
-                        </p>
-                        <p className="mt-2 text-3xl font-semibold text-gold-ink dark:text-gold">
-                          {value}
-                        </p>
-                      </div>
-                    ))}
+                    ].map(([label, value]) => {
+                      const destination: OwnerTab | undefined =
+                        ["Registered companies", "Enabled learner seats", "Paid learner seats", "Pilot learner seats", "Assigned learner seats", "Pending invites"].includes(String(label))
+                          ? "companies" : undefined;
+                      const filter: DirectoryFilter | undefined = label === "Total accounts" ? "all" : undefined;
+                      const contents = (
+                        <>
+                          <p className="text-xs uppercase tracking-widest text-muted-foreground">{label}</p>
+                          <p className="mt-2 text-3xl font-semibold text-gold-ink dark:text-gold">{value}</p>
+                        </>
+                      );
+                      return filter || destination ? (
+                        <button key={String(label)} type="button" className={panel + " text-left hover:border-gold focus-visible:ring-2 focus-visible:ring-gold"} onClick={() => filter ? openAccounts(filter) : destination && selectTab(destination)}>
+                          {contents}
+                          <span className="mt-1 block text-sm">View details →</span>
+                        </button>
+                      ) : <div key={String(label)} className={panel}>{contents}</div>;
+                    })}
                   </div>
+                  <OwnerEngagement onSelect={openAccounts} />
                   <section className={panel}>
                     <h2 className="mb-3 text-xl font-semibold">
                       Practice across the site · last 30 days
@@ -476,13 +499,13 @@ function OwnedOwnerDashboard() {
               <OwnerAnalytics />
             </OwnerTabPanel>
             <OwnerTabPanel id="users" active={tab === "users"}>
-              <OwnerAccounts />
+              <OwnerAccounts initialFilter={accountFilter} onCrm={openCrm} />
             </OwnerTabPanel>
             <OwnerTabPanel id="support" active={tab === "support"}>
               <OwnerSupport />
             </OwnerTabPanel>
             <OwnerTabPanel id="email" active={tab === "email"}>
-              <OwnerCrm />
+              <OwnerCrm key={crmAccount?.id ?? "contacts"} initialAccount={crmAccount} onClearAccount={() => setCrmAccount(null)} />
             </OwnerTabPanel>
             <OwnerTabPanel id="reviews" active={tab === "reviews"}>
               <OwnerReviews />

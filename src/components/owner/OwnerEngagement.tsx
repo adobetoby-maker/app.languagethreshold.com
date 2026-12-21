@@ -17,6 +17,15 @@ const groups: { title: string; metrics: { filter: EngagementFilter; action: stri
     { filter: "confirmed", action: "Review email status" },
     { filter: "unconfirmed", action: "Review onboarding needs" },
   ] },
+  { title: "Audience and company membership", metrics: [
+    {filter: "adult", action: "View adults"}, {filter: "junior", action: "View juniors"},
+    {filter: "team_learner", action: "View learner seats"}, {filter: "team_admin", action: "View administrators"},
+    {filter: "team_both", action: "View both roles"}, {filter: "no_team", action: "View individual prospects"},
+  ] }, 
+  { title: "Saved language", metrics: [
+    {filter: "spanish", action: "View Spanish learners"}, {filter: "portuguese", action: "View Portuguese learners"},
+    {filter: "japanese", action: "View Japanese learners"}, {filter: "no_language", action: "Review onboarding"},
+  ] },
   { title: "Individual subscription records", metrics: [
     { filter: "subscription_active", action: "Review active status" },
     { filter: "trialing", action: "Review trials" },
@@ -40,6 +49,7 @@ export function OwnerEngagement({ onSelect }: { onSelect: (filter: DirectoryFilt
       {data && (
         <div className="mt-4 grid gap-5">
           <p className="text-sm">{data.total} directory accounts{data.truncated ? " · Partial results (directory limit)" : ""}</p>
+          {data.unknownHistory > 0 && <p role="status">{data.unknownHistory} accounts have unknown historical practice; excluded from no-practice cohorts.</p>}
           {groups.map((group) => (
             <div key={group.title}>
               <h3 className="mb-2 font-semibold">{group.title}</h3>

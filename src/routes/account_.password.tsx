@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { supabase } from "@/integrations/supabase/client";
 import { passwordInputError, setOwnAccountPassword } from "@/lib/account-password";
+import { confirmPasswordRecovery, takeRecoveryToken } from "@/lib/password-recovery";
 
 export const Route = createFileRoute("/account_/password")({
   component: () => (
@@ -28,6 +29,27 @@ function PasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [requested, setRequested] = useState(false);
+  const [linkReady, setLinkReady] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
+  useEffect(() => {
+    const token = takeRecoveryToken(window.location, window.history);
+    if (token) setRecoveryToken(token);
+    setLinkReady(true);
+  }, []);
+  async function continueRecovery() {
+    if (!recoveryToken || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (await confirmPasswordRecovery(supabase, recoveryToken)) setRecoveryToken(null);
+      else
+        setError("This reset link has already been used or has expired. Request a new link below.");
+    } catch {
+      setError("We could not check the link. Please try Continue again.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!user || busy) return;
@@ -76,8 +98,35 @@ function PasswordPage() {
         aria-label="Password setup"
       >
         <h1 className="font-display text-2xl">Create your password</h1>
-        {loading ? (
+        {loading || !linkReady ? (
           <p role="status">Checking your secure link…</p>
+        ) : recoveryToken ? (
+          <>
+            <p>
+              Continue to choose your new password. Opening this page does not use up your reset
+              link.
+            </p>
+            <button
+              type="button"
+              onClick={continueRecovery}
+              disabled={busy}
+              className="min-h-11 w-full rounded-lg bg-gold px-4 py-3 text-midnight disabled:opacity-50"
+            >
+              {busy ? "Checking…" : "Continue to reset password"}
+            </button>
+            {error && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryToken(null);
+                  setError(null);
+                }}
+                className="min-h-11 underline"
+              >
+                Request a new reset link
+              </button>
+            )}
+          </>
         ) : done ? (
           <>
             <p role="status">
@@ -131,7 +180,10 @@ function PasswordPage() {
           </form>
         ) : (
           <>
-            <p>This link has expired or has not signed you in. Request a new password link.</p>
+            <p>
+              Request a password reset email below. New links are valid for 24 hours and can be used
+              once. If you request another, use the newest email.
+            </p>
             {requested ? (
               <p role="status">
                 If that email has an account, a new link will arrive shortly. Check spam too.

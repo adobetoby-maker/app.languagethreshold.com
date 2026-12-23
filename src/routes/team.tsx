@@ -476,7 +476,10 @@ function OwnedTeamPage() {
             Language Threshold for Teams
           </p>
           <h1 className="text-3xl font-semibold">
-            {data?.organization.name ?? "Set up your company"}
+            {data?.organization.name ??
+              organizations.find((membership) => membership.organization_id === orgId)
+                ?.team_organizations.name ??
+              (error ? "Team workspace" : "Set up your company")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Seats, learning assignments, active practice, and certificates.
@@ -538,7 +541,12 @@ function OwnedTeamPage() {
           {notice}
         </p>
       )}
-      {!data && (
+      {!data && error && (
+        <button type="button" className={secondary} onClick={() => void refresh()}>
+          Retry loading workspace
+        </button>
+      )}
+      {!data && !error && organizations.length === 0 && (
         <section className={card + " max-w-xl"}>
           <h2 className="mb-2 text-xl font-semibold">Create your company workspace</h2>
           <p className="mb-5 text-sm text-muted-foreground">

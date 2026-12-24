@@ -1,6 +1,7 @@
 import { RedditFeedbackCohort } from "./RedditFeedbackCohort";
 import { StaffCoupon } from "./StaffCoupon";
 import { useRef, useState } from "react";
+import type { OwnerUser } from "@/lib/owner-users";
 import { z } from "zod";
 import { useOwnerResource } from "./use-owner-resource";
 import { OwnerEmailAI } from "./OwnerEmailAI";
@@ -33,9 +34,26 @@ const importSchema = z
     drafts: z.array(crmDraft).max(10).optional(),
   })
   .strict();
-export function OwnerCrm() {
+export function OwnerCrm({ initialAccount, onClearAccount }: { initialAccount?: OwnerUser | null; onClearAccount?: () => void } = {}) {
   const r = useOwnerResource<CrmData>("/api/owner-crm");
-  const [selected, select] = useState<string | null>(null);
+  const [selected, select] = useState<string | null>(initialAccount ? "account" : null);
+  const [initialContact] = useState(() => ({
+    ...emptyContact(),
+    name: (initialAccount?.displayName || initialAccount?.email || "").slice(0, 120),
+    email: initialAccount?.email || "",
+    user_id: initialAccount?.id ?? null,
+    status: "follow_up" as const,
+  }));
+  const [newContact, setNewContact] = useState(emptyContact);
+  const linked = r.data?.contacts.find((c) => c.user_id === initialAccount?.id);
+  const emailMatch = initialAccount?.email ? r.data?.contacts.find(
+    (c) => c.email.toLowerCase() === initialAccount.email?.toLowerCase(),
+  ) : undefined;
+  const canPrefill = !!r.data && r.data.contacts.length < 100 && !!initialContact.email && !emailMatch;
+  const crmContactForAccount = linked || (emailMatch && !emailMatch.user_id ? emailMatch : null) || (canPrefill ? initialContact : null);
+  const workspaceContact = selected === "account" ? crmContactForAccount :
+    selected === "new" ? newContact : r.data?.contacts.find((c) => c.id === selected);
+
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -83,7 +101,7 @@ export function OwnerCrm() {
           <button className={ownerButton} disabled={r.busy} onClick={r.refresh}>
             Refresh CRM
           </button>
-          <button className={ownerButton} disabled={r.busy} onClick={() => select("new")}>
+          <button className={ownerButton} disabled={r.busy} onClick={() => { setNewContact(emptyContact()); select("new"); }}>
             New contact
           </button>
           <label className={ownerButton}>
@@ -145,20 +163,22 @@ export function OwnerCrm() {
               reminders here; no automatic outreach.
             </p>
           </div>
-          {selected ? (
+          {workspaceContact ? (
             <ContactWorkspace
-              key={selected}
-              contact={r.data.contacts.find((c) => c.id === selected) ?? emptyContact()}
+              key={workspaceContact.id}
+              contact={workspaceContact}
               data={r.data}
               onSaved={(id) => {
                 r.refresh();
                 select(id);
               }}
-              onClose={() => select(null)}
+              onClose={() => { select(null); onClearAccount?.(); }}
             />
           ) : (
             <div className={ownerPanel}>
-              Choose a contact to prepare an email or ad review packet.
+              {selected === "account"
+                ? "An existing contact could not be safely identified in this list. Search existing contacts or use the customer email tools in Users."
+                : "Choose a contact to prepare an email or ad review packet."}
             </div>
           )}
         </div>
@@ -181,6 +201,11 @@ function ContactWorkspace({
   const customer = useOwnerResource<never>(
     contact.user_id ? `/api/owner-customers?userId=${contact.user_id}` : null,
     false,
+  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = useOwnerResource<import("@/lib/owner-marketing").MarketingStream>(
+    contact.user_id && historyOpen ? `/api/owner-marketing?userId=${contact.user_id}` : null,
+    historyOpen,
   );
   const [customerAttempted, setCustomerAttempted] = useState(false);
   const [entry, setEntry] = useState(contact);
@@ -372,12 +397,39 @@ function ContactWorkspace({
           </button>
         </div>
       </form>
+      <section className={ownerPanel} aria-label="Marketing activity">
+        <h3 className="font-semibold">Marketing activity and follow-ups</h3>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a className={ownerButton} href="https://myaimarketing.worker-bee.app/?view=followups" target="_blank" rel="noreferrer">Open bot follow-ups ↗</a>
+          <a className={ownerButton} href="https://myaimarketing.worker-bee.app/?view=email-stream" target="_blank" rel="noreferrer">Bot email stream ↗</a>
+          {contact.user_id && <button className={ownerButton} onClick={() => setHistoryOpen(!historyOpen)}>{historyOpen ? "Hide" : "Load"} recent delivery history</button>}
+        </div>
+        {historyOpen && <>
+          <p className="my-2 text-sm">Matches the linked account email against the latest 50 provider messages. Status is the latest reported provider event, not the full bot queue.</p>
+          {history.loading && <p role="status">Loading provider activity…</p>}
+          {history.error && <p role="alert">{history.error}</p>}
+          {history.data && <ul className="space-y-2 text-sm">
+            {history.data.messages.length === 0 && <li>No matching messages in this recent page.</li>}
+            {history.data.messages.map(m => <li key={m.id} className="border-t border-border py-2"><strong>{m.subject}</strong> · {m.status} · {m.createdAt ? new Date(m.createdAt).toLocaleString() : "Date unavailable"}</li>)}
+          </ul>}
+          <button className={ownerButton} onClick={history.refresh} disabled={history.loading}>Refresh</button>
+        </>}
+        <p className="mt-2 text-xs text-muted-foreground">The bot's internal queue is managed in its own dashboard. Saving a CRM draft does not send or enqueue a bot message.</p>
+      </section>
       <section className={`${ownerPanel} grid gap-3`} aria-label="Review packet draft">
         <h3 className="font-semibold">Email / ad review packet</h3>
         <p className="text-sm">
           Select original ads below. Links stay on Drive; this does not copy files or change access.
           Internal campaign setup and budget files are excluded.
         </p>
+        {!/@kids\.languagethreshold\.app$/i.test(entry.email) && <div className="flex flex-wrap gap-2">
+          {[
+            ["Welcome", "Welcome to Language Threshold", "Welcome! If you have not yet started, sign in and choose the language and lessons most useful to you. Let us know if you need help getting started."],
+            ["First practice", "Need help with your first lesson?", "We would be happy to help you choose a lesson and complete your first practice session. What language or workplace situation would you like to learn?"],
+            ["Re-engagement", "Ready to practice again?", "If you would like to resume your language practice, we are here to help you find a useful short lesson. Tell us what would make it easier to get started again."],
+            ["Feedback", "How is your language practice going?", "Thank you for learning with us. What is working well, and what could we improve? We would appreciate your feedback."],
+          ].map(([label, title, message]) => <button key={label} type="button" className={ownerButton} onClick={() => { setSubject(title); setBody(message); invalidate(); }}>{label} draft</button>)}
+        </div>}
         <fieldset className="grid max-h-72 gap-2 overflow-auto">
           <legend className="font-medium">Existing ads ({data.assets.length})</legend>
           {data.assets.map((a) => (

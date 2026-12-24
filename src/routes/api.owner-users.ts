@@ -8,7 +8,7 @@ import {
   type OwnerAccountAction,
   type OwnerUserAction,
 } from "@/lib/owner-users";
-import { directoryPage, directoryQuery } from "@/lib/owner-directory";
+import { directoryPage, directoryQuery, engagementSummary } from "@/lib/owner-directory";
 import { loadDirectoryUsers } from "@/lib/owner-directory-server";
 import { manageOwnerAccount } from "@/lib/owner-accounts-server";
 import { manageOwnerUser, ownerEmailReady } from "@/lib/owner-users-server";
@@ -68,6 +68,12 @@ export const Route = createFileRoute("/api/owner-users")({
               grant: grant.data,
               invitation: invitation.data,
             });
+          }
+          if (params.get("summary") === "1") {
+            const { users, truncated } = await loadDirectoryUsers(db, "");
+            requireCurrentTeamRequest(db);
+            await audit(db, actor.id, "user.directory_view", undefined, { summary: true });
+            return json(engagementSummary(users, truncated));
           }
           const query = directoryQuery.parse({
             search: params.get("search") ?? undefined,

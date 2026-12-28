@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { CheckCircle2, Download, ExternalLink, Share, Smartphone, X } from "lucide-react";
+import { CheckCircle2, Download, ExternalLink, PlayCircle, Smartphone, X } from "lucide-react";
 import {
   getPwaInstallServerSnapshot,
   getPwaInstallSnapshot,
@@ -17,6 +17,117 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+const HELP_URL = "https://languagethreshold.com/support";
+const HELP_MEDIA = "https://languagethreshold.com/help/install";
+
+const INSTALL_GUIDES = {
+  ios: {
+    intro: "Open app.languagethreshold.com in Safari, then follow these steps.",
+    steps: [
+      "Tap the menu button at the bottom, left of the address. (On older iPhones, skip to step 2.)",
+      "Tap Share.",
+      "Tap View More if needed, then tap Add to Home Screen.",
+      "Leave Open as Web App on if shown, then tap Add.",
+      "Open the new Lang Threshold icon and sign in once with your work email.",
+    ],
+    stills: [
+      { n: "03", alt: "Tap Share" },
+      { n: "05", alt: "Tap Add to Home Screen" },
+      { n: "06", alt: "Tap Add" },
+    ],
+  },
+  android: {
+    intro:
+      "Open app.languagethreshold.com in Chrome. You can use the installer below if available, or follow these steps.",
+    steps: [
+      "Tap the three dots at the top right of Chrome.",
+      "Tap Add to Home screen (it may say Install app).",
+      "Tap Install.",
+      "If you see one more box, tap Add to home screen.",
+      "Open the new Lang Threshold icon and sign in with your work email.",
+    ],
+    stills: [
+      { n: "05", alt: "Tap the three dots" },
+      { n: "06", alt: "Tap Add to Home screen" },
+      { n: "07", alt: "Tap Install" },
+    ],
+  },
+} as const;
+
+function isAndroidBrowser() {
+  return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+}
+
+function InstallSteps({ platform }: { platform: keyof typeof INSTALL_GUIDES }) {
+  const guide = INSTALL_GUIDES[platform];
+  const [showVideo, setShowVideo] = useState(false);
+  const videoUrl = `${HELP_MEDIA}/${platform}-setup.mp4`;
+  return (
+    <div className="space-y-4">
+      <p>{guide.intro}</p>
+      <ol className="space-y-2.5">
+        {guide.steps.map((step, index) => (
+          <li key={step} className="flex gap-3">
+            <span className="font-mono text-gold">{index + 1}</span>
+            <span className="text-foreground">{step}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-expanded={showVideo}
+          onClick={() => setShowVideo((open) => !open)}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-gold px-4 text-sm font-semibold text-midnight"
+        >
+          <PlayCircle className="h-4 w-4" aria-hidden />
+          {showVideo ? "Hide setup video" : "Watch the setup video"}
+        </button>
+        <a
+          href={`${HELP_URL}#install`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-gold/50 px-4 text-sm font-semibold text-gold"
+        >
+          Every step with pictures <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      </div>
+      {showVideo && (
+        <div className="space-y-2">
+          <video
+            className="mx-auto max-h-[55dvh] w-full rounded-lg bg-black"
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={platform === "ios" ? "iPhone setup video" : "Android setup video"}
+            src={videoUrl}
+          />
+          <a href={videoUrl} target="_blank" rel="noreferrer" className="text-gold underline">
+            Open video in a new tab
+          </a>
+        </div>
+      )}
+      <div className="grid grid-cols-3 gap-2">
+        {guide.stills.map((still) => (
+          <a key={still.n} href={`${HELP_URL}#install`} target="_blank" rel="noreferrer">
+            <img
+              src={`${HELP_MEDIA}/${platform}-${still.n}.jpg`}
+              alt={still.alt}
+              width={540}
+              height={960}
+              loading="lazy"
+              className="h-auto w-full rounded-lg border border-border/60"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+            />
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function PwaInstallControl({
   variant = "row",
   onDismiss,
@@ -32,8 +143,15 @@ export function PwaInstallControl({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [installing, setInstalling] = useState(false);
 
-  const startInstall = async () => {
-    if (install.installed || install.ios || !install.installPromptReady) {
+  const android = isAndroidBrowser();
+
+  const startInstall = async (fromGuide = false) => {
+    if (
+      install.installed ||
+      install.ios ||
+      (android && !fromGuide) ||
+      !install.installPromptReady
+    ) {
       setDialogOpen(true);
       return;
     }
@@ -42,6 +160,7 @@ export function PwaInstallControl({
     const outcome = await promptPwaInstall().catch(() => "unavailable" as const);
     setInstalling(false);
     if (outcome === "unavailable") setDialogOpen(true);
+    if (outcome === "accepted") setDialogOpen(false);
   };
 
   const label = install.installed
@@ -62,7 +181,7 @@ export function PwaInstallControl({
           className="flex shrink-0 items-center gap-2 border-b border-gold/30 bg-card px-4 py-2"
         >
           <p className="min-w-0 flex-1 text-sm leading-snug text-foreground">
-            Use the PWA for the best mobile experience.
+            Put Language Threshold on your home screen.
           </p>
           <button
             type="button"
@@ -130,7 +249,7 @@ export function PwaInstallControl({
       )}
 
       <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-md rounded-3xl border-gold/35">
+        <AlertDialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border-gold/35">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {install.installed
@@ -143,34 +262,21 @@ export function PwaInstallControl({
               <div className="space-y-4 text-left leading-relaxed">
                 {install.installed ? (
                   <p>Open Language Threshold from its icon on your Home Screen or app launcher.</p>
-                ) : install.ios ? (
-                  <ol className="space-y-3">
-                    <li className="flex gap-3">
-                      <span className="font-mono text-gold">1</span>
-                      <span>
-                        Open <strong className="text-foreground">app.languagethreshold.com</strong>{" "}
-                        in Safari if you are viewing it inside another app.
-                      </span>
-                    </li>
-                    <li className="flex gap-3">
-                      <span className="font-mono text-gold">2</span>
-                      <span className="flex items-center gap-1.5">
-                        Tap Share <Share className="inline h-4 w-4 text-foreground" />.
-                      </span>
-                    </li>
-                    <li className="flex gap-3">
-                      <span className="font-mono text-gold">3</span>
-                      <span>Choose Add to Home Screen.</span>
-                    </li>
-                    <li className="flex gap-3">
-                      <span className="font-mono text-gold">4</span>
-                      <span>Turn on Open as Web App if shown, then tap Add.</span>
-                    </li>
-                  </ol>
+                ) : install.ios || android ? (
+                  <InstallSteps platform={install.ios ? "ios" : "android"} />
                 ) : (
                   <p>
                     Your browser did not offer the one-tap installer. Open its menu and choose
-                    Install app or Add to Home Screen. Safari on iPhone uses the Share menu.
+                    Install app or Add to Home Screen. On a phone,{" "}
+                    <a
+                      className="text-gold underline"
+                      href={`${HELP_URL}#install`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      follow the step-by-step guide with pictures and video
+                    </a>
+                    .
                   </p>
                 )}
                 {!install.installed && (
@@ -184,6 +290,16 @@ export function PwaInstallControl({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Close</AlertDialogCancel>
+            {android && install.installPromptReady && !install.installed && (
+              <button
+                type="button"
+                disabled={installing}
+                className="min-h-11 rounded-xl bg-gold px-4 text-sm font-semibold text-midnight"
+                onClick={() => void startInstall(true)}
+              >
+                {installing ? "Opening installer…" : "Install on this device"}
+              </button>
+            )}
             {install.ios && !install.installed && (
               <AlertDialogAction asChild>
                 <a href="https://app.languagethreshold.com" target="_blank" rel="noreferrer">

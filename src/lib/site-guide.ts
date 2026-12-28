@@ -328,7 +328,7 @@ export const SITE_DESTINATIONS: readonly SiteDestination[] = [
     label: "Your progress",
     tab: "dashboard",
     description:
-      "See your recorded practice and progress. Opening a page does not mark a lesson complete or mastered.",
+      "See your recorded practice and progress. Opening a page does not mark a lesson finished.",
     aliases: ["progress", "dashboard", "streak", "xp", "progreso"],
   },
   {

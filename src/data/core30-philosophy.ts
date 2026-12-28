@@ -204,7 +204,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
       heading: "Your job",
       items: [
         "Do the six parts. Skipping one leaves a gap you will find later, on the job.",
-        "Tap I've mastered this lesson only when you can say the lesson's words and phrases without looking.",
+        "Tap Finished lesson when you have worked through the six parts. Review days check what stuck.",
         "Be honest on review days. Marking a lesson Needs practice is normal, not a failure.",
       ],
     },
@@ -212,7 +212,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
       heading: "The app's job",
       items: [
         "Records which parts of each lesson you opened.",
-        "Counts your mastered lessons and shows where you are in the plan.",
+        "Counts your finished lessons and shows where you are in the plan.",
         "Tells you when a review is due and what is in it.",
       ],
     },
@@ -225,7 +225,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
         },
         {
           heading: "A review every 4 days",
-          text: "Every fourth day you get a short check on words from every lesson you have mastered so far. For each lesson you mark Still mastered or Needs practice.",
+          text: "Every fourth day you get a short check on words from every lesson you have finished so far. For each lesson you mark Still know it or Needs practice.",
         },
         {
           heading: "Needs practice sends a lesson back",
@@ -233,7 +233,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
         },
         {
           heading: "On track and catch up",
-          text: "On track means you have mastered every lesson that was due by today. If a lesson is overdue, the plan says how many lessons to catch up. Open the oldest one first.",
+          text: "On track means you have finished every lesson that was due by today. If a lesson is overdue, the plan says how many lessons to catch up. Open the oldest one first.",
         },
       ],
     },
@@ -251,7 +251,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
           "Do the flashcards and memory match until you stop peeking.",
           "Type the words, then copy and write them by hand.",
           "Do the speaking mission out loud, twice.",
-          "Tap I've mastered this lesson only if you can say it without looking. If not, leave it for the next pass.",
+          "Tap Finished lesson. If a part still felt hard, open the lesson again before your next review.",
         ],
       },
       {
@@ -260,7 +260,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
         steps: [
           "Open the review from the plan card.",
           "Say each word out loud before you tap it to check.",
-          "Mark each lesson Still mastered or Needs practice.",
+          "Mark each lesson Still know it or Needs practice.",
         ],
       },
     ],
@@ -286,7 +286,7 @@ export const CORE30_PHILOSOPHY: Core30Philosophy = {
   },
   teamLeads: {
     title: "For team leads",
-    text: "If you manage a team, the admin view shows each learner's mastered count, how many lessons they have opened, their plan status, and the date of their last review. It shows what they did in the app. It does not show how well they speak. Ask them to say a phrase on the job.",
+    text: "If you manage a team, the admin view shows each learner's finished count, how many lessons they have opened, their plan status, and the date of their last review. It shows what they did in the app. It does not show how well they speak. Ask them to say a phrase on the job.",
   },
 };
 

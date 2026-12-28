@@ -1520,7 +1520,7 @@ function OwnedLessonRunner({
       }}
       className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-gold/40 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold/10"
     >
-      {nextDef ? `Next: ${nextDef.label}` : "On to mastery"}
+      {nextDef ? `Next: ${nextDef.label}` : "Finish the lesson"}
       <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
     </button>
   );
@@ -1887,7 +1887,7 @@ function OwnedLessonRunner({
               className="flex items-center gap-2 text-sm font-semibold text-gold"
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-              Mastered on {formatOpenedDate(masteredAt)}
+              Finished on {formatOpenedDate(masteredAt)}
             </p>
             {isCurrentSequential && (
               <button
@@ -1925,12 +1925,12 @@ function OwnedLessonRunner({
               }}
             >
               <Star className="h-4 w-4" strokeWidth={2} />
-              {needsPractice ? "I've mastered it again" : "I've mastered this lesson"}
+              {needsPractice ? "Finished lesson again" : "Finished lesson"}
             </button>
             <p className="mt-2 text-center text-[11px] text-white/40">
               {basics || catalogPractice
-                ? "Complete the grammar check, then confirm you can use the lesson. Opened steps alone do not establish mastery."
-                : "Only you decide this. Opened steps are recorded automatically."}
+                ? "Complete the grammar check above, then tap Finished lesson."
+                : "Tap this when you have worked through the lesson. You can open it again anytime."}
             </p>
           </>
         )}
@@ -2943,7 +2943,7 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
                 <span>
                   All {totalLessons} lessons
                   <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
-                    {masteredSet.size} mastered
+                    {masteredSet.size} finished
                   </span>
                 </span>
                 <ChevronDown
@@ -2974,13 +2974,13 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
                             <CheckCircle2
                               className="h-4 w-4 shrink-0 text-gold"
                               strokeWidth={1.8}
-                              aria-label="Mastered"
+                              aria-label="Finished"
                             />
                           ) : (
                             <Circle
                               className="h-4 w-4 shrink-0 text-white/20"
                               strokeWidth={1.5}
-                              aria-label="Not mastered"
+                              aria-label="Not finished"
                             />
                           )}
                           <span className="min-w-0 flex-1 truncate text-xs text-white/80">

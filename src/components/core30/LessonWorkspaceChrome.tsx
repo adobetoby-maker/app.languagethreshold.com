@@ -177,7 +177,7 @@ export function LessonWorkspaceHeader({
             <p className="leading-relaxed">{goal}</p>
             <p className="text-sm text-muted-foreground">
               Switch between the six practice modes below. Opening a mode records a visit; it does
-              not mark the lesson mastered.
+              not mark the lesson finished.
             </p>
             <button
               type="button"

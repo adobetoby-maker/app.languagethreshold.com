@@ -127,8 +127,8 @@ export function Core30PlanCard({
               Learn all {totalLessons} lessons in {pace.planDays} days
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-white/60">
-              {cadenceLine} Every {reviewDays} days you review every lesson you have mastered so
-              far. You mark each lesson mastered yourself; the app records the steps you open.
+              {cadenceLine} Every {reviewDays} days you review every lesson you have finished so
+              far. Tap Finished lesson at the end of each one; the app records the steps you open.
             </p>
             {allowDateSelection && (
               <label className="mt-4 block text-[11px] text-white/50" htmlFor="core30-start-date">
@@ -203,7 +203,7 @@ export function Core30PlanCard({
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-xl border border-white/[0.07] bg-card/40 p-3">
-          <p className="text-white/40">Currently mastered</p>
+          <p className="text-white/40">Lessons finished</p>
           <p className="mt-0.5 font-mono text-base text-white">
             {plan.masteredCount} / {totalLessons}
           </p>
@@ -221,7 +221,7 @@ export function Core30PlanCard({
       </div>
 
       {allMastered ? (
-        <p className="mt-3 text-sm text-gold">All {totalLessons} lessons mastered.</p>
+        <p className="mt-3 text-sm text-gold">All {totalLessons} lessons finished.</p>
       ) : null}
 
       {/* One gold primary action: the review when it is due, otherwise today's lesson. */}
@@ -289,7 +289,7 @@ export function Core30PlanCard({
       {plan.needsPractice.length > 0 && (
         <p className="mt-3 text-[11px] text-amber-300">
           Needs practice: Lesson{plan.needsPractice.length > 1 ? "s" : ""}{" "}
-          {plan.needsPractice.join(", ")}. These lessons are excluded from the mastered total; your
+          {plan.needsPractice.join(", ")}. These lessons are excluded from the finished total; your
           earlier history is kept.
         </p>
       )}

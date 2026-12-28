@@ -107,6 +107,8 @@ const PLAN_CHECK_LIMIT_MS = 12_000;
 const PLAN_UNKNOWN =
   "You're signed in, but we couldn't confirm whether this account already has a plan, so we didn't open checkout. If you're new here, choose your plan again. If you already subscribe, email support@languagethreshold.com before paying.";
 
+const CHOOSE_AGAIN = "You're signed in. Choose your plan to continue to checkout.";
+
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
   const { teamActive, status, resolvedUserId, noPlanConfirmed } = useSubscription();
@@ -211,10 +213,13 @@ export default function PricingPage() {
     } catch {
       /* Storage is blocked. Back past Google may offer checkout once more. */
     }
+    if (hasPlan) return;
+    if (!noPlanConfirmed) setCheckoutError(PLAN_UNKNOWN);
     // An email link opened in another tab signs this one in as well. Only the tab in view continues.
-    if (hasPlan || document.visibilityState !== "visible") return;
-    if (noPlanConfirmed) void openCheckout(pendingPlan, user);
-    else setCheckoutError(PLAN_UNKNOWN);
+    // Junior purchases are not recorded on the account, so it may already have been bought.
+    else if (pendingPlan === "junior" || document.visibilityState !== "visible")
+      setCheckoutError(CHOOSE_AGAIN);
+    else void openCheckout(pendingPlan, user);
   }, [
     pendingPlan,
     authLoading,
@@ -300,7 +305,7 @@ export default function PricingPage() {
           <p
             ref={errorRef}
             role="alert"
-            className="mb-6 rounded-lg border border-red-500/40 bg-card p-4 text-sm text-foreground"
+            className={`mb-6 rounded-lg border ${checkoutError === CHOOSE_AGAIN ? "border-gold/40" : "border-red-500/40"} bg-card p-4 text-sm text-foreground`}
           >
             {checkoutError}
           </p>

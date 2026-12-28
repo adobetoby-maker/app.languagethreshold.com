@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const USER_ID = "00000000-0000-4000-8000-000000000f02";
 const EMAIL = "buyer-e2e@example.test";
+const CHOOSE_AGAIN = "You're signed in. Choose your plan to continue to checkout.";
 const STRIPE = "https://checkout.stripe.com/c/pay/cs_test_e2e";
 
 // A brand-new visitor, not the onboarded browser the other specs share.
@@ -50,7 +51,12 @@ const signedInHash = () => {
   );
 };
 
-type Lookups = { plan?: string; profile?: "fails" | "no row" | "never answers"; team?: "fails" };
+type Lookups = {
+  plan?: string;
+  profile?: "fails" | "no row" | "never answers";
+  team?: "fails";
+  apple?: "fails";
+};
 async function standIns(page: Page, lookups: Lookups = {}) {
   const seen = { signupReturn: "", googleReturn: "", checkouts: [] as { priceId: string }[] };
   await page.route(/\/(auth|rest|functions|storage)\/v1\//, async (route) => {
@@ -76,6 +82,8 @@ async function standIns(page: Page, lookups: Lookups = {}) {
       const { plan } = lookups;
       return route.fulfill({ json: { data: plan ? { subscription_status: plan } : {} } });
     }
+    if (url.pathname.endsWith("/rpc/my_v4_apple_plan") && lookups.apple === "fails")
+      return route.fulfill({ status: 500, json: { code: "XX000", message: "stand-in failure" } });
     return route.fulfill({ json: null });
   });
   await page.route("**/api/team-entitlement", (route) =>
@@ -88,7 +96,7 @@ async function standIns(page: Page, lookups: Lookups = {}) {
     seen.checkouts.push(route.request().postDataJSON());
     return route.fulfill({ json: { url: STRIPE } });
   });
-  await page.route("https://checkout.stripe.com/**", (route) =>
+  await page.route(/^https:\/\/(checkout|buy)\.stripe\.com\//, (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>Payment page stand-in</h1>" }),
   );
   return seen;
@@ -162,6 +170,7 @@ test("an existing subscriber who signs in is never sent to pay again", async ({ 
 const unsure: [string, Lookups][] = [
   ["the plan lookup fails", { profile: "fails" }],
   ["the team lookup fails", { team: "fails" }],
+  ["the Apple plan lookup fails", { apple: "fails" }],
   ["the plan lookup never answers", { profile: "never answers" }],
   ["the last renewal payment failed", { plan: "past_due" }],
   ["the subscription is paused", { plan: "paused" }],
@@ -246,8 +255,21 @@ test("a tab in the background does not open a second payment page", async ({ pag
   await page.goto("/pricing?buy=annual" + signedInHash());
   await expect(page).toHaveURL(/\/pricing#?$/);
   await expect(plan(page, "Choose Individual annual")).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveText(CHOOSE_AGAIN);
   await page.waitForTimeout(1500);
   expect(seen.checkouts).toHaveLength(0);
+});
+
+test("the Junior plan waits for a press, because the app cannot tell if it was already bought", async ({
+  page,
+}) => {
+  await standIns(page);
+  await page.goto("/pricing?buy=junior" + signedInHash());
+  await expect(page.getByRole("alert")).toHaveText(CHOOSE_AGAIN);
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/\/pricing#?$/);
+  await plan(page, "Continue to checkout").click();
+  await expect(page).toHaveURL(/^https:\/\/buy\.stripe\.com\//);
 });
 
 test("Sign in on a locked lesson opens the sign-in window", async ({ page }) => {

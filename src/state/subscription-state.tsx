@@ -108,6 +108,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
           setNoPlanConfirmed(
             (!error || error.code === "PGRST116") &&
               NO_SUBSCRIPTION.includes(s) &&
+              !apple.error &&
               !currentApple &&
               team?.active === false,
           );

@@ -58,7 +58,7 @@ is deliberately narrow. An event is deferred only when all of these hold:
    |---|---|---|
    | `team` | `/team` (a team checkout return carries `org`, `checkout`, `session_id`) | `purchase`, `begin_checkout`, `team_seat_assigned`, `team_invite_sent` |
    | `subscribe` | `/subscribe/success` | `purchase` |
-   | `auth-return` | `/` carrying `code` or a token in the hash (the sign-in redirect back) | `sign_up`, `login` |
+   | `auth-return` | `/` or `/pricing` carrying `code` or a token in the hash (the sign-in redirect back) | `sign_up`, `login` |
 
 3. The URL carries none of `attempt`, `plan`, `fromPlan`, `enrollment`, `email`, and no `tab=exams`.
    `/team` and `/subscribe/success` also refuse `token`, `access_token`, `refresh_token` and `code`;
@@ -99,7 +99,7 @@ Storage and flush rules:
   time if the key was sent in between.
 - If `sessionStorage` is blocked, private-page events are dropped.
 - A Google sign-up or login that returns to `/team` (or any route other than `/` with a `code` or
-  token) is dropped by design: only the `/` return may defer `sign_up` and `login`.
+  token) is dropped by design: only the `/` and `/pricing` returns may defer `sign_up` and `login`.
 
 ### Page views and Enhanced measurement
 

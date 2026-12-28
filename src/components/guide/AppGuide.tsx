@@ -140,13 +140,13 @@ import {
 /** Switch the active module, land on its Core 30 page and keep refresh/share on that module. */
 function useOpenCore30Of() {
   const { state, dispatch } = useApp();
-  return (moduleId: string) => {
+  return (moduleId: string, lesson?: number) => {
     dispatch({ type: "SET_ACTIVE_MODULE", payload: moduleId });
     dispatch({ type: "SET_TAB", payload: "core30" });
     const next = lessonLocation(
       window.location.href,
       { moduleId, target: state.selectedLanguage, native: state.nativeLanguage },
-      null,
+      lesson === undefined ? null : { lesson, way: "see" },
     );
     if (next) window.history.replaceState(window.history.state, "", next);
     scrollLessonPageToTop();
@@ -1388,7 +1388,10 @@ function OwnedLessonRunner({
       }
       completed.current = sequential;
       if (sequential) onComplete();
-      if (mark || sequential) notifyRatingSessionCompleted("study", userId ?? null);
+      const roofingCoreHandoff =
+        sequential && moduleId === "foundation-roofing" && lesson.n === totalLessons;
+      if ((mark || sequential) && !roofingCoreHandoff)
+        notifyRatingSessionCompleted("study", userId ?? null);
     } finally {
       if (lease.isCurrent() && markFlight.current === controller) setMarking(false);
       if (markFlight.current === controller) markFlight.current = null;
@@ -2377,6 +2380,7 @@ function clearCore30Philosophy() {
  *  open on "How Core 30 works". */
 function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
   const { state, dispatch } = useApp();
+  const openCore30Of = useOpenCore30Of();
   const onramp = onrampFor(state.selectedLanguage, state.nativeLanguage);
   const { user } = useAuth();
   const moduleId = state.activeModuleId ?? "";
@@ -2598,6 +2602,7 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
   const totalLessons = curriculum.lessons.length;
   const progressPct = (completedCount / totalLessons) * 100;
   const allDone = completedCount >= totalLessons;
+  const roofingFoundationComplete = allDone && moduleId === "foundation-roofing";
   const planStarted = planToday(core30Log, totalLessons, toDateKey(new Date())).started;
 
   function openLessonFromPlan(n: number, way: SectionId = "see") {
@@ -2632,6 +2637,7 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
   }
 
   function handleComplete() {
+    if (moduleId === "foundation-roofing" && openLessonN === totalLessons) scrollLessonPageToTop();
     setInitialWay(undefined);
     setOpenLessonN(null);
     setJustCompleted(true);
@@ -2899,6 +2905,20 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
               <p className="text-gold font-semibold">✓ Lesson complete! +50 XP</p>
               <p className="text-xs text-white/60 mt-1">Continue when you’re ready.</p>
             </div>
+          )}
+
+          {roofingFoundationComplete && !reviewOpen && !runnerActive && (
+            <section className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 p-4">
+              <p className="font-semibold text-foreground">Roofing Foundation complete</p>
+              <button
+                type="button"
+                onClick={() => openCore30Of("roofing", 1)}
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 font-semibold text-black hover:bg-gold/90"
+              >
+                Continue to Roofing Core
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </section>
           )}
 
           {/* Review session */}

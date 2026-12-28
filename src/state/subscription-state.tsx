@@ -18,6 +18,8 @@ export type SubscriptionStatus = "active" | "trialing" | "canceled" | "none";
 interface SubscriptionContextValue {
   status: SubscriptionStatus;
   loading: boolean;
+  /** The account this answer belongs to. Right after sign-in it still differs from the user. */
+  resolvedUserId: string | null;
   isActive: boolean;
   teamActive: boolean;
   promoExpiresAt: string | null;
@@ -151,8 +153,17 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     });
 
   const value = useMemo<SubscriptionContextValue>(
-    () => ({ status, loading, isActive, teamActive, promoExpiresAt, demoMode, refresh }),
-    [status, loading, isActive, teamActive, promoExpiresAt, demoMode, refresh],
+    () => ({
+      status,
+      loading,
+      resolvedUserId: resolvedActor,
+      isActive,
+      teamActive,
+      promoExpiresAt,
+      demoMode,
+      refresh,
+    }),
+    [status, loading, resolvedActor, isActive, teamActive, promoExpiresAt, demoMode, refresh],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -161,6 +172,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 const fallback: SubscriptionContextValue = {
   status: "none",
   loading: false,
+  resolvedUserId: null,
   isActive: false,
   teamActive: false,
   promoExpiresAt: null,

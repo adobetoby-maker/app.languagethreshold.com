@@ -4,7 +4,10 @@ import { individualCheckoutUrl } from "@/lib/individual-checkout";
 import { INDIVIDUAL_PRICES, INDIVIDUAL_PAYMENT_LINKS } from "@/lib/individual-pricing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { AuthModal } from "@/components/auth/AuthModal";
+import { isBillingPlan, type BillingPlan } from "@/lib/pricing-resume";
 import { CheckCircle, ChevronRight, Users } from "lucide-react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { SubscriptionProvider, useSubscription } from "@/state/subscription-state";
@@ -46,8 +49,7 @@ async function startCheckout(
   if (!priceId) throw new Error("This plan is temporarily unavailable. Please try again shortly.");
   const { data: auth } = await supabase.auth.getSession();
   if (!auth.session || auth.session.user.id !== userId) {
-    window.location.href = "/?redirect=pricing";
-    return;
+    throw new Error("Your sign-in has ended. Refresh this page, then choose your plan again.");
   }
   const res = await fetch("/api/create-checkout", {
     method: "POST",
@@ -98,19 +100,19 @@ const PLAN_GROUPS = [
   },
 ] as const;
 
-type BillingPlan = "monthly" | "annual" | "family-monthly" | "family" | "junior";
-function isBillingPlan(value: string | null): value is BillingPlan {
-  return value === "monthly" || value === "annual" || value === "family-monthly" || value === "family" || value === "junior";
-}
-
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
-  const { teamActive, status } = useSubscription();
+  const { teamActive, status, resolvedUserId } = useSubscription();
   const hasPlan = teamActive || status === "active" || status === "trialing";
   const [billing, setBilling] = useState<BillingPlan>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<BillingPlan | null>(null);
+  // A signed-out buyer's plan waits here while they create an account or sign in.
+  const [pendingPlan, setPendingPlan] = useState<BillingPlan | null>(null);
+  const [authMode, setAuthMode] = useState<"signup" | "signin" | null>(null);
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("plan");
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("plan");
+    if (isBillingPlan(requested) && params.get("checkout") === "1") setPendingPlan(requested);
     try {
       const selected = requested ?? sessionStorage.getItem("lt.pricing.plan.v1");
       if (isBillingPlan(selected)) setBilling(selected);
@@ -121,18 +123,18 @@ export default function PricingPage() {
   }, []);
 
   const [checkoutError, setCheckoutError] = useState("");
-  const handleSubscribe = async (plan: BillingPlan) => {
-    if (authLoading) return;
-    setBilling(plan);
-    if (!user) {
-      try {
-        sessionStorage.setItem("lt.pricing.plan.v1", plan);
-      } catch {
-        /* Keep sign-in usable when storage is blocked. */
-      }
-      window.location.href = "/?redirect=pricing";
-      return;
-    }
+  /** Keeps the plan in the address too, so the email link and Google both come back to it. */
+  const holdPlan = useCallback((plan: BillingPlan | null) => {
+    setPendingPlan(plan);
+    const url = new URL(window.location.href);
+    if (plan) {
+      url.searchParams.set("plan", plan);
+      url.searchParams.set("checkout", "1");
+    } else url.searchParams.delete("checkout");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+
+  const openCheckout = useCallback(async (plan: BillingPlan, buyer: User) => {
     setLoadingPlan(plan);
     setCheckoutError("");
     try {
@@ -148,7 +150,7 @@ export default function PricingPage() {
               : plan === "family-monthly"
                 ? FAMILY_MONTHLY_PRICE_ID
               : FAMILY_PRICE_ID;
-        await startCheckout(plan, priceId, user.id, user.email ?? undefined);
+        await startCheckout(plan, priceId, buyer.id, buyer.email ?? undefined);
       }
     } catch (error) {
       setCheckoutError(
@@ -157,10 +159,54 @@ export default function PricingPage() {
     } finally {
       setLoadingPlan(null);
     }
+  }, []);
+
+  const handleSubscribe = (plan: BillingPlan) => {
+    if (authLoading) return;
+    setBilling(plan);
+    if (user) {
+      void openCheckout(plan, user);
+      return;
+    }
+    holdPlan(plan);
+    setAuthMode("signup");
   };
+
+  useEffect(() => {
+    if (!pendingPlan || authLoading) return;
+    if (!user) {
+      // Back from an expired or already used email link: the account exists, so offer sign-in.
+      setAuthMode((mode) => mode ?? "signin");
+      return;
+    }
+    // Wait for this account's real plan, or an existing customer could be sold a second one.
+    if (resolvedUserId !== user.id) return;
+    setAuthMode(null);
+    // Removing the marker first keeps the Back button from reopening checkout.
+    holdPlan(null);
+    // An email link opened in another tab signs this one in as well. Only the tab in view continues.
+    if (!hasPlan && document.visibilityState === "visible") void openCheckout(pendingPlan, user);
+  }, [pendingPlan, authLoading, user, resolvedUserId, hasPlan, holdPlan, openCheckout]);
+
+  const closeAuth = async () => {
+    setAuthMode(null);
+    // Signing in closes the window too. Only someone still signed out has changed their mind.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) holdPlan(null);
+  };
+  const busyPlan = loadingPlan ?? (user ? pendingPlan : null);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {authMode && (
+        <AuthModal
+          open
+          initialMode={authMode}
+          onOpenChange={(open) => {
+            if (!open) void closeAuth();
+          }}
+        />
+      )}
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
         {/* Header */}
         <div className="text-center mb-10">
@@ -252,11 +298,11 @@ export default function PricingPage() {
                     <button
                       type="button"
                       onClick={() => handleSubscribe(plan)}
-                      disabled={hasPlan || authLoading || loadingPlan !== null || unavailable}
+                      disabled={hasPlan || authLoading || busyPlan !== null || unavailable}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-bold text-background hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {hasPlan ? "Your access is active" : unavailable ? "Checkout being prepared" : loadingPlan === plan ? "Preparing checkout…" : `Choose ${group.title} ${option.name.toLowerCase()}`}
-                      {!hasPlan && !unavailable && loadingPlan !== plan && <ChevronRight className="h-4 w-4" />}
+                      {hasPlan ? "Your access is active" : unavailable ? "Checkout being prepared" : busyPlan === plan ? "Preparing checkout…" : `Choose ${group.title} ${option.name.toLowerCase()}`}
+                      {!hasPlan && !unavailable && busyPlan !== plan && <ChevronRight className="h-4 w-4" />}
                     </button>
                     <p className="mt-3 text-center text-xs text-muted-foreground">
                       {unavailable ? "Monthly pricing preview · Checkout is not available yet" : "7-day trial · Review renewal terms in checkout"}
@@ -316,10 +362,10 @@ export default function PricingPage() {
                   </ul>
                   <button
                     onClick={() => handleSubscribe("junior")}
-                    disabled={loadingPlan !== null || authLoading}
+                    disabled={busyPlan !== null || authLoading}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
-                    {loadingPlan === "junior" ? (
+                    {busyPlan === "junior" ? (
                       "Preparing checkout…"
                     ) : (
                       <>

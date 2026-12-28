@@ -1,6 +1,7 @@
 import { medicalHangmanLessonUrl, medicalHangmanSection } from "./learning-link.ts";
 import { appTab } from "./app-navigation.ts";
 import { speakingMissionId } from "./speaking-auth-return.ts";
+import { pricingReturnPath } from "./pricing-resume.ts";
 import { examsLocation, legacyExamsLocation, examLessonNumber } from "./exam-navigation.ts";
 import {
   LANGUAGES,
@@ -43,6 +44,7 @@ export function authReturnPath(value: string): string | null {
   }
   if (url.pathname === "/play/medical-spanish")
     return medicalHangmanLessonUrl(medicalHangmanSection(url.searchParams.get("lesson")));
+  if (url.pathname === "/pricing") return pricingReturnPath(url.searchParams);
   if (url.pathname === "/refer") {
     const code = url.searchParams.get("code");
     return code && uuid.test(code) ? "/refer?" + new URLSearchParams({ code }) : "/refer";

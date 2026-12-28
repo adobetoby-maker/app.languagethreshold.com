@@ -214,9 +214,9 @@ test("going Back past Google does not reopen payment, and choosing again does", 
   await expect(page).toHaveURL(STRIPE);
   // The page the buyer left for Google still has the plan in its address.
   await page.goto(start);
-  await expect(plan(page, "Choose Individual annual")).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveText(CHOOSE_AGAIN);
   await expect(page).toHaveURL(/\/pricing#?$/);
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(1500);
   expect(seen.checkouts).toHaveLength(1);
   await plan(page, "Choose Individual annual").click();
   await expect(page).toHaveURL(STRIPE);

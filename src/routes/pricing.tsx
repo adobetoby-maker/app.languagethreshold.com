@@ -101,8 +101,13 @@ const PLAN_GROUPS = [
 ] as const;
 
 const SELECTED_KEY = "lt.pricing.plan.v1";
-/** Set once this tab has continued a purchase, so going Back through Google cannot reopen it. */
-const CONTINUED_KEY = "lt.pricing.continued.v1";
+/**
+ * True when someone signs in during this page visit: here, or by arriving from an email or Google
+ * link. Checkout only continues by itself then. A page that opens already signed in, such as one
+ * reached with Back, waits for a press. It lives outside the page component because signing in
+ * rebuilds the page.
+ */
+let signedInHere = false;
 const PLAN_CHECK_LIMIT_MS = 12_000;
 const PLAN_UNKNOWN =
   "You're signed in, but we couldn't confirm whether this account already has a plan, so we didn't open checkout. If you're new here, choose your plan again. If you already subscribe, email support@languagethreshold.com before paying.";
@@ -140,17 +145,22 @@ export default function PricingPage() {
     const params = new URLSearchParams(window.location.search);
     const held = params.get(BUY_PARAM);
     const requested = isBillingPlan(held) ? held : params.get("plan");
-    let continued = false;
     try {
-      continued = sessionStorage.getItem(CONTINUED_KEY) === "1";
       const selected = requested ?? sessionStorage.getItem(SELECTED_KEY);
       if (isBillingPlan(selected)) setBilling(selected);
       if (isBillingPlan(requested)) sessionStorage.setItem(SELECTED_KEY, requested);
     } catch {
       if (isBillingPlan(requested)) setBilling(requested);
     }
-    if (isBillingPlan(held)) holdPlan(continued ? null : held);
-  }, [holdPlan]);
+    if (isBillingPlan(held)) setPendingPlan(held);
+    if (/(?:^|[#&])access_token=/.test(window.location.hash)) signedInHere = true;
+    // The browser can bring back a page it kept in memory, with its old state.
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) signedInHere = false;
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   const openCheckout = useCallback(async (plan: BillingPlan, buyer: User) => {
     setLoadingPlan(plan);
@@ -188,7 +198,6 @@ export default function PricingPage() {
     }
     try {
       sessionStorage.setItem(SELECTED_KEY, plan);
-      sessionStorage.removeItem(CONTINUED_KEY);
     } catch {
       /* Storage is blocked. The address still carries the plan. */
     }
@@ -199,6 +208,7 @@ export default function PricingPage() {
   useEffect(() => {
     if (!pendingPlan || authLoading) return;
     if (!user) {
+      signedInHere = true;
       // Back from an expired or already used email link: the account exists, so offer sign-in.
       setAuthMode((mode) => mode ?? "signin");
       return;
@@ -208,16 +218,17 @@ export default function PricingPage() {
     setAuthMode(null);
     // Removing the marker first keeps the Back button from reopening checkout.
     holdPlan(null);
-    try {
-      sessionStorage.setItem(CONTINUED_KEY, "1");
-    } catch {
-      /* Storage is blocked. Back past Google may offer checkout once more. */
-    }
+    const justSignedIn = signedInHere;
+    signedInHere = false;
     if (hasPlan) return;
     if (!noPlanConfirmed) setCheckoutError(PLAN_UNKNOWN);
     // An email link opened in another tab signs this one in as well. Only the tab in view continues.
     // Junior purchases are not recorded on the account, so it may already have been bought.
-    else if (pendingPlan === "junior" || document.visibilityState !== "visible")
+    else if (
+      !justSignedIn ||
+      pendingPlan === "junior" ||
+      document.visibilityState !== "visible"
+    )
       setCheckoutError(CHOOSE_AGAIN);
     else void openCheckout(pendingPlan, user);
   }, [

@@ -42,6 +42,7 @@ import { compareAnswer } from "@/lib/answer-feedback";
 import { checkHandwritten } from "@/lib/handwriting-check";
 import { useApp, type Language } from "@/state/app-state";
 import { useFlashcards } from "@/state/flashcard-state";
+import { isTextPreview } from "@/data/language-packs/pack-rules";
 import { packFor, type LanguagePack } from "@/data/language-packs/registry";
 import { getModule } from "@/data/modules";
 import { useListeningSpeaker } from "@/hooks/use-listening-speaker";
@@ -157,7 +158,9 @@ const panel = "rounded-xl border border-border/50 bg-card/30 p-4";
 function useTargetSpeaker(card?: string | number | null): (text: string) => void {
   const { pack } = useKitLanguages();
   const { speak } = useListeningSpeaker("lesson-kit", pack, card);
-  return useCallback((text: string) => speak(text), [speak]);
+  return useCallback((text: string) => {
+    if (!isTextPreview(pack)) speak(text);
+  }, [pack, speak]);
 }
 
 function SpeakButton({
@@ -169,7 +172,8 @@ function SpeakButton({
   speak: (text: string) => void;
   className?: string;
 }) {
-  const { target } = useKitLanguages();
+  const { target, pack } = useKitLanguages();
+  if (isTextPreview(pack)) return null;
   return (
     <button
       type="button"
@@ -1989,7 +1993,15 @@ export function LessonPracticeKit({
                   onComplete={() => complete("match")}
                 />
               )}
-              {mode === "listen" && (
+              {mode === "listen" && isTextPreview(languages.pack) && (
+                <div className={panel}>
+                  <p>Recordings for {language} are not available in this preview.</p>
+                  <button type="button" className={ghostBtn} onClick={() => setMode("type")}>
+                    Practice with Type it
+                  </button>
+                </div>
+              )}
+              {mode === "listen" && !isTextPreview(languages.pack) && (
                 <ListenMode
                   words={listeningItems ?? words}
                   contextual={listeningItems !== undefined && listeningItems !== words}

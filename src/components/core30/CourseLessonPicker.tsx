@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ArrowLeft, ChevronRight, CircleDot, AudioLines } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ModulePickerDialog } from "@/components/ModulePickerDialog";
+import { packFor } from "@/data/language-packs/registry";
+import { isTextPreview } from "@/data/language-packs/pack-rules";
 import { useApp } from "@/state/app-state";
 import { getModule } from "@/data/modules";
 import { getCurriculum } from "@/data/curriculum";
@@ -74,14 +76,16 @@ export function CourseLessonPicker({
         <h2 className="font-display text-3xl text-foreground">
           {getModule(id)?.name ?? "Your course"}
         </h2>
-        <button
-          type="button"
-          onClick={onVocabRun}
-          className="flex min-h-12 shrink-0 items-center gap-3 rounded-xl border border-border bg-card px-4 text-left font-semibold text-gold hover:bg-gold/5"
-        >
-          <AudioLines size={20} aria-hidden="true" />
-          My Vocab Speak Run
-        </button>
+        {!isTextPreview(packFor(state.selectedLanguage)) && (
+          <button
+            type="button"
+            onClick={onVocabRun}
+            className="flex min-h-12 shrink-0 items-center gap-3 rounded-xl border border-border bg-card px-4 text-left font-semibold text-gold hover:bg-gold/5"
+          >
+            <AudioLines size={20} aria-hidden="true" />
+            My Vocab Speak Run
+          </button>
+        )}
         {id === "foundation-orthopedics" && state.selectedLanguage === "Spanish" && state.nativeLanguage === "English" && (
           <a href="/play/medical-spanish" className="min-h-11 rounded-xl border border-border px-4 py-3 font-semibold text-gold">Play Medical Spanish Hangman</a>
         )}

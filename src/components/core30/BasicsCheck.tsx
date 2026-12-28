@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { correctCloze } from "@/lib/spanish-basics-check";
+import { isTextPreview } from "@/data/language-packs/pack-rules";
 import { usePack } from "@/hooks/use-language-pack";
 import { clozeLetters } from "@/data/language-packs/ui-text";
 
@@ -143,8 +144,11 @@ export function BasicsCheck({
         )}
       </form>
       <p className="mt-3 text-sm text-muted-foreground">
-        This checks {checks.length} practiced forms, not overall proficiency. Keep using See,
-        Recall, Hear, Type, Say and Write; return later for spaced review.
+        This checks {checks.length} practiced forms.{" "}
+        {isTextPreview(pack)
+          ? "Keep practicing with See It, Recall It, Write It and Type It."
+          : "Keep practicing with See It, Recall It, Hear It, Write It, Type It and Say It."}{" "}
+        Come back later for spaced review.
       </p>
     </section>
   );

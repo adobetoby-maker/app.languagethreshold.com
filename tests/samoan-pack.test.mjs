@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const { packFor } = await import("../src/data/language-packs/registry.ts");
+const { parseCatalogModuleFile } = await import("../src/data/language-packs/catalog.ts");
+const { catalogContentFile } = await import("../src/data/language-packs/catalog-lessons.ts");
+const { isTextPreview } = await import("../src/data/language-packs/pack-rules.ts");
+const { isCorrectTypedAnswer } = await import("../src/lib/lesson-words-core.ts");
+const { pickContentWords } = await import("../src/lib/lesson-content-core.ts");
+const { specialCharacters } = await import("../src/lib/language-pack-text.ts");
+const pack = packFor("sm");
+
+test("American Samoa selects the Samoan course with its own keys and English support", () => {
+  for (const key of ["Samoan", "American Samoan", "sm-AS", "Gagana Sāmoa"])
+    assert.equal(packFor(key), pack);
+  assert.equal(pack.variety.tag, "sm-AS");
+  assert.equal(pack.native.default, "en");
+  assert.equal(pack.status.availability, "native");
+  assert.equal(pack.status.speakAvailability, "hidden");
+  assert.equal(isTextPreview(pack), true);
+  assert.deepEqual(specialCharacters(pack), [..."āēīōūʻ"]);
+});
+
+test("Samoan spelling distinguishes long vowels and glottal stops across keyboards", () => {
+  for (const mark of ["'", "’", "‘", "ʼ", "ʻ"]) {
+    assert.ok(isCorrectTypedAnswer("fa" + mark + "i", "faʻi", pack));
+    assert.ok(isCorrectTypedAnswer(mark + "ulu", "ʻulu", pack));
+  }
+  assert.ok(isCorrectTypedAnswer("Sa\u0304moa", "Sāmoa", pack));
+  for (const [input, target] of [["ulu", "ʻulu"], ["fai", "faʻi"], ["ava", "āvā"]])
+    assert.equal(isCorrectTypedAnswer(input, target, pack), false);
+});
+
+test("all 60 lessons have authored practice, paired dialogue and unique card IDs", () => {
+  const raw = JSON.parse(readFileSync("content/language-packs/sm/samoan-basics.json", "utf8"));
+  const course = parseCatalogModuleFile(raw, pack, "samoan-basics");
+  const ids = new Set();
+  assert.equal(course.lessons.length, 60);
+  for (const [stage, count] of [["foundation", 10], ["working", 30], ["master", 20]]) {
+    const moduleId = stage === "working" ? course.id : stage + "-" + course.id + "-sm";
+    const content = catalogContentFile(course, stage, moduleId, "Samoan", pack);
+    assert.equal(Object.keys(content.lessons).length, count);
+    for (let n = 1; n <= count; n++) {
+      const items = pickContentWords(content, n, "English");
+      assert.equal(items?.length, 12, moduleId + " " + n);
+      assert.equal(items.filter((i) => i.kind === "phrase").length, 4);
+      for (const { es } of items) assert.ok(isCorrectTypedAnswer(es.normalize("NFD"), es, pack), es);
+    }
+  }
+  for (const lesson of course.lessons) {
+    assert.ok(lesson.grammarChecks.length >= 2);
+    assert.equal(lesson.passage.length, 4);
+    for (const item of lesson.items) {
+      assert.ok(!ids.has(item.id));
+      ids.add(item.id);
+    }
+  }
+});

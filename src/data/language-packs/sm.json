@@ -1,0 +1,400 @@
+{
+ "schemaVersion": 1,
+ "code": "sm",
+ "name": "Samoan",
+ "endonym": "Gagana Sāmoa",
+ "legacyNames": [
+  "Samoan",
+  "American Samoan",
+  "Samoan (American Samoa)",
+  "Gagana Sāmoa",
+  "sm-AS"
+ ],
+ "native": {
+  "default": "en",
+  "supported": [
+   "en"
+  ],
+  "names": {
+   "en": "English"
+  }
+ },
+ "variety": {
+  "tag": "sm-AS",
+  "label": "American Samoa",
+  "standard": "Everyday written Samoan in American Samoa. Teach careful speech, local settings, long vowels and glottal stops. Explain conversational variants in English.",
+  "alternates": [],
+  "avoid": [
+   "Do not convert every t to k in writing.",
+   "Avoid ceremonial register without local review."
+  ]
+ },
+ "status": {
+  "availability": "native",
+  "speakAvailability": "hidden",
+  "statusText": "American Samoa · Text practice preview"
+ },
+ "script": {
+  "iso15924": [
+   "Latn"
+  ],
+  "direction": "ltr",
+  "wordSeparator": "space",
+  "hasCase": true,
+  "capitalizeNouns": false,
+  "segmenterLocale": "sm",
+  "readingAid": "none"
+ },
+ "typography": {
+  "apostrophe": "ʻ",
+  "apostropheVariants": [
+   "'",
+   "’",
+   "ʼ",
+   "‘"
+  ],
+  "spaceVariants": [
+   " ",
+   " "
+  ],
+  "quotes": [
+   "“",
+   "”"
+  ],
+  "spaceBeforePunctuation": [],
+  "punctuationSpace": "",
+  "trimCharacters": ".!?,;:\"“”()…",
+  "invertedPunctuation": false,
+  "wordInnerCharacters": [
+   "ʻ"
+  ],
+  "numberStyle": "Write numbers as words in beginner lessons. Use US dollars in local examples."
+ },
+ "keyboard": {
+  "autocapitalization": "never",
+  "ime": false,
+  "specialCharacters": [
+   "ā",
+   "ē",
+   "ī",
+   "ō",
+   "ū",
+   "ʻ"
+  ],
+  "alphabet": "aāeēfghiīklmnoōprstuūvʻ"
+ },
+ "grammar": {
+  "verbForms": {
+   "axis": "form",
+   "keys": [
+    {
+     "key": "base",
+     "label": "verb",
+     "order": 1,
+     "required": true,
+     "assessment": true
+    },
+    {
+     "key": "past",
+     "label": "sa · past",
+     "order": 2,
+     "required": true,
+     "assessment": true
+    },
+    {
+     "key": "future",
+     "label": "o le a · future",
+     "order": 3,
+     "required": true,
+     "assessment": true
+    }
+   ],
+   "includesSubject": false,
+   "imperativeIncludesSubject": false,
+   "formLeadWords": [
+    "sa",
+    "o le a",
+    "ua",
+    "e",
+    "o loʻo"
+   ],
+   "imperativeKeys": [],
+   "referenceTableTitle": "Time markers",
+   "assessmentPrompt": "Which phrase shows {label}?",
+   "joinRules": []
+  },
+  "proDrop": "none",
+  "subjectPronouns": {},
+  "preVerbParticles": [
+   "sa",
+   "o le a",
+   "ua",
+   "e",
+   "o loʻo"
+  ],
+  "reflexivePronouns": [],
+  "nounSystem": {
+   "type": "none",
+   "contentRule": "bare",
+   "genders": [],
+   "cases": [],
+   "classes": [],
+   "articles": {
+    "definite": [
+     "le"
+    ],
+    "indefinite": [
+     "se"
+    ]
+   },
+   "hiddenGenderMarkers": {}
+  },
+  "formality": {
+   "forms": [
+    {
+     "id": "singular",
+     "pronoun": "oe",
+     "verbKey": "base",
+     "use": "One person. Use greetings and polite requests to show respect."
+    },
+    {
+     "id": "dual",
+     "pronoun": "oulua",
+     "verbKey": "base",
+     "use": "Two people."
+    },
+    {
+     "id": "plural",
+     "pronoun": "outou",
+     "verbKey": "base",
+     "use": "Three or more people."
+    }
+   ],
+   "fromSpanish": {},
+   "patients": "Use a respectful greeting and polite requests.",
+   "crew": "Use everyday Samoan."
+  },
+  "impersonalForms": [],
+  "extraVerbForms": []
+ },
+ "answerRules": {
+  "tokenizer": "words",
+  "unicodeNormalization": "NFC",
+  "caseHint": false,
+  "accentPolicy": {
+   "typed": "strict",
+   "speech": "fold",
+   "handwriting": "strict"
+  },
+  "accentHint": true,
+  "markName": "macrons and glottal stops",
+  "fold": {
+   "ā": "a",
+   "ē": "e",
+   "ī": "i",
+   "ō": "o",
+   "ū": "u"
+  },
+  "neverFold": [
+   "ʻ"
+  ],
+  "ligatures": {},
+  "typedAlternates": {},
+  "protectedPairs": [
+   [
+    "ulu",
+    "ʻulu"
+   ],
+   [
+    "fai",
+    "faʻi"
+   ],
+   [
+    "ava",
+    "āvā"
+   ]
+  ],
+  "articleOptional": "off",
+  "soundRules": [],
+  "homophoneSets": [],
+  "speechScoring": {
+   "soundEquivalentCredit": 0.85,
+   "similarityFloor": 0.65,
+   "similarityCredit": 0.75,
+   "minWordLength": 4
+  },
+  "ocrConfusables": [
+   [
+    "ā",
+    "a"
+   ],
+   [
+    "ē",
+    "e"
+   ],
+   [
+    "ī",
+    "i"
+   ],
+   [
+    "ō",
+    "o"
+   ],
+   [
+    "ū",
+    "u"
+   ]
+  ],
+  "moreDetailKeywords": [
+   "faʻamatala",
+   "se isi faʻataʻitaʻiga"
+  ]
+ },
+ "speech": {
+  "recognition": {
+   "mode": "none",
+   "languageCode": "sm",
+   "locales": [
+    "sm-AS"
+   ],
+   "dictationName": "Samoan",
+   "keyboardName": "Samoan",
+   "fallback": "self-check"
+  },
+  "tts": {
+   "languageCode": "sm",
+   "locales": [
+    "sm-AS"
+   ],
+   "deviceVoice": false,
+   "rate": {
+    "normal": 0.45,
+    "slow": 0.33
+   }
+  },
+  "accents": [
+   {
+    "tag": "sm-AS",
+    "label": "American Samoa",
+    "default": true
+   }
+  ],
+  "handwriting": {
+   "mode": "self-check",
+   "visionLanguages": []
+  },
+  "partnerVoice": {
+   "available": false,
+   "provider": null,
+   "locale": null,
+   "female": null,
+   "male": null
+  },
+  "offlineVoices": {
+   "defaultEngine": "none",
+   "phonon": null,
+   "kokoro": null
+  },
+  "remoteFallback": null
+ },
+ "audio": {
+  "folder": "RecordedAudio/sm",
+  "manifest": "RecordedAudio/sm/recordings.json",
+  "watchFolder": "WatchAudioLite/sm",
+  "voices": [],
+  "coverage": "none",
+  "requireReviewed": true,
+  "legacy": null
+ },
+ "dictionary": {
+  "file": "TutorDictionary/sm-en.json",
+  "supplement": null,
+  "morphology": null,
+  "lookup": {
+   "elisionPrefixes": [],
+   "stripArticles": false,
+   "stripPrefixes": []
+  },
+  "crossModuleIndex": true
+ },
+ "content": {
+  "catalog": "core60_sm.json",
+  "lessonSourceRoot": "private/lesson-content/sm",
+  "missions": null,
+  "readerLibrary": null,
+  "partnerPack": null,
+  "sentencePatterns": null,
+  "placementGame": null,
+  "cmeActivities": null,
+  "guideTips": null,
+  "readingTracks": null,
+  "settingsGuide": null
+ },
+ "library": {
+  "defaultModule": "samoan-basics",
+  "coreBasics": [
+   "samoan-basics"
+  ],
+  "intro": "Start with Samoan 101 and practice everyday conversations in American Samoa.",
+  "guidance": {
+   "samoan-basics": "Greet a neighbor, shop at the market and find your way around Tutuila. English support throughout."
+  }
+ },
+ "ids": {
+  "lessonPrefix": "sm:",
+  "activity": "core60:{code}:{native}:{module}:{n}",
+  "legacyActivityPrefixes": [],
+  "mission": "scenario_version_{module}_lesson_{n}_{missionCode}_v1",
+  "missionCode": "sm",
+  "storageNamespace": "sm",
+  "legacyUnscopedStorage": false
+ },
+ "phrases": {
+  "register": "singular",
+  "soundCheckWord": "talofa",
+  "soundCheckSentence": "Talofa, o ā mai oe?",
+  "voicePreview": "Talofa lava.",
+  "partnerPreview": "Talofa! O ai lou igoa?",
+  "clarification": "Faʻamolemole, toe fai mai.",
+  "greeting": "Talofa",
+  "paceCommands": {
+   "slower": [
+    "tautala lemu"
+   ],
+   "normal": [
+    "pei ona masani ai"
+   ],
+   "faster": [
+    "tautala vave"
+   ],
+   "simpler": [
+    "upu faigofie"
+   ]
+  }
+ },
+ "prompts": {
+  "languageName": "Samoan",
+  "replyInstruction": "Reply in Samoan.",
+  "scriptNote": "Keep macrons and the faʻailoga liliu (ʻ).",
+  "varietyNote": "Use everyday Samoan as written in American Samoa."
+ },
+ "contentChecks": {
+  "targetMarkers": "ʻ|[āēīōū]|\\b(talofa|mai|lenei|lona|latou|tatou|faʻa|lou|oe|aua)\\b",
+  "nativeMarkers": {
+   "en": "\\b(the|and|with|is|are|use|form|verb|command|stem|change|to|of|it|in|for|this|when|means|your|as|say|not|he|his|her|used|usually|often|like|after|before|also|only|than)\\b"
+  },
+  "infinitivePattern": "",
+  "pronounFirstPattern": ""
+ },
+ "features": {
+  "speaking": "none",
+  "speakingMissions": false,
+  "partnerChat": false,
+  "onlineTutor": false,
+  "verbsTab": false,
+  "placementGame": false,
+  "kanaPad": false,
+  "verbGames": false,
+  "handwriting": true
+ }
+}

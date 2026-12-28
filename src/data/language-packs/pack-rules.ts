@@ -13,3 +13,9 @@ import type { LanguagePack } from "./types.ts";
 export function followsPackRules(pack: LanguagePack | null | undefined): boolean {
   return !!pack && pack.status.availability !== "online" && !pack.ids.legacyUnscopedStorage;
 }
+
+/** Text practice stays available independently of the recording release. */
+export function isTextPreview(pack: LanguagePack | null | undefined): boolean {
+  return !!pack && (pack.status.availability === "draft" || pack.status.speakAvailability === "hidden") && pack.audio.coverage === "none" &&
+    !pack.speech.tts.deviceVoice && !pack.speech.partnerVoice.available && !pack.speech.remoteFallback;
+}

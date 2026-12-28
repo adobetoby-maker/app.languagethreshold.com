@@ -24,6 +24,7 @@ import {
 import { useLessonContent } from "@/lib/lesson-content";
 import { pickContentPassage } from "@/lib/lesson-content-core";
 import { languageTag } from "@/lib/lesson-words-core";
+import { isTextPreview } from "@/data/language-packs/pack-rules";
 import { packFor } from "@/data/language-packs/registry";
 import { cn } from "@/lib/utils";
 import { currentTutorLesson } from "@/lib/lesson-tutor-context";
@@ -299,7 +300,9 @@ export function LessonReader({
           </span>
         </div>
         <p className="lt-native-reading-hint">
-          Connect the meaning. Listen, notice, and read aloud.
+          {isTextPreview(catalogPack)
+            ? "Text preview · Read the sentence aloud and check its meaning."
+            : "Connect the meaning. Listen, notice, and read aloud."}
         </p>
         <article className="lt-native-reading-card" aria-label="Lesson phrase">
           <p className="lt-native-reading-language">{language}</p>
@@ -315,14 +318,16 @@ export function LessonReader({
             )}
           </p>
           {translationAvailable && <p className="lt-native-reading-translation">{line.en}</p>}
-          <div className="flex gap-2">
-            <button onClick={() => play(1)}>
-              <Volume2 size={20} /> Listen
-            </button>
-            <button onClick={() => play(0.7)}>
-              <Turtle size={20} aria-hidden /> Slow
-            </button>
-          </div>
+          {!isTextPreview(catalogPack) && (
+            <div className="flex gap-2">
+              <button onClick={() => play(1)}>
+                <Volume2 size={20} /> Listen
+              </button>
+              <button onClick={() => play(0.7)}>
+                <Turtle size={20} aria-hidden /> Slow
+              </button>
+            </div>
+          )}
         </article>
         <div className="lt-native-reading-actions">
           <button

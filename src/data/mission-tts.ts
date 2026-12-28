@@ -2,13 +2,15 @@ import { PACKS, type LanguagePack } from "./language-packs/registry.ts";
 
 export type MissionPartnerVersion = "woman" | "man";
 
-/** Language families the cloud voice route serves: every registered pack's voice language. */
+// Keep text-only courses out of the voice route, including direct locale requests.
+const VOICE_PACKS = PACKS.filter((pack) => pack.status.speakAvailability !== "hidden");
+
 function ttsFamilies(): Set<string> {
-  return new Set(PACKS.map((pack) => languageFamily(pack.speech.tts.languageCode)));
+  return new Set(VOICE_PACKS.map((pack) => languageFamily(pack.speech.tts.languageCode)));
 }
 
 /** Display names of the languages the cloud voice route serves, derived from the registry. */
-export const MISSION_TTS_SUPPORTED_LANGUAGES: readonly string[] = PACKS.map((pack) => pack.name);
+export const MISSION_TTS_SUPPORTED_LANGUAGES: readonly string[] = VOICE_PACKS.map((pack) => pack.name);
 
 export type MissionTtsLanguage = string;
 
@@ -32,7 +34,7 @@ const VOICE_PREFIX = "google:";
 /** The registered pack that speaks a locale's language family, or null. */
 export function packForVoiceLocale(locale: string): LanguagePack | null {
   const family = languageFamily(locale);
-  return PACKS.find((pack) => languageFamily(pack.speech.tts.languageCode) === family) ?? null;
+  return VOICE_PACKS.find((pack) => languageFamily(pack.speech.tts.languageCode) === family) ?? null;
 }
 
 /**

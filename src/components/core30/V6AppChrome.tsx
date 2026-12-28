@@ -9,7 +9,9 @@ import {
   usePracticeSettings,
   useTodayPracticeSeconds,
 } from "@/hooks/use-practice-time";
-import { LESSON_MODES, type LessonModeId } from "./LessonWorkspaceChrome";
+import { packFor } from "@/data/language-packs/registry";
+import { isTextPreview } from "@/data/language-packs/pack-rules";
+import { TEXT_MODES, LESSON_MODES, type LessonModeId } from "./LessonWorkspaceChrome";
 import { useApp } from "@/state/app-state";
 import { useAuth } from "@/state/auth-state";
 import { getModule } from "@/data/modules";
@@ -106,11 +108,13 @@ export function V6Dock({
   active,
   onSelect,
   onSpeak,
+  textOnly = false,
   driveOpen,
 }: {
   active: V6Destination | null;
   onSelect: (mode: V6Destination) => void;
   onSpeak?(): void;
+  textOnly?: boolean;
   driveOpen?: boolean;
 }) {
   const [ready, setReady] = useState(false);
@@ -121,8 +125,8 @@ export function V6Dock({
     <div className="lt-v6-bottom">
       {modes.some((id) => id === active) && (
         <nav className="lt-v6-study-modes" aria-label="Lesson practice modes">
-          {modes.map((id) => {
-            const mode = LESSON_MODES.find((item) => item.id === id)!;
+          {(textOnly ? TEXT_MODES : LESSON_MODES).map((mode) => {
+            const { id } = mode;
             return (
               <button
                 disabled={!ready}
@@ -141,14 +145,18 @@ export function V6Dock({
         </nav>
       )}
       <div inert={!ready}>
-        <V4StudySpeakBar
-          chatting={!studying}
-          speaking={driveOpen}
-          onStudy={() => onSelect("study")}
-          onSpeak={onSpeak}
-          onChat={() => onSelect("speak")}
-          testPrefix="v6"
-        />
+        {textOnly && modes.some((id) => id === active) ? (
+          <p className="pb-2 text-center text-xs text-muted-foreground">Text preview · Audio and chat are unavailable</p>
+        ) : (
+          <V4StudySpeakBar
+            chatting={!studying}
+            speaking={driveOpen}
+            onStudy={() => onSelect("study")}
+            onSpeak={onSpeak}
+            onChat={textOnly ? undefined : () => onSelect("speak")}
+            testPrefix="v6"
+          />
+        )}
       </div>
     </div>
   );
@@ -158,6 +166,7 @@ export function V6Dock({
 export function V6AppNavigation() {
   const { state, dispatch, profileReadyUserId } = useApp();
   const { user, loading } = useAuth();
+  const textOnly = isTextPreview(packFor(state.selectedLanguage));
   const { lesson: speakingLesson } = useSpeak();
   const tutor = useTutor();
   const { dueCardsForLanguage } = useFlashcards();
@@ -265,6 +274,7 @@ export function V6AppNavigation() {
   }, [dispatch]);
   function select(destination: V6Destination | "drive") {
     if (destination === "drive") {
+      if (textOnly) return;
       if (state.activeModuleId) {
         const params = new URLSearchParams(window.location.search);
         const linked =
@@ -366,10 +376,11 @@ export function V6AppNavigation() {
                 : null
         }
         onSelect={select}
-        onSpeak={() => select("drive")}
+        textOnly={textOnly}
+        onSpeak={textOnly ? undefined : () => select("drive")}
         driveOpen={Boolean(driveSource)}
       />
-      {driveContext && (
+      {driveContext && !textOnly && (
         <Suspense fallback={null}>
           <DriveMode
             open

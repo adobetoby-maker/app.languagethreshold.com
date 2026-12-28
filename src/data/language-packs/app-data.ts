@@ -24,6 +24,7 @@ import app_ja from "./app/ja.json" with { type: "json" };
 import app_ko from "./app/ko.json" with { type: "json" };
 import app_ps from "./app/ps.json" with { type: "json" };
 import app_pt from "./app/pt.json" with { type: "json" };
+import app_sm from "./app/sm.json" with { type: "json" };
 import app_zh from "./app/zh.json" with { type: "json" };
 
 /** Labels of the six reference-table persons (s1 = first singular … p3 = third plural). */
@@ -200,6 +201,7 @@ const FILES: readonly AppOverlayFile[] = [
   app_ko,
   app_ps,
   app_pt,
+  app_sm,
   app_zh,
 ] as readonly AppOverlayFile[];
 

@@ -4,14 +4,13 @@
 
 import { answerVariants, normalizeAnswer } from "./lesson-practice.ts";
 import { isCorrectTypedAnswer, isLatinScript, normalizeScriptAnswer } from "./lesson-words-core.ts";
+import { isTextPreview } from "../data/language-packs/pack-rules.ts";
 import { PACKS, type LanguagePack } from "../data/language-packs/registry.ts";
 
-/**
- * Languages the handwriting reader (src/fns/handwriting-read.functions.ts) accepts: every
- * registered language pack, by its English name (the name the reader prompt uses). Derived from
- * the pack registry, never a hand-kept list.
- */
-export const HANDWRITING_READ_LANGUAGES = PACKS.map((pack) => pack.name) as [string, ...string[]];
+/** The server reads registered languages by name. Self-checked text previews stay local. */
+export const HANDWRITING_READ_LANGUAGES = PACKS.filter(
+  (pack) => !isTextPreview(pack) || pack.speech.handwriting.mode !== "self-check",
+).map((pack) => pack.name) as [string, ...string[]];
 
 export type HandwritingReadLanguage = string;
 

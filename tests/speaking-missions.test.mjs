@@ -7,6 +7,7 @@ import {
   encodeGoogleVoicePreference,
   googleVoicesForLocale,
   isMissionTtsSpeed,
+  isSupportedGoogleTtsLocale,
   MISSION_TTS_SPEEDS,
   MISSION_TTS_SUPPORTED_LANGUAGES,
   recommendedGoogleVoices,
@@ -430,8 +431,8 @@ test("mission lookup fails closed for unknown versions", () => {
   assert.equal(findSpeakingMission("scenario_version_unknown_es_v1"), null);
 });
 
-test("Google TTS supports every registered learner language", () => {
-  // Derived from the language-pack registry (every pack's voice language), in registry order.
+test("Google TTS serves voice-enabled languages and excludes the Samoan text preview", () => {
+  assert.equal(isSupportedGoogleTtsLocale("sm-AS"), false);
   assert.deepEqual([...MISSION_TTS_SUPPORTED_LANGUAGES].sort(), [
     "Chinese",
     "English",

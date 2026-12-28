@@ -41,8 +41,11 @@ export const LESSON_MODES = [
   { id: "say", label: "Say it", Icon: Mic, why: "Use the words out loud in a short role-play." },
 ] as const;
 
+export const TEXT_MODES = LESSON_MODES.filter(({ id }) => id !== "hear" && id !== "say");
+
 /** Shared by real lessons and the public layout preview. No curriculum or progress writes. */
 export function LessonWorkspaceHeader({
+  textOnly = false,
   courseTitle,
   lessonTitle,
   lessonLabel,
@@ -53,6 +56,7 @@ export function LessonWorkspaceHeader({
   onMore,
   navigation,
 }: {
+  textOnly?: boolean;
   courseTitle: string;
   lessonTitle: string;
   lessonLabel: string;
@@ -142,8 +146,8 @@ export function LessonWorkspaceHeader({
           <Info aria-hidden="true" className="h-5 w-5" />
         </button>
       </div>
-      <div className="mt-3 grid grid-cols-6 gap-1.5" role="group" aria-label="Opened lesson modes">
-        {LESSON_MODES.map(({ id, label }) => (
+      <div className={cn("mt-3 grid gap-1.5", textOnly ? "grid-cols-4" : "grid-cols-6")} role="group" aria-label="Opened lesson modes">
+        {(textOnly ? TEXT_MODES : LESSON_MODES).map(({ id, label }) => (
           <span
             key={id}
             title={`${label}: ${opened.includes(id) ? "opened" : "not opened"}`}
@@ -197,6 +201,7 @@ export function LessonWorkspaceHeader({
 }
 
 export function LessonModeBar({
+  textOnly = false,
   active,
   opened,
   onSelect,
@@ -205,6 +210,7 @@ export function LessonModeBar({
 }: {
   active: LessonModeId;
   opened: readonly LessonModeId[];
+  textOnly?: boolean;
   onSelect: (id: LessonModeId) => void;
   navRef?: Ref<HTMLElement>;
   children?: ReactNode;
@@ -214,9 +220,10 @@ export function LessonModeBar({
       ref={navRef}
       aria-label="Ways of learning this lesson"
       data-testid="lesson-section-nav"
+      style={textOnly ? { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" } : undefined}
       className="lt-core60-section-nav lt-lesson-mode-bar"
     >
-      {LESSON_MODES.map(({ id, label, Icon }) => (
+      {(textOnly ? TEXT_MODES : LESSON_MODES).map(({ id, label, Icon }) => (
         <button
           key={id}
           type="button"

@@ -3,9 +3,10 @@ import { financeLesson } from "@/data/finance";
 import {
   LessonWorkspaceHeader,
   LessonModeBar,
+  TEXT_MODES,
   LESSON_MODES,
 } from "@/components/core30/LessonWorkspaceChrome";
-import { followsPackRules } from "@/data/language-packs/pack-rules";
+import { followsPackRules, isTextPreview } from "@/data/language-packs/pack-rules";
 import { getModule } from "@/data/modules";
 import { CoreVerbPracticeCard } from "@/components/verbs/CoreVerbPracticeCard";
 import { PlaceDirectionsGame } from "@/components/games/PlaceDirectionsGame";
@@ -924,9 +925,12 @@ function OwnedLessonRunner({
     .filter(({ step }) => !["reader", "wordMatch", "speak"].includes(step.tab));
   const speakInstruction =
     lesson.steps[speakStep]?.instruction ?? "Say the lesson's words out loud in a short role-play.";
-  const sectionIndex = SECTIONS.findIndex((s) => s.id === section);
-  const activeDef = SECTIONS[sectionIndex];
-  const nextDef = SECTIONS[sectionIndex + 1];
+  const textOnly = isTextPreview(packFor(state.selectedLanguage));
+  const availableSections: readonly SectionDef[] = textOnly ? TEXT_MODES : SECTIONS;
+  // Saved links to unavailable modes still show the text-only explanation.
+  const sectionIndex = availableSections.findIndex((s) => s.id === section);
+  const activeDef = SECTIONS.find((s) => s.id === section)!;
+  const nextDef = availableSections[sectionIndex + 1];
   const inKit = KIT_SECTIONS.includes(section);
 
   useEffect(() => {
@@ -1535,7 +1539,7 @@ function OwnedLessonRunner({
   const panelHeader = (def: SectionDef, n: number) => (
     <header>
       <p className="text-xs font-medium text-muted-foreground">
-        Step {n} of {SECTIONS.length}
+        {n > 0 && n <= availableSections.length && `Step ${n} of ${availableSections.length}`}
       </p>
       <h4 className="mt-0.5 font-display text-lg font-semibold text-foreground">{def.label}</h4>
       <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{def.why}</p>
@@ -1546,6 +1550,7 @@ function OwnedLessonRunner({
   return (
     <div className="lt-lesson-workspace-active space-y-4" data-lesson-mode={section}>
       <LessonWorkspaceHeader
+        textOnly={textOnly}
         courseTitle={getModule(moduleId)?.name ?? "Your course"}
         lessonTitle={lesson.title}
         lessonLabel={`${core60StageName(moduleId) ? `${core60StageName(moduleId)} · ` : ""}Lesson ${lesson.n} · ${totalMin} min`}
@@ -1557,6 +1562,7 @@ function OwnedLessonRunner({
         navigation={lessonButtons("top")}
       />
       <LessonModeBar
+        textOnly={textOnly}
         navRef={navRef}
         active={section}
         opened={SECTIONS.filter(({ id }) => Boolean(wayVisitAt(lessonLog, id))).map(({ id }) => id)}
@@ -1785,7 +1791,10 @@ function OwnedLessonRunner({
 
       <section data-testid="lesson-section-say" hidden={section !== "say"} className={panelClass}>
         {panelHeader(SECTIONS[5], 6)}
-        {section === "say" && (
+        {section === "say" && textOnly && (
+          <p>Try this aloud on your own. {speakInstruction} Voice feedback is unavailable in this preview.</p>
+        )}
+        {section === "say" && !textOnly && (
           <LessonSpeakingPractice
             key={`${moduleId}:${lesson.n}:${state.selectedLanguage}:${state.nativeLanguage}`}
             instruction={speakInstruction}

@@ -4,5 +4,6 @@ import pack_es from "./es.json" with { type: "json" };
 import pack_fr from "./fr.json" with { type: "json" };
 import pack_it from "./it.json" with { type: "json" };
 import pack_ja from "./ja.json" with { type: "json" };
+import pack_sm from "./sm.json" with { type: "json" };
 
-export const BUNDLED_PACKS: readonly unknown[] = [pack_es, pack_fr, pack_it, pack_ja];
+export const BUNDLED_PACKS: readonly unknown[] = [pack_es, pack_fr, pack_it, pack_ja, pack_sm];

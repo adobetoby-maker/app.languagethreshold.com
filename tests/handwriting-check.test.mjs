@@ -112,5 +112,6 @@ test("the supported language list matches the reader and rejects others", () => 
   assert.equal(HANDWRITING_READ_LANGUAGES.length, 10);
   assert.equal(isHandwritingReadLanguage("Spanish"), true);
   assert.equal(isHandwritingReadLanguage("Pashto"), true);
+  assert.equal(isHandwritingReadLanguage("Samoan"), false);
   assert.equal(isHandwritingReadLanguage("Klingon"), false);
 });

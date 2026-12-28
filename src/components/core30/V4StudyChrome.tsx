@@ -13,13 +13,13 @@ export function V4StudySpeakBar({
   speaking?: boolean;
   onStudy(): void;
   onSpeak?(): void;
-  onChat(): void;
+  onChat?(): void;
   testPrefix?: string;
 }) {
   return (
     <nav
       className="lt-v4-study-speak"
-      aria-label={onSpeak ? "Study, Speak and Chat" : "Study and Chat"}
+      aria-label={!onChat ? "Study" : onSpeak ? "Study, Speak and Chat" : "Study and Chat"}
     >
       <button
         type="button"
@@ -39,14 +39,16 @@ export function V4StudySpeakBar({
           <Headphones size={21} aria-hidden /> Speak
         </button>
       )}
-      <button
-        type="button"
-        data-testid={`${testPrefix}-nav-chat`}
-        aria-current={chatting && !speaking ? "page" : undefined}
-        onClick={onChat}
-      >
-        <MessagesSquare size={23} fill="currentColor" aria-hidden /> Chat
-      </button>
+      {onChat && (
+        <button
+          type="button"
+          data-testid={`${testPrefix}-nav-chat`}
+          aria-current={chatting && !speaking ? "page" : undefined}
+          onClick={onChat}
+        >
+          <MessagesSquare size={23} fill="currentColor" aria-hidden /> Chat
+        </button>
+      )}
     </nav>
   );
 }

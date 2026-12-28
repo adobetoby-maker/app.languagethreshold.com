@@ -347,7 +347,9 @@ export function languageCode(language: string): string {
 
 /** True when every letter in the text is Latin script (digits and punctuation are ignored). */
 export function isLatinScript(text: string): boolean {
-  return !/(?!\p{Script=Latin})\p{L}/u.test(text);
+  // Modifier letters used for glottal stops have the Unicode Common script. Keep them
+  // on the pack-aware Latin grading path so apostrophe variants normalize consistently.
+  return !/(?!\p{Script=Latin}|[ʻʼ])\p{L}/u.test(text);
 }
 
 const HAN_KANA_HANGUL = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;

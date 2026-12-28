@@ -70,7 +70,7 @@ test("French and Italian ship in every build: native bundled packs with their ca
   assert.equal(isBundledPack(ja), true);
 });
 
-test("a QA build (VITE_LT_QA=1) registers the same packs as a normal build", () => {
+test("Samoan is listed in the normal and QA catalogs", () => {
   const script = `
     const r = await import(${JSON.stringify(new URL("../src/data/language-packs/registry.ts", import.meta.url).href)});
     const c = await import(${JSON.stringify(new URL("../src/data/language-packs/catalog.ts", import.meta.url).href)});
@@ -88,6 +88,7 @@ test("a QA build (VITE_LT_QA=1) registers the same packs as a normal build", () 
   );
   assert.deepEqual(out.fr, ["native", true, true]);
   assert.deepEqual(out.it, ["native", true]);
+  assert.equal(listedPacks(false).some((p) => p.code === "sm"), true);
   assert.deepEqual(out.listed, listedPacks(false).map((p) => p.code).sort());
 });
 

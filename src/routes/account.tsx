@@ -38,14 +38,6 @@ export const Route = createFileRoute("/account")({
   }),
 });
 
-// Stripe payment links
-const ANNUAL_LINK = import.meta.env.VITE_STRIPE_PRICE_ANNUAL
-  ? null
-  : "https://buy.stripe.com/bJe7sN2Dx29v0vD76mbfO09";
-const MONTHLY_LINK = import.meta.env.VITE_STRIPE_PRICE_MONTHLY
-  ? null
-  : "https://buy.stripe.com/14A9AVemfg0l1zH8aqbfO08";
-
 const CANCEL_REASONS = [
   { id: "too_busy", label: "Time — life got busy" },
   { id: "wrong_content", label: "Not the vocab area I needed" },
@@ -244,9 +236,6 @@ function AccountPage() {
     await refresh();
   }
 
-  const giftLink =
-    ANNUAL_LINK ?? `${typeof window !== "undefined" ? window.location.origin : ""}/pricing`;
-
   return (
     <>
       {showCancel && (
@@ -379,16 +368,14 @@ function AccountPage() {
             <div className="px-5 py-4">
               <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
                 Give someone a year of Language Threshold — great for a coworker, spouse, or anyone
-                learning Spanish on the job.
+                learning Spanish on the job. Email us and we'll set it up for them.
               </p>
               <a
-                href={giftLink}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:support@languagethreshold.com?subject=Gift%20a%20subscription"
                 className="inline-flex items-center gap-2 rounded-lg border border-violet-500/40 bg-violet-500/8 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-violet-400 hover:opacity-80 transition-opacity"
               >
                 <Gift className="h-3 w-3" />
-                Send a gift link →
+                Ask about a gift →
               </a>
             </div>
           </section>

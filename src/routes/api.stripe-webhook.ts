@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { audit, sendTeamEmail, teamAdminClient } from "@/lib/team-server";
 import { fulfillDocumentSession, fulfillDocumentInvoice } from "@/lib/document-billing-server";
+import { isWorking, openCourseSubscriptions } from "@/lib/individual-subscription-server";
 import { syncTeamSubscription } from "@/lib/team-subscription";
 
 async function getSupabaseAdmin() {
@@ -26,6 +27,27 @@ async function updateProfileData(userId: string, patch: Record<string, unknown>)
 
 function customerId(raw: Stripe.Subscription["customer"]): string | undefined {
   return typeof raw === "string" ? raw : undefined;
+}
+
+function planPatch(sub: Stripe.Subscription) {
+  const primaryItem = sub.items.data[0];
+  return {
+    subscription_status: sub.status,
+    subscription_id: sub.id,
+    period_end: primaryItem?.current_period_end ?? null,
+    price_id: primaryItem?.price?.id ?? null,
+    cancel_at_period_end: sub.cancel_at_period_end,
+    ...(customerId(sub.customer) ? { stripe_customer_id: customerId(sub.customer) } : {}),
+  };
+}
+
+/** Someone who was billed twice keeps access when one of the two plans ends or fails. */
+async function otherWorkingPlan(stripe: Stripe, userId: string) {
+  const db = teamAdminClient();
+  const { data, error } = await db.auth.admin.getUserById(userId);
+  if (error && error.status !== 404) throw error;
+  if (!data?.user) return undefined;
+  return (await openCourseSubscriptions(stripe, db, data.user)).own.find(isWorking);
 }
 
 function invoiceSubscriptionId(inv: Stripe.Invoice) {
@@ -184,17 +206,10 @@ export const Route = createFileRoute("/api/stripe-webhook")({
               if (await syncTeamSubscription(sub)) break;
               const userId = sub.metadata?.userId;
               if (userId) {
-                const primaryItem = sub.items.data[0];
-                await updateProfileData(userId, {
-                  subscription_status: sub.status,
-                  subscription_id: sub.id,
-                  period_end: primaryItem?.current_period_end ?? null,
-                  price_id: primaryItem?.price?.id ?? null,
-                  cancel_at_period_end: sub.cancel_at_period_end,
-                  ...(customerId(sub.customer)
-                    ? { stripe_customer_id: customerId(sub.customer) }
-                    : {}),
-                });
+                const plan = isWorking(sub)
+                  ? sub
+                  : ((await otherWorkingPlan(stripe, userId)) ?? sub);
+                await updateProfileData(userId, planPatch(plan));
               }
               break;
             }
@@ -204,7 +219,11 @@ export const Route = createFileRoute("/api/stripe-webhook")({
               if (await syncTeamSubscription(sub)) break;
               const userId = sub.metadata?.userId;
               if (userId) {
-                await updateProfileData(userId, { subscription_status: "canceled" });
+                const plan = await otherWorkingPlan(stripe, userId);
+                await updateProfileData(
+                  userId,
+                  plan ? planPatch(plan) : { subscription_status: "canceled" },
+                );
               }
               break;
             }
@@ -214,7 +233,11 @@ export const Route = createFileRoute("/api/stripe-webhook")({
               if (await syncTeamSubscription(sub)) break;
               const userId = sub.metadata?.userId;
               if (userId) {
-                await updateProfileData(userId, { subscription_status: "paused" });
+                const plan = await otherWorkingPlan(stripe, userId);
+                await updateProfileData(
+                  userId,
+                  plan ? planPatch(plan) : { subscription_status: "paused" },
+                );
               }
               break;
             }

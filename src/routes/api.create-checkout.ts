@@ -2,9 +2,7 @@ import { hasActivePlan } from "@/lib/active-plan";
 import { applePlan } from "@/lib/apple-billing/access";
 import { configuredIndividualPriceIds, INDIVIDUAL_PRICES } from "@/lib/individual-pricing";
 import {
-  closeOlderCheckouts,
-  createLearnerCustomer,
-  learnerCustomers,
+  keepOnlyThisCheckout,
   PLAN_EXISTS,
   refuseSecondSubscription,
 } from "@/lib/individual-subscription-server";
@@ -71,9 +69,7 @@ export const Route = createFileRoute("/api/create-checkout")({
               throw new TeamOperationError("Family monthly checkout is not configured yet.", 503);
             }
           }
-          const customers = await learnerCustomers(stripe, db, user);
-          await refuseSecondSubscription(stripe, user.id, customers.ids);
-          const customer = customers.own ?? (await createLearnerCustomer(stripe, user));
+          await refuseSecondSubscription(stripe, db, user);
           const origin = new URL(request.url).origin;
           const session = await stripe.checkout.sessions.create({
             mode: "subscription",
@@ -83,19 +79,17 @@ export const Route = createFileRoute("/api/create-checkout")({
             line_items: [{ price: prepared.data.priceId, quantity: 1 }],
             subscription_data: { trial_period_days: 7, metadata: { userId: user.id } },
             client_reference_id: user.id,
-            customer,
+            customer_email: user.email,
             success_url: `${origin}/subscribe/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${origin}/pricing`,
             metadata: { userId: user.id },
           });
-          const closed = await closeOlderCheckouts(stripe, customer, session);
+          const onlyPage = await keepOnlyThisCheckout(stripe, user.id, session);
           // An older payment page may have been paid while this one was being made.
-          await refuseSecondSubscription(stripe, user.id, [
-            ...new Set([...customers.ids, customer]),
-          ]);
-          if (!closed)
+          await refuseSecondSubscription(stripe, db, user);
+          if (!onlyPage)
             throw new TeamOperationError(
-              "Another checkout for this account is still finishing. Wait a minute, then refresh this page before trying again.",
+              "Checkout is already open in another tab. Finish it there, or wait a minute and try again.",
               409,
             );
           return json({ url: session.url });

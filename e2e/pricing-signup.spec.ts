@@ -310,11 +310,15 @@ test("a buyer who already has a plan is told why checkout did not open", async (
   await expect(page).toHaveURL(/\/pricing#?$/);
 });
 
-test("Switch to annual never opens a second subscription", async ({ page }) => {
+test("Switch to annual and Gift never open a second subscription", async ({ page }) => {
   await standIns(page, { plan: "active" });
   await page.goto("/account" + signedInHash());
-  const link = page.getByRole("link", { name: /ask to switch/i });
-  await expect(link).toHaveAttribute("href", /^mailto:support@languagethreshold\.com\?subject=/);
+  for (const name of [/ask to switch/i, /ask about a gift/i])
+    await expect(page.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      /^mailto:support@languagethreshold\.com\?subject=/,
+    );
+  await expect(page.locator('a[href*="buy.stripe.com"]')).toHaveCount(0);
 });
 
 test("the Junior plan waits for a press, because the app cannot tell if it was already bought", async ({

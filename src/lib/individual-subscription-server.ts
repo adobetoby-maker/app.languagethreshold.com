@@ -1,69 +1,57 @@
-import { createHash } from "node:crypto";
-import type { User } from "@supabase/supabase-js";
 import type Stripe from "stripe";
 import { configuredIndividualPriceIds } from "@/lib/individual-pricing";
 import { TeamOperationError, type TeamDb } from "@/lib/team-server";
 
+// The live Stripe key is restricted. Everything here uses permissions checkout already needs
+// (Checkout Sessions, Subscriptions, Prices); it must not call the Customers API.
+
 const ENDED = ["canceled", "incomplete_expired"];
-const WORKING = ["active", "trialing"];
+type Learner = { id: string; email?: string };
 
 export const PLAN_EXISTS =
   "Your account already has a plan, so we didn't open checkout. You have not been charged. To change your plan, email support@languagethreshold.com.";
+export const PLAN_NOT_UNLOCKED =
+  "You already have a paid plan, so we didn't open a second one. If the app hasn't unlocked it in a few minutes, email support@languagethreshold.com and we'll fix it.";
 export const PAYMENT_NEEDS_FIXING =
-  "You already have a subscription, but its payment needs fixing, so we didn't open a second one. You have not been charged again. Email support@languagethreshold.com and we'll help.";
+  "You already have a subscription, but its payment needs fixing, so we didn't open a second one. Email support@languagethreshold.com and we'll help.";
 export const PAID_WITH_THIS_EMAIL =
-  "A plan is already being paid for with your email address, so we didn't open a second one. You have not been charged. Email support@languagethreshold.com and we'll connect it to this account.";
+  "A plan is already being paid for with your email address, so we didn't open a second one. Email support@languagethreshold.com and we'll connect it to this account.";
 
-const productId = (price: Stripe.Price) =>
-  typeof price.product === "string" ? price.product : price.product.id;
+export const isWorking = (sub: Stripe.Subscription) => ["active", "trialing"].includes(sub.status);
+const idOf = (ref: string | { id: string } | null | undefined) =>
+  typeof ref === "string" ? ref : ref?.id;
 
-/** Every Stripe customer that could hold this learner's plan. */
-export async function learnerCustomers(stripe: Stripe, db: TeamDb, user: User) {
-  const [{ data: profile, error }, byEmail] = await Promise.all([
+/**
+ * Course subscriptions Stripe could still bill for this learner. Stripe is the record of what is
+ * being billed; our own copy can lag or miss a purchase.
+ */
+export async function openCourseSubscriptions(stripe: Stripe, db: TeamDb, user: Learner) {
+  const [{ data: profile, error }, paid] = await Promise.all([
     db.from("profiles").select("data").eq("id", user.id).maybeSingle(),
-    stripe.customers.list({ email: user.email, limit: 100 }),
+    user.email
+      ? stripe.checkout.sessions.list({
+          customer_details: { email: user.email },
+          status: "complete",
+          limit: 100,
+        })
+      : null,
   ]);
   if (error) throw error;
   const saved = (profile?.data as Record<string, unknown> | null)?.stripe_customer_id;
-  return {
-    ids: [
-      ...new Set([
-        ...(typeof saved === "string" ? [saved] : []),
-        ...byEmail.data.map((customer) => customer.id),
-      ]),
-    ],
-    // Only one made for this account. A shared email can also belong to a team's billing record.
-    own: byEmail.data.find((customer) => customer.metadata?.userId === user.id)?.id,
-  };
-}
-
-/** One Stripe customer per account, even when two tabs ask at the same moment. */
-export async function createLearnerCustomer(stripe: Stripe, user: User) {
-  const key = createHash("sha256").update(`${user.id}:${user.email}`).digest("hex");
-  const customer = await stripe.customers.create(
-    { email: user.email, metadata: { userId: user.id } },
-    { idempotencyKey: `individual-customer:${key}` },
+  const customers = new Set(
+    [saved, ...(paid?.data ?? []).map((session) => idOf(session.customer))].filter(
+      (id): id is string => typeof id === "string",
+    ),
   );
-  return customer.id;
-}
-
-/**
- * Stripe is the record of what is being billed; our own copy can lag or miss a purchase. Any
- * course subscription that has not ended blocks a second one, including one with a failed payment.
- */
-export async function refuseSecondSubscription(
-  stripe: Stripe,
-  userId: string,
-  customerIds: string[],
-) {
   const lists = await Promise.all(
-    customerIds.map((customer) =>
+    [...customers].map((customer) =>
       stripe.subscriptions
         .list({ customer, status: "all", limit: 100 })
         .then((list) => list.data)
-        .catch((error: { code?: string }) => {
-          if (error?.code === "resource_missing") return [];
-          throw error;
+        .catch((failure: { code?: string }) => {
+          // A customer deleted in Stripe has nothing left to bill.
+          if (failure?.code === "resource_missing") return [];
+          throw failure;
         }),
     ),
   );
@@ -76,43 +64,67 @@ export async function refuseSecondSubscription(
         !sub.metadata?.organizationId &&
         !sub.metadata?.documentPurchase,
     );
-  const own = open.filter((sub) => sub.metadata?.userId === userId);
-  if (own.length)
-    throw new TeamOperationError(
-      own.some((sub) => WORKING.includes(sub.status)) ? PLAN_EXISTS : PAYMENT_NEEDS_FIXING,
-      409,
-    );
+  const own = open.filter((sub) => sub.metadata?.userId === user.id);
   // Bought through a payment link, or under an earlier account with this email. Junior is sold by
   // payment link too, so compare the product.
-  if (!open.length) return;
+  const unclaimed = open.filter((sub) => sub.metadata?.userId !== user.id);
+  if (!unclaimed.length) return { own, sameEmail: [] };
   const prices = await Promise.all(
     configuredIndividualPriceIds().map((id) => stripe.prices.retrieve(id)),
   );
-  const products = new Set(prices.map(productId));
-  if (open.some((sub) => sub.items.data.some((item) => products.has(productId(item.price)))))
-    throw new TeamOperationError(PAID_WITH_THIS_EMAIL, 409);
+  const products = new Set(prices.map((price) => idOf(price.product)));
+  return {
+    own,
+    sameEmail: unclaimed.filter((sub) =>
+      sub.items.data.some((item) => products.has(idOf(item.price.product))),
+    ),
+  };
+}
+
+/** Any course subscription that has not ended blocks a second one, even with a failed payment. */
+export async function refuseSecondSubscription(stripe: Stripe, db: TeamDb, user: Learner) {
+  const { own, sameEmail } = await openCourseSubscriptions(stripe, db, user);
+  const found = own.length ? own : sameEmail;
+  if (!found.length) return;
+  if (!found.some(isWorking)) throw new TeamOperationError(PAYMENT_NEEDS_FIXING, 409);
+  throw new TeamOperationError(own.length ? PLAN_NOT_UNLOCKED : PAID_WITH_THIS_EMAIL, 409);
 }
 
 /**
- * Leaves only the newest payment page open, so two tabs cannot both be paid. False means an older
- * page could still be, or has just been, paid.
+ * Leaves one payment page open per learner, so two tabs cannot both be paid. False means this page
+ * must not be handed over: another one is newer, or is being paid right now.
  */
-export async function closeOlderCheckouts(
+export async function keepOnlyThisCheckout(
   stripe: Stripe,
-  customer: string,
+  userId: string,
   session: Stripe.Checkout.Session,
 ) {
-  const open = await stripe.checkout.sessions.list({ customer, status: "open", limit: 100 });
-  const older = open.data.filter(
+  const others: Stripe.Checkout.Session[] = [];
+  for await (const other of stripe.checkout.sessions.list({ status: "open", limit: 100 }))
+    if (
+      other.id !== session.id &&
+      other.client_reference_id === userId &&
+      other.mode === "subscription" &&
+      !other.metadata?.organizationId &&
+      !other.metadata?.documentPurchase
+    )
+      others.push(other);
+  // `created` is in whole seconds and ids are random, so the id only breaks ties. What matters is
+  // that both tabs agree which page stays open.
+  const newerExists = others.some(
     (other) =>
-      other.created < session.created ||
-      (other.created === session.created && other.id < session.id),
+      other.created > session.created ||
+      (other.created === session.created && other.id > session.id),
   );
+  if (newerExists) {
+    await stripe.checkout.sessions.expire(session.id);
+    return false;
+  }
   const closed = await Promise.all(
-    older.map(async (other) => {
+    others.map(async (other) => {
       const now = await stripe.checkout.sessions
         .expire(other.id)
-        // Another tab may have closed it first, which is just as good.
+        // The other tab may have closed it first, which is just as good.
         .catch(() => stripe.checkout.sessions.retrieve(other.id));
       return now.status === "expired";
     }),

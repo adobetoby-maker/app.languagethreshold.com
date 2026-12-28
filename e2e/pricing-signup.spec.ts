@@ -298,6 +298,50 @@ test("a wrong password, then the right one, still goes on to payment", async ({ 
   expect(seen.checkouts).toHaveLength(1);
 });
 
+test("a second press while Stripe loads cannot replace the page being opened", async ({ page }) => {
+  const seen = await standIns(page);
+  await page.route(STRIPE, async (route) => {
+    await new Promise((done) => setTimeout(done, 4000));
+    await route.fulfill({ contentType: "text/html", body: "<h1>Payment page stand-in</h1>" });
+  });
+  await page.goto("/pricing" + signedInHash());
+  await expect(plan(page, "Choose Individual annual")).toBeEnabled();
+  // Pressed from inside the page, because Playwright waits for a navigation before it clicks.
+  await page.evaluate(() => {
+    const press = () =>
+      [...document.querySelectorAll("button")]
+        .find((button) => /^Choose Individual (annual|monthly)/.test(button.textContent ?? ""))
+        ?.click();
+    press();
+    setTimeout(press, 1500);
+  });
+  await expect(page).toHaveURL(STRIPE);
+  expect(seen.checkouts).toHaveLength(1);
+});
+
+test("a buyer who already has a plan is told why checkout did not open", async ({ page }) => {
+  await standIns(page);
+  const reason =
+    "Your account already has a plan, so we didn't open checkout. You have not been charged. To change your plan, email support@languagethreshold.com.";
+  await page.route("**/api/create-checkout", (route) =>
+    route.fulfill({ status: 409, json: { error: reason } }),
+  );
+  await page.goto("/pricing?buy=annual" + signedInHash());
+  await expect(page.getByRole("alert")).toHaveText(reason);
+  await expect(page).toHaveURL(/\/pricing#?$/);
+});
+
+test("Switch to annual and Gift never open a second subscription", async ({ page }) => {
+  await standIns(page, { plan: "active" });
+  await page.goto("/account" + signedInHash());
+  for (const name of [/ask to switch/i, /ask about a gift/i])
+    await expect(page.getByRole("link", { name })).toHaveAttribute(
+      "href",
+      /^mailto:support@languagethreshold\.com\?subject=/,
+    );
+  await expect(page.locator('a[href*="buy.stripe.com"]')).toHaveCount(0);
+});
+
 test("the Junior plan waits for a press, because the app cannot tell if it was already bought", async ({
   page,
 }) => {

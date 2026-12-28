@@ -344,8 +344,8 @@ function AccountPage() {
           {/* ── Upgrade to annual ── */}
           {(status === "active" || status === "trialing") && (
             <section className="rounded-2xl border border-gold/30 bg-gold/5 overflow-hidden mb-4">
-              <div className="px-5 py-4 flex items-center gap-3">
-                <TrendingUp className="h-4 w-4 text-gold shrink-0" />
+              <div className="px-5 py-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <TrendingUp className="hidden h-4 w-4 text-gold shrink-0 sm:block" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-foreground">
                     Switch to annual — save 35%
@@ -357,7 +357,7 @@ function AccountPage() {
                 </div>
                 <a
                   href="mailto:support@languagethreshold.com?subject=Switch%20my%20plan%20to%20annual"
-                  className="shrink-0 rounded-lg bg-gold px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-midnight font-semibold hover:opacity-90 transition-opacity"
+                  className="self-start sm:self-auto shrink-0 rounded-lg bg-gold px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-midnight font-semibold hover:opacity-90 transition-opacity"
                 >
                   Ask to switch →
                 </a>

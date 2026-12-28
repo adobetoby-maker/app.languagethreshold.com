@@ -4,10 +4,10 @@ import { individualCheckoutUrl } from "@/lib/individual-checkout";
 import { INDIVIDUAL_PRICES, INDIVIDUAL_PAYMENT_LINKS } from "@/lib/individual-pricing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { isBillingPlan, type BillingPlan } from "@/lib/pricing-resume";
+import { BUY_PARAM, isBillingPlan, type BillingPlan } from "@/lib/pricing-resume";
 import { CheckCircle, ChevronRight, Users } from "lucide-react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { SubscriptionProvider, useSubscription } from "@/state/subscription-state";
@@ -100,39 +100,55 @@ const PLAN_GROUPS = [
   },
 ] as const;
 
+const SELECTED_KEY = "lt.pricing.plan.v1";
+/** Set once this tab has continued a purchase, so going Back through Google cannot reopen it. */
+const CONTINUED_KEY = "lt.pricing.continued.v1";
+const PLAN_CHECK_LIMIT_MS = 12_000;
+const PLAN_UNKNOWN =
+  "You're signed in, but we couldn't confirm whether this account already has a plan, so we didn't open checkout. If you're new here, choose your plan again. If you already subscribe, email support@languagethreshold.com before paying.";
+
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
-  const { teamActive, status, resolvedUserId } = useSubscription();
+  const { teamActive, status, resolvedUserId, noPlanConfirmed } = useSubscription();
   const hasPlan = teamActive || status === "active" || status === "trialing";
   const [billing, setBilling] = useState<BillingPlan>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<BillingPlan | null>(null);
   // A signed-out buyer's plan waits here while they create an account or sign in.
   const [pendingPlan, setPendingPlan] = useState<BillingPlan | null>(null);
   const [authMode, setAuthMode] = useState<"signup" | "signin" | null>(null);
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("plan");
-    if (isBillingPlan(requested) && params.get("checkout") === "1") setPendingPlan(requested);
-    try {
-      const selected = requested ?? sessionStorage.getItem("lt.pricing.plan.v1");
-      if (isBillingPlan(selected)) setBilling(selected);
-      if (isBillingPlan(requested)) sessionStorage.setItem("lt.pricing.plan.v1", requested);
-    } catch {
-      if (isBillingPlan(requested)) setBilling(requested);
-    }
-  }, []);
-
   const [checkoutError, setCheckoutError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  // The message sits above the plans, out of sight for someone who chose one further down.
+  useEffect(() => {
+    if (checkoutError) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [checkoutError]);
+
   /** Keeps the plan in the address too, so the email link and Google both come back to it. */
   const holdPlan = useCallback((plan: BillingPlan | null) => {
     setPendingPlan(plan);
     const url = new URL(window.location.href);
     if (plan) {
-      url.searchParams.set("plan", plan);
-      url.searchParams.set("checkout", "1");
-    } else url.searchParams.delete("checkout");
+      url.searchParams.delete("plan");
+      url.searchParams.set(BUY_PARAM, plan);
+    } else url.searchParams.delete(BUY_PARAM);
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const held = params.get(BUY_PARAM);
+    const requested = isBillingPlan(held) ? held : params.get("plan");
+    let continued = false;
+    try {
+      continued = sessionStorage.getItem(CONTINUED_KEY) === "1";
+      const selected = requested ?? sessionStorage.getItem(SELECTED_KEY);
+      if (isBillingPlan(selected)) setBilling(selected);
+      if (isBillingPlan(requested)) sessionStorage.setItem(SELECTED_KEY, requested);
+    } catch {
+      if (isBillingPlan(requested)) setBilling(requested);
+    }
+    if (isBillingPlan(held)) holdPlan(continued ? null : held);
+  }, [holdPlan]);
 
   const openCheckout = useCallback(async (plan: BillingPlan, buyer: User) => {
     setLoadingPlan(plan);
@@ -168,6 +184,12 @@ export default function PricingPage() {
       void openCheckout(plan, user);
       return;
     }
+    try {
+      sessionStorage.setItem(SELECTED_KEY, plan);
+      sessionStorage.removeItem(CONTINUED_KEY);
+    } catch {
+      /* Storage is blocked. The address still carries the plan. */
+    }
     holdPlan(plan);
     setAuthMode("signup");
   };
@@ -184,9 +206,37 @@ export default function PricingPage() {
     setAuthMode(null);
     // Removing the marker first keeps the Back button from reopening checkout.
     holdPlan(null);
+    try {
+      sessionStorage.setItem(CONTINUED_KEY, "1");
+    } catch {
+      /* Storage is blocked. Back past Google may offer checkout once more. */
+    }
     // An email link opened in another tab signs this one in as well. Only the tab in view continues.
-    if (!hasPlan && document.visibilityState === "visible") void openCheckout(pendingPlan, user);
-  }, [pendingPlan, authLoading, user, resolvedUserId, hasPlan, holdPlan, openCheckout]);
+    if (hasPlan || document.visibilityState !== "visible") return;
+    if (noPlanConfirmed) void openCheckout(pendingPlan, user);
+    else setCheckoutError(PLAN_UNKNOWN);
+  }, [
+    pendingPlan,
+    authLoading,
+    user,
+    resolvedUserId,
+    hasPlan,
+    noPlanConfirmed,
+    holdPlan,
+    openCheckout,
+  ]);
+
+  // A lookup that never answers must not leave every plan button waiting.
+  const waitingFor = pendingPlan && user && resolvedUserId !== user.id ? user.id : null;
+  useEffect(() => {
+    if (!waitingFor) return;
+    const timer = setTimeout(() => {
+      setAuthMode(null);
+      holdPlan(null);
+      setCheckoutError(PLAN_UNKNOWN);
+    }, PLAN_CHECK_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [waitingFor, holdPlan]);
 
   const closeAuth = async () => {
     setAuthMode(null);
@@ -248,6 +298,7 @@ export default function PricingPage() {
 
         {checkoutError && (
           <p
+            ref={errorRef}
             role="alert"
             className="mb-6 rounded-lg border border-red-500/40 bg-card p-4 text-sm text-foreground"
           >

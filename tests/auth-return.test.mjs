@@ -44,7 +44,7 @@ test("only supported pages can set a short-lived return", () => {
 test("a buyer comes back from email or Google to the plan they chose, and nothing else in the link survives", () => {
   assert.equal(authReturnPath("/pricing"), "/pricing");
   assert.equal(authReturnPath("/pricing?plan=annual"), "/pricing?plan=annual");
-  const chosen = "/pricing?plan=family-monthly&checkout=1";
+  const chosen = "/pricing?buy=family-monthly";
   assert.equal(
     authReturnPath(chosen + "&access_token=secret&returnTo=https://outside.invalid#token=secret"),
     chosen,
@@ -54,9 +54,9 @@ test("a buyer comes back from email or Google to the plan they chose, and nothin
     "https://owned-preview.invalid" + chosen,
   );
   // An unknown plan can never open checkout.
-  assert.equal(authReturnPath("/pricing?plan=free-forever&checkout=1"), "/pricing");
-  assert.equal(authReturnPath("/pricing?checkout=1"), "/pricing");
-  assert.equal(authReturnPath("/pricing?plan=annual&checkout=yes"), "/pricing?plan=annual");
+  assert.equal(authReturnPath("/pricing?buy=free-forever"), "/pricing");
+  assert.equal(authReturnPath("/pricing?buy="), "/pricing");
+  assert.equal(authReturnPath("/pricing?buy=free-forever&plan=annual"), "/pricing?plan=annual");
   const saved = storage();
   rememberAuthReturn(chosen, saved, 1000);
   assert.equal(consumeAuthReturn("/", true, saved, 2000), chosen);

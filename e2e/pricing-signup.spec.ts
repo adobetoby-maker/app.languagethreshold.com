@@ -50,7 +50,8 @@ const signedInHash = () => {
   );
 };
 
-async function standIns(page: Page, plan: "active" | null = null) {
+type Lookups = { plan?: string; profile?: "fails" | "no row" | "never answers"; team?: "fails" };
+async function standIns(page: Page, lookups: Lookups = {}) {
   const seen = { signupReturn: "", googleReturn: "", checkouts: [] as { priceId: string }[] };
   await page.route(/\/(auth|rest|functions|storage)\/v1\//, async (route) => {
     const url = new URL(route.request().url());
@@ -67,11 +68,21 @@ async function standIns(page: Page, plan: "active" | null = null) {
     if (url.pathname.endsWith("/rest/v1/profiles")) {
       // Slow on purpose: checkout must wait for this answer, not act on the empty state before it.
       await new Promise((done) => setTimeout(done, 1500));
+      if (lookups.profile === "never answers") return;
+      if (lookups.profile === "fails")
+        return route.fulfill({ status: 500, json: { code: "XX000", message: "stand-in failure" } });
+      if (lookups.profile === "no row")
+        return route.fulfill({ status: 406, json: { code: "PGRST116", message: "0 rows" } });
+      const { plan } = lookups;
       return route.fulfill({ json: { data: plan ? { subscription_status: plan } : {} } });
     }
     return route.fulfill({ json: null });
   });
-  await page.route("**/api/team-entitlement", (route) => route.fulfill({ json: { active: false } }));
+  await page.route("**/api/team-entitlement", (route) =>
+    lookups.team === "fails"
+      ? route.fulfill({ status: 503, json: { error: "stand-in failure" } })
+      : route.fulfill({ json: { active: false } }),
+  );
   await page.route("**/api/reddit-offer", (route) => route.fulfill({ json: { redemption: null } }));
   await page.route("**/api/create-checkout", (route) => {
     seen.checkouts.push(route.request().postDataJSON());
@@ -101,7 +112,7 @@ test("a new buyer creates an account on the pricing page and the email link keep
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Check your email");
   const back = new URL(seen.signupReturn);
-  expect(back.pathname + back.search).toBe("/pricing?plan=annual&checkout=1");
+  expect(back.pathname + back.search).toBe("/pricing?buy=annual");
   expect(seen.checkouts).toHaveLength(0);
 });
 
@@ -109,13 +120,13 @@ test("the email link opens payment for that plan once, and Back does not reopen 
   page,
 }) => {
   const seen = await standIns(page);
-  await page.goto("/pricing?plan=annual&checkout=1" + signedInHash());
+  await page.goto("/pricing?buy=annual" + signedInHash());
   await expect(page).toHaveURL(STRIPE);
   expect(seen.checkouts).toHaveLength(1);
   const annual = seen.checkouts[0].priceId;
   await page.goBack();
   await expect(plan(page, "Choose Individual annual")).toBeEnabled();
-  await expect(page).toHaveURL(/\/pricing\?plan=annual$/);
+  await expect(page).toHaveURL(/\/pricing#?$/);
   await page.waitForTimeout(2500);
   expect(seen.checkouts).toHaveLength(1);
   // The other plans are different prices, so a mix-up would show here.
@@ -136,7 +147,7 @@ test("someone with an account signs in and goes straight to payment", async ({ p
 });
 
 test("an existing subscriber who signs in is never sent to pay again", async ({ page }) => {
-  const seen = await standIns(page, "active");
+  const seen = await standIns(page, { plan: "active" });
   await choose(page, "Choose Individual monthly");
   await page.getByRole("button", { name: /back to sign in/i }).click();
   await page.getByPlaceholder("Email").fill(EMAIL);
@@ -145,7 +156,62 @@ test("an existing subscriber who signs in is never sent to pay again", async ({ 
   await expect(page.getByText("You have an active subscription.")).toBeVisible();
   await page.waitForTimeout(1500);
   expect(seen.checkouts).toHaveLength(0);
-  await expect(page).toHaveURL(/\/pricing\?plan=monthly$/);
+  await expect(page).toHaveURL(/\/pricing#?$/);
+});
+
+const unsure: [string, Lookups][] = [
+  ["the plan lookup fails", { profile: "fails" }],
+  ["the team lookup fails", { team: "fails" }],
+  ["the plan lookup never answers", { profile: "never answers" }],
+  ["the last renewal payment failed", { plan: "past_due" }],
+  ["the subscription is paused", { plan: "paused" }],
+];
+for (const [when, lookups] of unsure) {
+  test(`payment does not open by itself when ${when}`, async ({ page }) => {
+    const seen = await standIns(page, lookups);
+    await page.goto("/pricing?buy=annual" + signedInHash());
+    const message = page.getByRole("alert").filter({ hasText: "already has a plan" });
+    await expect(message).toBeInViewport({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/pricing#?$/);
+    expect(seen.checkouts).toHaveLength(0);
+    // A real new buyer is not stuck: choosing the plan again still works.
+    await plan(page, "Choose Individual annual").click();
+    await expect(page).toHaveURL(STRIPE);
+  });
+}
+
+const freeToBuy: [string, Lookups][] = [
+  ["a brand-new account with no profile yet", { profile: "no row" }],
+  ["someone whose old subscription was canceled", { plan: "canceled" }],
+];
+for (const [who, lookups] of freeToBuy) {
+  test(`payment opens for ${who}`, async ({ page }) => {
+    const seen = await standIns(page, lookups);
+    await page.goto("/pricing?buy=annual" + signedInHash());
+    await expect(page).toHaveURL(STRIPE);
+    expect(seen.checkouts).toHaveLength(1);
+  });
+}
+
+test("going Back past Google does not reopen payment, and choosing again does", async ({
+  page,
+}) => {
+  const seen = await standIns(page);
+  await choose(page, "Choose Individual annual");
+  const start = page.url();
+  await page.getByRole("button", { name: "Google" }).click();
+  await expect.poll(() => seen.googleReturn).not.toBe("");
+  await page.goto(seen.googleReturn + signedInHash());
+  await expect(page).toHaveURL(STRIPE);
+  // The page the buyer left for Google still has the plan in its address.
+  await page.goto(start);
+  await expect(plan(page, "Choose Individual annual")).toBeEnabled();
+  await expect(page).toHaveURL(/\/pricing#?$/);
+  await page.waitForTimeout(3000);
+  expect(seen.checkouts).toHaveLength(1);
+  await plan(page, "Choose Individual annual").click();
+  await expect(page).toHaveURL(STRIPE);
+  expect(seen.checkouts).toHaveLength(2);
 });
 
 test("Google sign-in is told to come back to the chosen plan", async ({ page }) => {
@@ -154,7 +220,7 @@ test("Google sign-in is told to come back to the chosen plan", async ({ page }) 
   await page.getByRole("button", { name: "Google" }).click();
   await expect.poll(() => seen.googleReturn).not.toBe("");
   const back = new URL(seen.googleReturn);
-  expect(back.pathname + back.search).toBe("/pricing?plan=family&checkout=1");
+  expect(back.pathname + back.search).toBe("/pricing?buy=family");
 });
 
 test("closing the window leaves the buyer on the plans, and a used link offers sign-in", async ({
@@ -164,10 +230,10 @@ test("closing the window leaves the buyer on the plans, and a used link offers s
   await choose(page, "Choose Individual monthly");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/pricing\?plan=monthly$/);
+  await expect(page).toHaveURL(/\/pricing#?$/);
   await page.waitForTimeout(1000);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.goto("/pricing?plan=annual&checkout=1#error=access_denied&error_code=otp_expired");
+  await page.goto("/pricing?buy=annual#error=access_denied&error_code=otp_expired");
   await expect(page.getByRole("dialog")).toContainText("Welcome back");
   expect(seen.checkouts).toHaveLength(0);
 });
@@ -177,8 +243,8 @@ test("a tab in the background does not open a second payment page", async ({ pag
   await page.addInitScript(() =>
     Object.defineProperty(document, "visibilityState", { get: () => "hidden" }),
   );
-  await page.goto("/pricing?plan=annual&checkout=1" + signedInHash());
-  await expect(page).toHaveURL(/\/pricing\?plan=annual$/);
+  await page.goto("/pricing?buy=annual" + signedInHash());
+  await expect(page).toHaveURL(/\/pricing#?$/);
   await expect(plan(page, "Choose Individual annual")).toBeEnabled();
   await page.waitForTimeout(1500);
   expect(seen.checkouts).toHaveLength(0);

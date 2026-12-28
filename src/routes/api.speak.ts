@@ -1,5 +1,5 @@
 import { speakingPartnerInstructions } from "../data/speaking-partners";
-import { lessonSpeakingContext } from "../lib/lesson-speaking-context";
+import { lessonSpeakingContext, samoanLessonContext } from "../lib/lesson-speaking-context";
 import { getModule, moduleSupportsLearningPair } from "../data/modules";
 import { anthropicTextStream } from "@/lib/anthropic-text-stream";
 import { PocketTutorCardSchema, pocketTutorPrompt } from "@/lib/speak-pocket-tutor";
@@ -951,7 +951,9 @@ export const Route = createFileRoute("/api/speak")({
             : undefined;
         let lessonContext: string | null = null;
         if (payload.lessonNumber !== undefined) {
-          if (compatibleModule) {
+          if (compatibleModule && payload.language === "Samoan") {
+            lessonContext = await samoanLessonContext(compatibleModule.id, payload.lessonNumber, nativeLanguage);
+          } else if (compatibleModule) {
             await ensureStageForModule(compatibleModule.id);
             lessonContext = lessonSpeakingContext(
               compatibleModule.id,

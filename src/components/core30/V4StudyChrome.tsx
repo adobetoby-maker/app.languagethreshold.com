@@ -19,7 +19,7 @@ export function V4StudySpeakBar({
   return (
     <nav
       className="lt-v4-study-speak"
-      aria-label={!onChat ? "Study" : onSpeak ? "Study, Speak and Chat" : "Study and Chat"}
+      aria-label={!onChat ? (onSpeak ? "Study and Speak" : "Study") : onSpeak ? "Study, Speak and Chat" : "Study and Chat"}
     >
       <button
         type="button"

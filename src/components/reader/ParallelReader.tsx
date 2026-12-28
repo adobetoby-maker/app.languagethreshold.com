@@ -690,7 +690,12 @@ export function ParallelReader() {
     <div className="fade-in reader-page mx-auto w-full max-w-6xl">
       <LessonReturnPill kind="see" />
 
-      <SamoanReview />
+      <SamoanReview onRead={() => {
+        const first = findVisibleSentences()[0] ?? 0;
+        speakSentences(activeSentences.slice(first)
+          .map((line, i) => ({ text: line.target, index: first + i }))
+          .filter(({ text }) => text.trim()));
+      }} />
       {/* Library readings are separate from the module's Core 30 lessons. */}
       {lessonIds.length > 1 && (
         <div className="reader-reading-nav mb-3 flex items-center gap-2 rounded-xl border border-border/50 bg-card/40 px-3 py-2">

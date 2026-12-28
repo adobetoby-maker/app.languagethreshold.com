@@ -78,6 +78,17 @@ export function stopMissionTts() {
 
 export async function getMissionTtsCapabilities(languageCode: string, signal?: AbortSignal) {
   const cacheKey = languageCode.trim().toLowerCase();
+  // The invited Samoan player uses local clips only.
+  if (cacheKey === "sm-as") {
+    const local: MissionTtsCapabilities = {
+      provider: "google-cloud-tts",
+      ready: false,
+      supportedLanguages: [],
+      voices: [],
+      speakingRates: [],
+    };
+    return local;
+  }
   const cached = capabilitiesCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   const pending = capabilitiesInFlight.get(cacheKey);

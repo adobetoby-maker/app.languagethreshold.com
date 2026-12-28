@@ -14,9 +14,11 @@ import { lessonLocation } from "@/lib/learning-link";
 export function CourseLessonPicker({
   onClose,
   onVocabRun,
+  canPlay,
 }: {
   onClose(): void;
   onVocabRun(): void;
+  canPlay?: boolean;
 }) {
   const { state, dispatch } = useApp();
   const [modules, setModules] = useState(!state.activeModuleId);
@@ -76,7 +78,7 @@ export function CourseLessonPicker({
         <h2 className="font-display text-3xl text-foreground">
           {getModule(id)?.name ?? "Your course"}
         </h2>
-        {!isTextPreview(packFor(state.selectedLanguage)) && (
+        {(canPlay ?? !isTextPreview(packFor(state.selectedLanguage))) && (
           <button
             type="button"
             onClick={onVocabRun}

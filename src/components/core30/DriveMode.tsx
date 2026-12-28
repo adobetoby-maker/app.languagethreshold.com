@@ -1,3 +1,4 @@
+import { testVoices } from "@/lib/samoan-listening-test";
 import type { SpeakEnglishVoice } from "@/lib/speak-english-recordings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Play, Repeat1, SkipForward, SlidersHorizontal } from "lucide-react";
@@ -177,7 +178,7 @@ function DrivePlayer({
   const centerButton = useRef<HTMLButtonElement>(null);
   const setupButton = useRef<HTMLButtonElement>(null);
   const { user, isCurrentUser } = useAuth();
-  const { accent, listeningPlan, stop: stopSpeech, voiceSettings } = useSpeech();
+  const { accent, listeningPlan, stop: stopSpeech, voiceSettings, samoanReview } = useSpeech();
 
   const vocab = useMemo<Map<string, UserVocabItem>>(
     () =>
@@ -713,12 +714,26 @@ function DrivePlayer({
         </select>
       </label>
       <div className="grid grid-cols-2 gap-3">
-        <RunVoicePicker
-          label={`${targetVoiceLanguage} voice`}
-          voice={targetVoice}
-          disabled={preparing}
-          onChange={(voice) => saveRunVoice(targetVoiceKey, voice, setTargetVoice)}
-        />
+        {target === "Samoan" && samoanReview ? (
+          <label className="grid gap-1 text-sm font-semibold">
+            Samoan voice
+            <select className="min-h-11 rounded-xl border border-border bg-background px-3"
+              value={samoanReview.voice} disabled={preparing}
+              onChange={(e) => {
+                const next = testVoices.find((voice) => voice === e.target.value);
+                if (next) samoanReview.select(next);
+              }}>
+              {testVoices.map((voice) => <option key={voice}>{voice}</option>)}
+            </select>
+          </label>
+        ) : (
+          <RunVoicePicker
+            label={`${targetVoiceLanguage} voice`}
+            voice={targetVoice}
+            disabled={preparing}
+            onChange={(voice) => saveRunVoice(targetVoiceKey, voice, setTargetVoice)}
+          />
+        )}
         {(target === "English" || native === "English") && (
           <RunVoicePicker
             label="English voice"
@@ -748,12 +763,16 @@ function DrivePlayer({
           ref={setupButton}
           type="button"
           className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gold px-5 font-semibold text-midnight"
-          disabled={preparing || (Boolean(cue.pending) && !fullAccess)}
+          disabled={preparing || (Boolean(cue.pending) && !fullAccess) || (target === "Samoan" && samoanReview?.status !== "ready")}
           onClick={() => void play()}
         >
           <Play className="h-5 w-5" aria-hidden />
           Play
         </button>
+        {target === "Samoan" && samoanReview?.status === "loading" && <span role="status">Loading voice…</span>}
+        {target === "Samoan" && samoanReview?.status === "error" && (
+          <button type="button" className="min-h-12 text-gold" onClick={samoanReview.retry}>Retry audio</button>
+        )}
         {position.cue > 0 && (
           <button
             type="button"

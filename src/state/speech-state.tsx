@@ -1,3 +1,4 @@
+import { generateTestClip, samoaReviewEnabled, samoaTestClip } from "@/lib/samoan-listening-test";
 import { useSamoanReview } from "@/hooks/use-samoan-review";
 import { hdCourseVoice } from "@/lib/hd-course-voice";
 import {
@@ -668,7 +669,16 @@ export function SpeechProvider({
           unavailableReason: plan.pending ?? undefined,
           owner: { userId: actor ?? "", isCurrent: valid },
           onPlaybackStart: (source) => {
-            if (valid()) noteListeningPlayed(source);
+            if (!valid()) return;
+            noteListeningPlayed(source);
+            // Prepare only the following line while the current one is playing.
+            // A pending render is shared with playback if the next cue arrives first.
+            if (mode === "paragraph" && accent === "sm-AS" && samoaReviewEnabled()) {
+              const next = queueRef.current[0]?.text;
+              if (next && !samoaTestClip(next)) {
+                void generateTestClip(next, actor ?? "", valid, () => {}).catch(() => {});
+              }
+            }
           },
           onend: () => finish(true),
           onerror: (reason) => {

@@ -171,7 +171,9 @@ export function V6AppNavigation() {
   const { samoanReview } = useSpeech();
   const { state, dispatch, profileReadyUserId } = useApp();
   const { user, loading } = useAuth();
-  const textOnly = isTextPreview(packFor(state.selectedLanguage));
+  const textOnly = isTextPreview(packFor(state.selectedLanguage), samoanReview?.status === "ready");
+  const previewAudio = state.selectedLanguage === "Samoan" && !!samoanReview;
+  const canPlay = !textOnly;
   const { lesson: speakingLesson } = useSpeak();
   const tutor = useTutor();
   const { dueCardsForLanguage } = useFlashcards();
@@ -279,7 +281,7 @@ export function V6AppNavigation() {
   }, [dispatch]);
   function select(destination: V6Destination | "drive") {
     if (destination === "drive") {
-      if (textOnly) return;
+      if (!canPlay) return;
       if (state.activeModuleId) {
         const params = new URLSearchParams(window.location.search);
         const linked =
@@ -383,10 +385,10 @@ export function V6AppNavigation() {
         onSelect={select}
         textOnly={textOnly}
         listeningTest={!!samoanReview}
-        onSpeak={textOnly ? undefined : () => select("drive")}
+        onSpeak={canPlay ? () => select("drive") : undefined}
         driveOpen={Boolean(driveSource)}
       />
-      {driveContext && !textOnly && (
+      {driveContext && (!textOnly || previewAudio) && (
         <Suspense fallback={null}>
           <DriveMode
             open
@@ -403,6 +405,7 @@ export function V6AppNavigation() {
       {courses && (
         <CourseLessonPicker
           onClose={() => setCourses(false)}
+          canPlay={canPlay}
           onVocabRun={() => {
             setCourses(false);
             setCourseDestination(null);

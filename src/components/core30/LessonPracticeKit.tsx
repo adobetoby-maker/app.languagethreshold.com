@@ -149,7 +149,7 @@ const panel = "rounded-xl border border-border/50 bg-card/30 p-4";
 
 function useTextOnly(pack: Parameters<typeof isTextPreview>[0]) {
   const { samoanReview } = useSpeech();
-  return isTextPreview(pack) && !(pack?.code === "sm" && samoanReview?.status === "ready");
+  return isTextPreview(pack, samoanReview?.status === "ready");
 }
 
 /**

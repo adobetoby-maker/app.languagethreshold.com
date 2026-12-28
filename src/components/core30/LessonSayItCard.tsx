@@ -53,6 +53,7 @@ export function LessonSayItCard({
     : accent?.slice(0, 2) === languageTag(language).slice(0, 2)
       ? accent
       : languageTag(language);
+  const selfCheck = packRules && pack?.speech.recognition.mode === "none";
   const scope = JSON.stringify([language, index, word?.es]);
   const { capture, cancel } = usePracticeLifecycle("say-word:" + scope);
   // The model word (Listen, Slow) is read by the learner's listening voice: recorded HD audio
@@ -142,6 +143,55 @@ export function LessonSayItCard({
     setIndex((i) => Math.min(words.length - 1, Math.max(0, i + delta)));
     activity.current();
   }
+  // A pack without dictation can still compare local speech with the model.
+  // Never pass its audio to the browser's default-language recognizer.
+  async function recordForComparison() {
+    const lease = capture();
+    setError("");
+    setListening(true);
+    activity.current();
+    try {
+      if (typeof MediaRecorder === "undefined") throw new Error();
+      const input = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!lease.isCurrent()) {
+        input.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      stream.current = input;
+      const mr = new MediaRecorder(input);
+      recorder.current = mr;
+      const chunks: Blob[] = [];
+      mr.ondataavailable = (event) => {
+        if (event.data.size) chunks.push(event.data);
+      };
+      mr.onstop = () => {
+        if (!lease.isCurrent()) return;
+        clearTimeout(timer.current);
+        stopRecording();
+        setListening(false);
+        if (!chunks.length) {
+          setError("No sound was recorded. Try again or practice aloud.");
+          return;
+        }
+        url.current = URL.createObjectURL(
+          new Blob(chunks, { type: mr.mimeType || chunks[0].type }),
+        );
+        setRecording(url.current);
+        activity.current();
+      };
+      lease.own(() => {
+        clearTimeout(timer.current);
+        stopRecording();
+      });
+      mr.start();
+      timer.current = setTimeout(stopRecording, 45000);
+    } catch {
+      if (!lease.isCurrent()) return;
+      stopRecording();
+      setListening(false);
+      setError("Allow microphone access to record, or practice aloud and tap Got it.");
+    }
+  }
   function start() {
     stopModel();
     replay.current?.pause();
@@ -151,6 +201,7 @@ export function LessonSayItCard({
     if (url.current) URL.revokeObjectURL(url.current);
     url.current = null;
     setRecording(null);
+    if (selfCheck) return void recordForComparison();
     const Ctor = recognitionConstructor();
     if (!Ctor || !locale) {
       setSupported(false);
@@ -311,31 +362,55 @@ export function LessonSayItCard({
         </div>
         <p className="text-muted-foreground">{word.en}</p>
         <div className="flex gap-2">
-          <button className={button} disabled={listening} onClick={() => playModel(word.es)}>
+          <button
+            className={button}
+            disabled={listening}
+            onClick={() => {
+              replay.current?.pause();
+              playModel(word.es);
+            }}
+          >
             <Volume2 size={18} />
             Listen
           </button>
           <button
             className={button}
             disabled={listening}
-            onClick={() => playModel(word.es, { rate: rate * 0.65 })}
+            onClick={() => {
+              replay.current?.pause();
+              playModel(word.es, { rate: rate * 0.65 });
+            }}
           >
             <Turtle size={18} />
             Slow
           </button>
         </div>
-        {supported && !manual ? (
+        {selfCheck && (
+          <p className="text-sm text-muted-foreground">
+            Listen, then record yourself and compare. Your recording stays on this device.
+          </p>
+        )}
+        {selfCheck || (supported && !manual) ? (
           <button
             data-testid="say-word-record"
             className="lt-v6-primary w-full gap-2"
             onClick={() => {
               if (listening) {
-                recognition.current?.stop();
+                if (!selfCheck) recognition.current?.stop();
+                else if (recorder.current) stopRecording();
+                else {
+                  cancel();
+                  setListening(false);
+                }
               } else start();
             }}
           >
             <Mic size={20} />
-            {listening ? "Finish speaking" : result ? "Try speaking again" : "Speak this line"}
+            {listening
+              ? "Finish speaking"
+              : result || recording
+                ? "Try speaking again"
+                : "Speak this line"}
           </button>
         ) : (
           <label className="block text-sm">
@@ -357,7 +432,7 @@ export function LessonSayItCard({
         {error && (
           <p role="alert" className="text-sm text-gold">
             {error}
-            {supported && !manual && (
+            {!selfCheck && supported && !manual && (
               <button
                 type="button"
                 className="mt-1 block min-h-11 underline"
@@ -376,14 +451,16 @@ export function LessonSayItCard({
             {heard ? `Heard: ${heard}` : "Mic is listening…"}
           </p>
         )}
-        {result && (
+        {(result || (selfCheck && recording)) && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span
-              className={`inline-flex items-center gap-2 ${result.exact ? "text-emerald-600 dark:text-emerald-300" : "text-gold"}`}
-            >
-              {result.exact ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{" "}
-              {result.exact ? "Matched" : "Keep practicing"}
-            </span>
+            {result && (
+              <span
+                className={`inline-flex items-center gap-2 ${result.exact ? "text-emerald-600 dark:text-emerald-300" : "text-gold"}`}
+              >
+                {result.exact ? <CheckCircle2 size={18} /> : <RotateCcw size={18} />}{" "}
+                {result.exact ? "Matched" : "Keep practicing"}
+              </span>
+            )}
             {recording && (
               <button
                 className={button}
@@ -424,21 +501,30 @@ export function LessonSayItCard({
             else next(1);
           }}
         >
-          {index === words.length - 1 ? "Practice again" : "Next"}
+          {index === words.length - 1 ? "Practice again" : selfCheck ? "Got it" : "Next"}
         </button>
       </nav>
       <Dialog open={details} onOpenChange={setDetails}>
         <DialogContent>
           <DialogTitle>Speaking feedback</DialogTitle>
-          <p>
-            Matched text receives full credit. Close matches receive partial credit. Missing or
-            extra text and word order affect the score.
-          </p>
-          <p>
-            Word similarity compares recognized text, not your accent. Dictation uses your device or
-            browser’s speech service.
-          </p>
-          {heard && <p>Heard: {heard}</p>}
+          {selfCheck ? (
+            <p>
+              Use My recording to check your own voice against Listen. There is no automated score.
+              Moving to another word discards the recording.
+            </p>
+          ) : (
+            <>
+              <p>
+                Matched text receives full credit. Close matches receive partial credit. Missing or
+                extra text and word order affect the score.
+              </p>
+              <p>
+                Word similarity compares recognized text, not your accent. Dictation uses your
+                device or browser’s speech service.
+              </p>
+              {heard && <p>Heard: {heard}</p>}
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

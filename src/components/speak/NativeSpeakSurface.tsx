@@ -36,7 +36,7 @@ export function NativeSpeakSurface({
   onLatest: () => void;
   onReset: () => void;
   onFreeConversation?: () => void;
-  onScenarios: () => void;
+  onScenarios?: () => void;
   onPartnerStart: () => void;
   partnerStartDisabled: boolean;
   partnerTitle: string;
@@ -224,15 +224,17 @@ export function NativeSpeakSurface({
               Free conversation
             </button>
           )}
-          <button
-            className="min-h-11 w-full text-left"
-            onClick={() => {
-              onScenarios();
-              setMenu(false);
-            }}
-          >
-            Scenario missions
-          </button>
+          {onScenarios && (
+            <button
+              className="min-h-11 w-full text-left"
+              onClick={() => {
+                onScenarios();
+                setMenu(false);
+              }}
+            >
+              Scenario missions
+            </button>
+          )}
           <button
             className="min-h-11 w-full text-left"
             onClick={() => {

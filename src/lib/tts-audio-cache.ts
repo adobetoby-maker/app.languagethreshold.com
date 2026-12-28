@@ -632,7 +632,7 @@ export function ttsAudioCacheEpoch(userId?: string | null): number {
 let legacyCleanup: Promise<void> | undefined;
 
 /** Browser-only: SSR and non-DOM runtimes get no cache at all. */
-async function cacheFor(userId?: string | null): Promise<TtsAudioCache | null> {
+async function cacheFor(userId?: string | null, preferBytes = false): Promise<TtsAudioCache | null> {
   if (typeof document === "undefined") return null;
   legacyCleanup ??= withTimeout(
     deleteStores({ legacyOnly: true }),
@@ -646,7 +646,16 @@ async function cacheFor(userId?: string | null): Promise<TtsAudioCache | null> {
   if (!cache) {
     const name = `${TTS_CACHE_PREFIX}-${namespace}`;
     cache = createTtsAudioCache({
-      openBackend: namespace ? () => openDefaultBackend(name) : async () => null,
+      // Some WebKit sessions expose Cache Storage but discard blobs on reload.
+      // Prefer the existing IndexedDB byte store for locally generated audio.
+      openBackend: async () => {
+        if (!namespace) return null;
+        if (preferBytes) {
+          const bytes = await openIndexedDbBackend(name).catch(() => null);
+          if (bytes) return bytes;
+        }
+        return openDefaultBackend(name);
+      },
     });
     handles.set(id, cache);
   }
@@ -661,7 +670,7 @@ async function cacheFor(userId?: string | null): Promise<TtsAudioCache | null> {
  */
 export async function lookupTtsAudio(request: TtsAudioRequest, userId?: string | null) {
   return withTimeout(
-    (async () => (await (await cacheFor(userId))?.lookup(request)) ?? null)(),
+    (async () => (await (await cacheFor(userId, request.languageCode === "sm-AS"))?.lookup(request)) ?? null)(),
     TTS_CACHE_TIMEOUT_MS,
     () => null,
   );
@@ -677,7 +686,7 @@ export async function storeTtsAudio(
 ) {
   const stale = () => epoch !== undefined && epoch !== ttsAudioCacheEpoch(userId);
   if (stale()) return;
-  const cache = await cacheFor(userId);
+  const cache = await cacheFor(userId, request.languageCode === "sm-AS");
   if (stale()) return;
   await cache?.store(request, renderedRate, blob);
 }

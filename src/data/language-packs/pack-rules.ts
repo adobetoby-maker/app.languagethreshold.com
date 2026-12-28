@@ -15,7 +15,9 @@ export function followsPackRules(pack: LanguagePack | null | undefined): boolean
 }
 
 /** Text practice stays available independently of the recording release. */
-export function isTextPreview(pack: LanguagePack | null | undefined): boolean {
+export function isTextPreview(pack: LanguagePack | null | undefined, listeningReady = false): boolean {
+  // Only the invited Samoan trial has a local voice outside the published pack.
+  if (pack?.code === "sm" && listeningReady) return false;
   return !!pack && (pack.status.availability === "draft" || pack.status.speakAvailability === "hidden") && pack.audio.coverage === "none" &&
     !pack.speech.tts.deviceVoice && !pack.speech.partnerVoice.available && !pack.speech.remoteFallback;
 }

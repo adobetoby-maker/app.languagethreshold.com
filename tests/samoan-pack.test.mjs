@@ -57,3 +57,28 @@ test("all 60 lessons have authored practice, paired dialogue and unique card IDs
     }
   }
 });
+
+test("the local listening trial enables the full study bar only when ready", () => {
+  assert.equal(isTextPreview(pack, false), true);
+  assert.equal(isTextPreview(pack, true), false);
+  assert.equal(pack.speech.recognition.mode, "none");
+});
+
+test("Samoan lesson Chat uses the stage's own prompt and words, including on a cold start", async () => {
+  const { samoanLessonContext } = await import("../src/lib/lesson-speaking-context.ts");
+  const { getModule, moduleSupportsLearningPair } = await import("../src/data/modules.ts");
+  const { module: course } = JSON.parse(readFileSync("content/language-packs/sm/samoan-basics.json", "utf8"));
+  for (const stage of ["foundation", "working", "master"]) {
+    const id = stage === "working" ? course.id : stage + "-" + course.id + "-sm";
+    assert.ok(moduleSupportsLearningPair(getModule(id), "Samoan", "English"), id);
+    const lessons = course.lessons.filter((lesson) => lesson.stage === stage);
+    for (const [index, lesson] of lessons.entries()) {
+      const context = await samoanLessonContext(id, index + 1, "English");
+      assert.ok(context?.includes(lesson.speakingPrompt), lesson.title);
+      for (const item of lesson.items) assert.ok(context.includes(item.target + " — " + item.native));
+    }
+    assert.equal(await samoanLessonContext(id, lessons.length + 1, "English"), null);
+  }
+  assert.equal(await samoanLessonContext("samoan-basics", 1, "Japanese"), null);
+  assert.equal(await samoanLessonContext("roofing", 1, "English"), null);
+});

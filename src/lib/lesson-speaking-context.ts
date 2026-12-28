@@ -1,3 +1,5 @@
+import { catalogLessonPack, catalogStageOf } from "../data/language-packs/catalog-lessons.ts";
+import { parseCatalogModuleFile } from "../data/language-packs/catalog.ts";
 import { getLessonDefinition } from "./lesson-definition.ts";
 
 /** Resolve teaching content on the server; the browser sends only the lesson number. */
@@ -18,6 +20,48 @@ export function lessonSpeakingContext(
   const instruction =
     lesson.teaching?.speaking.context ??
     lesson.source.steps.find((step) => step.tab === "speak")?.instruction;
+  return formatContext(lessonNumber, lesson, target, native, instruction);
+}
+
+// The web catalog is loaded lazily in the browser. Server chat must use the same
+// stage numbering and authored words even on a cold start, without a client fetch.
+export async function samoanLessonContext(
+  moduleId: string,
+  lessonNumber: number,
+  native: string,
+): Promise<string | null> {
+  const pack = catalogLessonPack("Samoan");
+  if (!pack || native !== "English") return null;
+  const where = catalogStageOf(moduleId, pack);
+  if (where?.base !== "samoan-basics") return null;
+  const { default: raw } = await import("../../content/language-packs/sm/samoan-basics.json", {
+    with: { type: "json" },
+  });
+  const course = parseCatalogModuleFile(raw, pack, where.base);
+  const lesson = course?.lessons
+    .filter((entry) => entry.stage === where.stage)
+    .sort((a, b) => a.number - b.number)[lessonNumber - 1];
+  if (!lesson) return null;
+  return formatContext(
+    lessonNumber,
+    {
+      title: lesson.title,
+      objective: lesson.objective,
+      words: lesson.items.map(({ target, native }) => ({ es: target, en: native })),
+    },
+    pack.name,
+    native,
+    lesson.speakingPrompt,
+  );
+}
+
+function formatContext(
+  lessonNumber: number,
+  lesson: { title: string; objective: string; words: readonly { es: string; en: string }[] },
+  target: string,
+  native: string,
+  instruction?: string,
+): string {
   return [
     `This conversation practises lesson ${lessonNumber}: ${lesson.title}.`,
     `Lesson goal: ${lesson.objective}`,

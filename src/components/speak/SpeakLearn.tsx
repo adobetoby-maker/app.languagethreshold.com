@@ -198,14 +198,15 @@ export function SpeakLearn() {
   }, [chosenAccent, language]);
   const accent = chosenAccent || defaultAccentFor(language);
   const pack = packFor(language);
+  const typedChat = pack?.code === "sm";
   const chips = (pack && TOPIC_CHIPS[pack.code]) || [];
 
   const [useRecordedAudio, setUseRecordedAudio] = useState(false);
   const [audioCaptureBusy, setAudioCaptureBusy] = useState(false);
   const [audioCaptureKey, setAudioCaptureKey] = useState(0);
   useEffect(() => {
-    setUseRecordedAudio(supportsReplyRecording());
-  }, []);
+    setUseRecordedAudio(!typedChat && supportsReplyRecording());
+  }, [typedChat]);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [automaticReplyAudio, setAutomaticReplyAudio] = useState(true);
@@ -917,6 +918,16 @@ export function SpeakLearn() {
     ],
   );
 
+  const listenToDraft = (
+    <button
+      type="button"
+      disabled={thinking || !typedTurn.trim() || !conversationAllowed}
+      className="min-h-11 rounded-xl border border-border px-3 disabled:opacity-50"
+      onClick={() => speakAloud(typedTurn.trim())}
+    >
+      Hear my reply
+    </button>
+  );
   const classicScreen = (
     <div
       className={`fade-in mx-auto max-w-3xl ${surface === "conversation" ? "lt-free-conversation" : ""}`}
@@ -948,29 +959,31 @@ export function SpeakLearn() {
                 <span className="sr-only">Topics & challenges</span>
               </summary>
               <div className="absolute left-0 top-12 z-30 max-h-[60dvh] w-[min(85vw,32rem)] overflow-y-auto rounded-2xl border border-border bg-background p-4 shadow-xl">
-                <button
-                  type="button"
-                  onClick={() => setSurface("missions")}
-                  className="mb-3 min-h-11 rounded-xl border border-border px-3 text-sm"
-                >
-                  Scenario missions
-                </button>
-                <label className="mb-3 flex items-center justify-between gap-2 text-sm">
-                  <span>Voice input</span>
-                  <select
-                    aria-label="Voice input"
-                    value={useRecordedAudio ? "audio" : "browser"}
-                    disabled={thinking || micActive || audioCaptureBusy}
-                    onChange={(event) => {
-                      stopOwned();
-                      setUseRecordedAudio(event.target.value === "audio");
-                    }}
-                    className="min-h-11 rounded-xl border border-border bg-background px-2"
+                {!typedChat && (<>
+                  <button
+                    type="button"
+                    onClick={() => setSurface("missions")}
+                    className="mb-3 min-h-11 rounded-xl border border-border px-3 text-sm"
                   >
-                    <option value="audio">Audio recording</option>
-                    <option value="browser">Browser dictation</option>
-                  </select>
-                </label>
+                    Scenario missions
+                  </button>
+                  <label className="mb-3 flex items-center justify-between gap-2 text-sm">
+                    <span>Voice input</span>
+                    <select
+                      aria-label="Voice input"
+                      value={useRecordedAudio ? "audio" : "browser"}
+                      disabled={thinking || micActive || audioCaptureBusy}
+                      onChange={(event) => {
+                        stopOwned();
+                        setUseRecordedAudio(event.target.value === "audio");
+                      }}
+                      className="min-h-11 rounded-xl border border-border bg-background px-2"
+                    >
+                      <option value="audio">Audio recording</option>
+                      <option value="browser">Browser dictation</option>
+                    </select>
+                  </label>
+                </>)}
                 <SpeakingPartnerPicker
                   value={partnerId}
                   onChange={changePartner}
@@ -1090,7 +1103,7 @@ export function SpeakLearn() {
       </header>
 
       <div
-        hidden={surface === "missions" && missionFocused}
+        hidden={typedChat || (surface === "missions" && missionFocused)}
         role="tablist"
         aria-label="Speaking practice type"
         className="lt-speaking-type grid grid-cols-2 rounded-2xl border border-border/70 bg-card/40 p-1"
@@ -1220,7 +1233,7 @@ export function SpeakLearn() {
             canAsk={conversationAllowed}
           >
             <div className="flex shrink-0 items-center justify-center gap-3">
-              {useRecordedAudio ? (
+              {typedChat ? listenToDraft : useRecordedAudio ? (
                 <RecordedReplyControl
                   key={`${lifecycleKey}:${audioCaptureKey}:${conversationAllowed}`}
                   scope={`${lifecycleKey}:${audioCaptureKey}`}
@@ -1436,7 +1449,7 @@ export function SpeakLearn() {
             setConversationError(null);
             sessionStartRef.current = null;
           }}
-          onScenarios={() => setSurface("missions")}
+          onScenarios={typedChat ? undefined : () => setSurface("missions")}
           onFreeConversation={
             lesson
               ? () => {
@@ -1515,9 +1528,9 @@ export function SpeakLearn() {
                     else accountGated(() => {});
                   }}
                 >
-                  <Mic size={20} /> Start speaking
+                  {typedChat ? "Enable Chat" : <><Mic size={20} /> Start speaking</>}
                 </button>
-              ) : useRecordedAudio ? (
+              ) : typedChat ? listenToDraft : useRecordedAudio ? (
                 <RecordedReplyControl
                   compact
                   key={`${lifecycleKey}:${audioCaptureKey}:${conversationAllowed}`}

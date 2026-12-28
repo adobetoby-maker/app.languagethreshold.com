@@ -88,6 +88,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { useApp, type TabKey } from "@/state/app-state";
+import { useSpeech } from "@/state/speech-state";
 import { useSpeak } from "@/state/speak-state";
 import { OPEN_LESSON_SPEAK } from "@/lib/lesson-speaking";
 import {
@@ -928,7 +929,8 @@ function OwnedLessonRunner({
     .filter(({ step }) => !["reader", "wordMatch", "speak"].includes(step.tab));
   const speakInstruction =
     lesson.steps[speakStep]?.instruction ?? "Say the lesson's words out loud in a short role-play.";
-  const textOnly = isTextPreview(packFor(state.selectedLanguage));
+  const { samoanReview } = useSpeech();
+  const textOnly = isTextPreview(packFor(state.selectedLanguage), samoanReview?.status === "ready");
   const availableSections: readonly SectionDef[] = textOnly ? TEXT_MODES : SECTIONS;
   // Saved links to unavailable modes still show the text-only explanation.
   const sectionIndex = availableSections.findIndex((s) => s.id === section);

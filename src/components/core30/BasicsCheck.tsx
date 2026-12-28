@@ -1,3 +1,4 @@
+import { useSpeech } from "@/state/speech-state";
 import { useRef, useState } from "react";
 import { correctCloze } from "@/lib/spanish-basics-check";
 import { isTextPreview } from "@/data/language-packs/pack-rules";
@@ -28,6 +29,7 @@ export function BasicsCheck({
   onPassed: () => void;
 }) {
   const pack = usePack(language);
+  const { samoanReview } = useSpeech();
   const [answers, setAnswers] = useState<string[]>(() => checks.map(() => ""));
   const [results, setResults] = useState<boolean[] | null>(null);
   const passed = results?.every(Boolean) ?? false;
@@ -145,7 +147,7 @@ export function BasicsCheck({
       </form>
       <p className="mt-3 text-sm text-muted-foreground">
         This checks {checks.length} practiced forms.{" "}
-        {isTextPreview(pack)
+        {isTextPreview(pack, samoanReview?.status === "ready")
           ? "Keep practicing with See It, Recall It, Write It and Type It."
           : "Keep practicing with See It, Recall It, Hear It, Write It, Type It and Say It."}{" "}
         Come back later for spaced review.

@@ -1,4 +1,5 @@
-import { samoaReviewEnabled, samoaTestClip } from "./samoan-listening-test";
+import { samoaWav } from "./samoan-speech";
+import { generateTestClip, samoaReviewEnabled, samoaTestClip } from "./samoan-listening-test";
 import { recordedSpanishHdPath } from "./recorded-spanish";
 import { recordedPathForGender, recordedPathForVoice } from "./recorded-audio";
 import {
@@ -313,13 +314,39 @@ export async function speakRemote(
       else opts?.onerror?.(reason);
     };
     const rate = opts?.rate ?? 1;
-    // The free listening trial has no on-demand synthesis. Do not send private
-    // passages to a provider or pronounce unknown Samoan using a device default.
+    // Prefer the recorded course. Only the invited listening trial can render
+    // missing lines locally. Never send them to a cloud voice or device fallback.
     const reviewing = locale === "sm-AS" && samoaReviewEnabled() && !opts?.deviceOnly && opts?.usage !== "mission";
     if (reviewing) {
-      const clip = samoaTestClip(text);
+      let clip = samoaTestClip(text);
       if (!clip) {
-        toast.message("This phrase isn’t in the Samoan recordings yet.", { id: "sm-review-missing" });
+        // WebKit requires a user gesture for the first play on a media element.
+        // Start that element synchronously, before cache lookup and synthesis.
+        const player = audioEl();
+        const primer = URL.createObjectURL(samoaWav(new Int16Array(640)));
+        prepareBrowserPlayback();
+        player.src = primer;
+        void player.play().catch(() => {});
+        let progress: string | number | undefined;
+        const dismiss = () => {
+          if (progress !== undefined) toast.dismiss(progress);
+        };
+        cancelPlayback = dismiss;
+        try {
+          clip = await generateTestClip(text, opts?.owner?.userId ?? "", current, () => {
+            progress = toast.loading("Preparing Samoan audio on this device…");
+          });
+        } catch {
+          // A download or rendering failure is recoverable with another tap.
+        } finally {
+          URL.revokeObjectURL(primer);
+          dismiss();
+          if (ownsGeneration()) cancelPlayback = null;
+        }
+        if (!current()) return;
+      }
+      if (!clip) {
+        toast.message("Couldn’t read this line. Try a shorter Samoan sentence or check your connection.", { id: "sm-review-missing" });
         notify(false, "unavailable");
         return;
       }

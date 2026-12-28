@@ -286,7 +286,7 @@ export function LessonReader({
   if (nativeCards && sentences.length) {
     const index = Math.min(cardIndex, sentences.length - 1);
     const line = sentences[index];
-    const textOnly = isTextPreview(catalogPack) && !(catalogPack?.code === "sm" && samoanReview?.status === "ready");
+    const textOnly = isTextPreview(catalogPack, samoanReview?.status === "ready");
     const play = (speed: number) => {
       onInteract();
       setRate(speed);

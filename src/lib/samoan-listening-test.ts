@@ -5,6 +5,8 @@ export type TestVoice = (typeof testVoices)[number];
 type Bank = Map<string, string>;
 const KEY = "lt.sm-review.1";
 let active: Bank | null = null;
+let activeKey: CryptoKey | null = null;
+let release: (() => void) | undefined;
 export function samoaReviewEnabled() {
   try {
     return !!sessionStorage.getItem(KEY);
@@ -14,7 +16,7 @@ export function samoaReviewEnabled() {
 }
 
 export function endSamoaReview() {
-  active = null;
+  clearTestVoice();
   sessionStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY + ".voice");
 }
@@ -68,13 +70,43 @@ export async function loadTestVoice(voice: TestVoice, signal: AbortSignal) {
   if (signal.aborted || sessionStorage.getItem(KEY) !== secret) return;
   sessionStorage.setItem(KEY + ".voice", voice);
   active = bank;
+  activeKey = key;
 }
 
 export function clearTestVoice() {
+  release?.();
+  release = undefined;
   active = null;
+  activeKey = null;
 }
 
 export function samoaTestClip(text: string): Blob | null {
   const clip = active?.get(text) ?? active?.get(samoaClipKey(text));
   return clip ? new Blob([bytes(clip)], { type: "audio/mpeg" }) : null;
+}
+
+export async function generateTestClip(
+  text: string,
+  userId: string,
+  current: () => boolean,
+  preparing: () => void,
+) {
+  // A session flag alone never unlocks generation. The voice bank must authenticate first.
+  const key = activeKey;
+  const valid = () => current() && key === activeKey && samoaReviewEnabled();
+  if (!key || !valid()) return null;
+  const { localSamoaAudio, closeSamoaSpeech } = await import("./samoan-speech-client");
+  if (!valid()) return null;
+  release = closeSamoaSpeech;
+  const original = await localSamoaAudio(text, key, userId, valid, preparing);
+  if (!original || !valid()) return null;
+  const voice = savedTestVoice();
+  if (voice === "Original") return original;
+  // Retune the same local WAV for either variation without another inference.
+  const rate = voice === "Lower" ? 14500 : 17500;
+  const header = await original.slice(0, 44).arrayBuffer();
+  const fields = new DataView(header);
+  fields.setUint32(24, rate, true);
+  fields.setUint32(28, rate * 2, true);
+  return new Blob([header, original.slice(44)], { type: "audio/wav" });
 }

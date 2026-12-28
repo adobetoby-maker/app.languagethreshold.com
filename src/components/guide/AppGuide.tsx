@@ -1928,7 +1928,7 @@ function OwnedLessonRunner({
               {needsPractice ? "Finished lesson again" : "Finished lesson"}
             </button>
             <p className="mt-2 text-center text-[11px] text-white/40">
-              {basics || catalogPractice
+              {coursePractice
                 ? "Complete the grammar check above, then tap Finished lesson."
                 : "Tap this when you have worked through the lesson. You can open it again anytime."}
             </p>

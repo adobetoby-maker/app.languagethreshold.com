@@ -448,7 +448,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await card.getByRole("button", { name: /Start today.s review/ }).click();
 
     const review = page.getByTestId("core30-review");
-    await expect(review.getByText("Review · 2 finished lessons")).toBeVisible();
+    await expect(review.getByText("Review · 2 lessons")).toBeVisible();
     await expect(review.getByRole("heading", { name: /^Lesson 1 —/ })).toBeVisible();
     await expect(review.getByRole("heading", { name: /^Lesson 2 —/ })).toBeVisible();
 

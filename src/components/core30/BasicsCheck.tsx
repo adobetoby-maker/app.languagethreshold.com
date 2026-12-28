@@ -130,8 +130,7 @@ export function BasicsCheck({
         )}
         {passed ? (
           <p role="status" className="mt-4 font-semibold text-gold-ink">
-            {checks.length} of {checks.length} correct. Now decide whether you can use this grammar
-            independently.
+            {checks.length} of {checks.length} correct. You can tap Finished lesson below.
           </p>
         ) : (
           <button

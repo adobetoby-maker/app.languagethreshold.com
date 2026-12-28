@@ -1054,7 +1054,7 @@ function OwnedAdminWorkspace({
         "Active minutes (7d)",
         "Active minutes (30d)",
         "Lessons",
-        "Earlier unlabeled Core 30 lessons finished",
+        "Earlier unlabeled Core 30 currently finished",
         "Earlier unlabeled Core 30 status",
         "Team plan Core 30 progress",
         "Best test",
@@ -1105,7 +1105,7 @@ function OwnedAdminWorkspace({
             .filter((track) => track.moduleId === assignment.module_id)
             .map(
               (track) =>
-                `${track.instructionLanguage} → ${track.targetLanguage}; ${track.startDate ?? ""}; ${track.mastered}/${track.total} marked finished by the learner; ${track.opened} opened; ${track.statusLabel}`,
+                `${track.instructionLanguage} → ${track.targetLanguage}; ${track.startDate ?? ""}; ${track.mastered}/${track.total} currently marked finished by the learner; ${track.opened} opened; ${track.statusLabel}`,
             )
             .join(" | "),
           best ? `${best}/25` : "",
@@ -1220,8 +1220,9 @@ function OwnedAdminWorkspace({
         <p className="mb-4 text-sm text-muted-foreground">
           Core 30 team plans show progress for their own language pair. Independent practice stays
           private; earlier records have no language or plan label. Recorded lessons track qualifying
-          practice. A finished lesson is one the learner marked finished; it is not a test of what
-          they know. The certificate test is a separate result.
+          practice. A finished lesson is one the learner marked finished and has not since marked
+          Needs practice; it is not a test of what they know. The certificate test is a separate
+          result.
         </p>
         <div className="space-y-4 lg:hidden">
           {activeLearners.map((member) => (

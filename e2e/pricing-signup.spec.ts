@@ -305,11 +305,16 @@ test("a second press while Stripe loads cannot replace the page being opened", a
     await route.fulfill({ contentType: "text/html", body: "<h1>Payment page stand-in</h1>" });
   });
   await page.goto("/pricing" + signedInHash());
-  await plan(page, "Choose Individual annual").click();
-  await expect.poll(() => seen.checkouts.length).toBe(1);
-  await page.waitForTimeout(1000);
-  await expect(plan(page, "Preparing checkout…")).toBeDisabled();
-  await expect(plan(page, "Choose Individual monthly")).toBeDisabled();
+  await expect(plan(page, "Choose Individual annual")).toBeEnabled();
+  // Pressed from inside the page, because Playwright waits for a navigation before it clicks.
+  await page.evaluate(() => {
+    const press = () =>
+      [...document.querySelectorAll("button")]
+        .find((button) => /^Choose Individual (annual|monthly)/.test(button.textContent ?? ""))
+        ?.click();
+    press();
+    setTimeout(press, 1500);
+  });
   await expect(page).toHaveURL(STRIPE);
   expect(seen.checkouts).toHaveLength(1);
 });

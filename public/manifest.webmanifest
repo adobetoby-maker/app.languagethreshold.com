@@ -2,7 +2,7 @@
   "name": "Language Threshold",
   "short_name": "Lang Threshold",
   "id": "/",
-  "description": "Immersive language learning in Spanish, French, German, Italian, Japanese, Korean and Portuguese.",
+  "description": "Role-specific language training for professionals, with Spanish for healthcare, construction and field teams, English for Work, and courses in French, Italian, German, Portuguese, Japanese, Chinese, Korean, Pashto and Samoan.",
   "start_url": "/?tab=core30",
   "scope": "/",
   "display": "standalone",
@@ -10,8 +10,12 @@
   "background_color": "#09111a",
   "theme_color": "#09111a",
   "lang": "en-US",
-  "categories": ["education", "productivity"],
+  "dir": "ltr",
+  "categories": ["education", "productivity", "reference"],
   "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -23,19 +27,42 @@
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
     },
     {
       "src": "/icons/icon-192.svg",
-      "sizes": "192x192",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/install-desktop.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Language Threshold study dashboard on desktop"
     },
     {
-      "src": "/icons/icon-512.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "/screenshots/install-iphone.png",
+      "sizes": "1170x2532",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Language Threshold study dashboard on iPhone with the install option visible"
+    },
+    {
+      "src": "/screenshots/install-android.png",
+      "sizes": "1080x2400",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Language Threshold study dashboard on Android with the install option visible"
     }
   ],
   "shortcuts": [
@@ -44,28 +71,28 @@
       "short_name": "Reader",
       "description": "Parallel text reader",
       "url": "/?tab=reader",
-      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Grammar Studio",
       "short_name": "Grammar",
       "description": "AI grammar explainer and exercises",
       "url": "/?tab=grammar",
-      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Speak & Learn",
       "short_name": "Speak",
       "description": "Pronunciation and speaking practice",
       "url": "/?tab=speak",
-      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Kana Pad",
       "short_name": "Kana",
       "description": "Japanese Kana converter and writing practice",
       "url": "/?tab=kana",
-      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

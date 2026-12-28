@@ -53,17 +53,34 @@ const softwareAppSchema = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Language Threshold",
+  alternateName: "Lang Threshold",
   description:
-    "AI-powered language training for professionals. Spanish for nurses, construction, missions, sports, and more.",
-  url: "https://app.languagethreshold.com",
+    "Role-specific language training for professionals, with Spanish for healthcare, construction and field teams, English for Work, and courses in French, Italian, German, Portuguese, Japanese, Chinese, Korean, Pashto and Samoan.",
+  url: "https://app.languagethreshold.com/",
+  installUrl: "https://app.languagethreshold.com/",
   applicationCategory: "EducationalApplication",
-  operatingSystem: "Web, iOS, Android",
+  applicationSubCategory: "Language Learning",
+  operatingSystem: "iOS, Android, Web",
+  browserRequirements:
+    "Install from Safari on iPhone or iPad, Chrome on Android, or a modern desktop browser. No separate app-store download is required.",
+  inLanguage: ["en-US", "es", "fr", "it", "de", "pt", "ja", "zh", "ko", "ps", "sm"],
+  featureList: [
+    "Role-specific Spanish for healthcare, construction, field and mission teams",
+    "English for Work for Spanish-speaking professionals",
+    "Daily stories, Core 60 lessons, grammar, vocabulary and speaking practice",
+    "Installable progressive web app with offline lesson support",
+  ],
   offers: {
     "@type": "Offer",
     price: "0",
     priceCurrency: "USD",
   },
   image: "https://app.languagethreshold.com/icons/og-image.png",
+  screenshot: [
+    "https://app.languagethreshold.com/screenshots/install-desktop.png",
+    "https://app.languagethreshold.com/screenshots/install-iphone.png",
+    "https://app.languagethreshold.com/screenshots/install-android.png",
+  ],
 };
 
 const websiteSchema = {
@@ -101,10 +118,14 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "application-name", content: "Language Threshold" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Language Threshold" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-touch-fullscreen", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
+      { name: "color-scheme", content: "dark light" },
+      { name: "format-detection", content: "telephone=no, email=no, address=no" },
       { name: "theme-color", content: "#09111a" },
       { title: "Language Threshold — AI Language Training" },
       {
@@ -119,9 +140,12 @@ export const Route = createRootRoute({
           "Role-specific AI language training. Spanish for nurses, foremen, coaches, missionaries, and more.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://app.languagethreshold.com" },
+      { property: "og:url", content: "https://app.languagethreshold.com/" },
       { property: "og:site_name", content: "Language Threshold" },
+      { property: "og:locale", content: "en_US" },
       { property: "og:image", content: "https://app.languagethreshold.com/icons/og-image.png" },
+      { property: "og:image:secure_url", content: "https://app.languagethreshold.com/icons/og-image.png" },
+      { property: "og:image:type", content: "image/png" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
       {
@@ -135,13 +159,17 @@ export const Route = createRootRoute({
         content: "Role-specific AI language training for professionals in the field.",
       },
       { name: "twitter:image", content: "https://app.languagethreshold.com/icons/og-image.png" },
+      { name: "twitter:image:alt", content: "Language Threshold — AI Language Training for Professionals" },
     ],
     links: [
       { rel: "stylesheet", href: interCss },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "canonical", href: "https://app.languagethreshold.com/" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon.png" },
+      { rel: "apple-touch-icon", sizes: "167x167", href: "/icons/apple-touch-icon-167.png" },
+      { rel: "apple-touch-icon", sizes: "152x152", href: "/icons/apple-touch-icon-152.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

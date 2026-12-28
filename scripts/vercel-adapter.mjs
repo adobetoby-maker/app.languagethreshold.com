@@ -111,6 +111,11 @@ writeFileSync(
         dest: "/offline-lessons-worker.js",
       },
       { src: "/icons/(.*)", dest: "/icons/$1" },
+      {
+        src: "/screenshots/(.*)",
+        headers: { "cache-control": "public, max-age=86400" },
+        dest: "/screenshots/$1",
+      },
       { src: "/images/(.*)", dest: "/images/$1" },
       PICTURE_ACTION_DOWNLOAD_ROUTE,
       {

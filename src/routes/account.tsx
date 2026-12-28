@@ -351,14 +351,15 @@ function AccountPage() {
                     Switch to annual — save 35%
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    $149/year instead of $228 across 12 monthly payments. Save $79 a year.
+                    $149/year instead of $228 across 12 monthly payments. Save $79 a year. Email us
+                    and we'll switch your plan, so you never pay for two.
                   </p>
                 </div>
                 <a
-                  href={ANNUAL_LINK ?? "/pricing?plan=annual"}
+                  href="mailto:support@languagethreshold.com?subject=Switch%20my%20plan%20to%20annual"
                   className="shrink-0 rounded-lg bg-gold px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-midnight font-semibold hover:opacity-90 transition-opacity"
                 >
-                  {ANNUAL_LINK ? "Upgrade →" : "Compare plans →"}
+                  Ask to switch →
                 </a>
               </div>
             </section>

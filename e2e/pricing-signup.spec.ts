@@ -298,6 +298,25 @@ test("a wrong password, then the right one, still goes on to payment", async ({ 
   expect(seen.checkouts).toHaveLength(1);
 });
 
+test("a buyer who already has a plan is told why checkout did not open", async ({ page }) => {
+  await standIns(page);
+  const reason =
+    "Your account already has a plan, so we didn't open checkout. You have not been charged. To change your plan, email support@languagethreshold.com.";
+  await page.route("**/api/create-checkout", (route) =>
+    route.fulfill({ status: 409, json: { error: reason } }),
+  );
+  await page.goto("/pricing?buy=annual" + signedInHash());
+  await expect(page.getByRole("alert")).toHaveText(reason);
+  await expect(page).toHaveURL(/\/pricing#?$/);
+});
+
+test("Switch to annual never opens a second subscription", async ({ page }) => {
+  await standIns(page, { plan: "active" });
+  await page.goto("/account" + signedInHash());
+  const link = page.getByRole("link", { name: /ask to switch/i });
+  await expect(link).toHaveAttribute("href", /^mailto:support@languagethreshold\.com\?subject=/);
+});
+
 test("the Junior plan waits for a press, because the app cannot tell if it was already bought", async ({
   page,
 }) => {

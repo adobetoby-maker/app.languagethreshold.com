@@ -54,7 +54,11 @@ import {
   packCourseModuleId,
 } from "@/data/modules";
 import type { Language, NativeLanguage } from "@/data/languages";
-import { learningLinkIdentity } from "@/lib/learning-link";
+import {
+  isDefaultTeamLearningEntry,
+  learningLinkIdentity,
+  moduleLessonUrl,
+} from "@/lib/learning-link";
 import { appNavigationLocation, appTab } from "@/lib/app-navigation";
 import { useLessonReturnGuard } from "@/lib/lesson-return";
 
@@ -87,11 +91,11 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-function GatedTabShell() {
+function GatedTabShell({ navigationOwner }: { navigationOwner: string | null }) {
   const { state, profileReadyUserId } = useApp();
   const { user, loading } = useAuth();
   useLessonReturnGuard(state.currentTab);
-  if (loading || (user && profileReadyUserId !== user.id))
+  if (loading || (user && (profileReadyUserId !== user.id || navigationOwner !== user.id)))
     return (
       <p role="status" className="py-6 text-sm text-muted-foreground">
         Opening your learning space…
@@ -195,9 +199,10 @@ function ProductIntro() {
 
 // Apply learning links after account restoration, so saved state cannot replace the assignment.
 // This powers the "Start Free →" CTAs from the marketing site.
-function UrlModuleBridge() {
+function UrlModuleBridge({ onReady }: { onReady: (identity: string) => void }) {
   const { state, dispatch, profileReadyUserId } = useApp();
   const { user, loading: authLoading } = useAuth();
+  const { roofingEntry, teamEntryReady } = useSubscription();
   const userId = user?.id ?? null;
   const appliedFor = useRef<string | null>(null);
   const [navigationReadyFor, setNavigationReadyFor] = useState<string | null>(null);
@@ -211,9 +216,23 @@ function UrlModuleBridge() {
       appliedFor: appliedFor.current,
     });
     if (identity === null) return;
+    const defaultEntry = userId && isDefaultTeamLearningEntry(window.location.href);
+    if (defaultEntry && !teamEntryReady) return;
     appliedFor.current = identity;
     const speakingReturn = userId ? consumeSpeakingAuthNavigation() : null;
     if (speakingReturn) window.history.replaceState(window.history.state, "", speakingReturn);
+    else if (defaultEntry && roofingEntry !== null)
+      window.history.replaceState(
+        window.history.state,
+        "",
+        moduleLessonUrl({
+          moduleId: "roofing",
+          target: "Spanish",
+          native: "English",
+          lesson: roofingEntry || undefined,
+          way: roofingEntry ? "see" : undefined,
+        }),
+      );
     const params = new URLSearchParams(window.location.search);
     const moduleId = params.get("module");
     const coreLink = moduleId === "core";
@@ -268,9 +287,18 @@ function UrlModuleBridge() {
     // This state update is batched with the URL's app-state actions. A ref alone would
     // let the writer below run against the previous render and erase the incoming link.
     setNavigationReadyFor(identity);
+    onReady(identity);
     // Apply the URL once per identity, after local and cloud state are ready.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.hydrated, authLoading, userId, profileReadyUserId]);
+  }, [
+    state.hydrated,
+    authLoading,
+    userId,
+    profileReadyUserId,
+    teamEntryReady,
+    roofingEntry,
+    onReady,
+  ]);
 
   // A French or Italian learner never keeps another language's module active (a course switch
   // from Spanish with Soccer open, or older saved state): the same course in their language opens
@@ -386,6 +414,7 @@ function SpeakBridge({ children }: { children: ReactNode }) {
 }
 
 function Index() {
+  const [navigationOwner, setNavigationOwner] = useState<string | null>(null);
   const [matchOpen, setMatchOpen] = useState(false);
   const [personalizationOpen, setPersonalizationOpen] = useState(false);
   // Lets non-prop-connected children (e.g. GamesHub tab) open the overlay.
@@ -410,7 +439,7 @@ function Index() {
                   <NotesProvider>
                     <GrammarProvider>
                       <FlashcardProvider>
-                        <UrlModuleBridge />
+                        <UrlModuleBridge onReady={setNavigationOwner} />
                         <SpeechBridge>
                           <SpeakBridge>
                             <TutorProvider>
@@ -434,7 +463,7 @@ function Index() {
                                     >
                                       <AppDemo />
                                       <AppRatingPrompt />
-                                      <GatedTabShell />
+                                      <GatedTabShell navigationOwner={navigationOwner} />
                                     </main>
                                   </div>
                                 </div>

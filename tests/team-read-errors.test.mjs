@@ -28,7 +28,7 @@ async function fixture(name, run) {
             );
             b.onLoad({ filter: /.*/, namespace: "controlled" }, () => ({
               resolveDir: process.cwd(),
-              contents: `import {TeamOperationError} from ${JSON.stringify(resolve("src/lib/team-server.ts"))};export {json,teamError,scopedTeamError} from ${JSON.stringify(resolve("src/lib/team-server.ts"))};export const createFileRoute=()=>c=>c;export const c={clients:0,auth:0,reads:[],rows:{},fail:null};export const authenticatedUser=async request=>{c.auth++;if(!request.headers.has('Authorization'))throw new TeamOperationError('Sign in to continue.',403);return{id:'synthetic'};};export const authenticatedTeamUser=authenticatedUser;export const teamAdminClient=()=>{c.clients++;if(c.fail==='client')throw Error('PRIVATE configuration session detail');return{from(table){c.reads.push(table);return{select(){return this;},eq(){return this;},in(){return this;},maybeSingle(){return this;},then(resolve){return Promise.resolve({data:c.rows[table]??null,error:c.fail===table?Error('PRIVATE database session configured detail'):null}).then(resolve);}}}}};`,
+              contents: `import {TeamOperationError} from ${JSON.stringify(resolve("src/lib/team-server.ts"))};export {json,teamError,scopedTeamError} from ${JSON.stringify(resolve("src/lib/team-server.ts"))};export const createFileRoute=()=>c=>c;export const c={clients:0,auth:0,reads:[],rows:{},fail:null};export const authenticatedUser=async request=>{c.auth++;if(!request.headers.has('Authorization'))throw new TeamOperationError('Sign in to continue.',403);return{id:'synthetic'};};export const authenticatedTeamUser=authenticatedUser;export const teamAdminClient=()=>{c.clients++;if(c.fail==='client')throw Error('PRIVATE configuration session detail');return{from(table){c.reads.push(table);return{select(){return this;},eq(){return this;},in(){return this;},retry(){return this;},maybeSingle(){return this;},then(resolve){return Promise.resolve({data:c.rows[table]??null,error:c.fail===table?Error('PRIVATE database session configured detail'):null}).then(resolve);}}}}};`,
             }));
           },
         },
@@ -117,10 +117,10 @@ test("entitlement preserves no-membership and active/manual expiry read behavior
     c.rows.team_members = [{ organization_id: id }];
     for (const [plans, active] of [
       [[], false],
-      [[{ status: "active" }], true],
-      [[{ status: "manual", period_end: "2000-01-01T00:00:00Z" }], false],
-      [[{ status: "manual", period_end: "2999-01-01T00:00:00Z" }], true],
-      [[{ status: "manual", period_end: null }], false],
+      [[{ organization_id: id, status: "active" }], true],
+      [[{ organization_id: id, status: "manual", period_end: "2000-01-01T00:00:00Z" }], false],
+      [[{ organization_id: id, status: "manual", period_end: "2999-01-01T00:00:00Z" }], true],
+      [[{ organization_id: id, status: "manual", period_end: null }], false],
     ]) {
       c.rows.team_entitlements = plans;
       response = await call();
@@ -128,4 +128,29 @@ test("entitlement preserves no-membership and active/manual expiry read behavior
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), { active });
     }
+  }));
+
+test("an active learner with a single Roofing assignment resumes the first unrecorded lesson", () =>
+  fixture("team-entitlement", async ({ c, call }) => {
+    c.rows.team_members = [{ organization_id: id, role: "learner" }];
+    c.rows.team_entitlements = [{ organization_id: id, status: "active" }];
+    c.rows.team_assignments = [{ organization_id: id, module_id: "roofing" }];
+    c.rows.team_lesson_completions = [{ lesson_number: 1 }, { lesson_number: 3 }];
+    let response = await call("?entry=roofing");
+    privacy(response);
+    assert.deepEqual(await response.json(), { active: true, roofingEntry: 2 });
+    c.fail = "team_lesson_completions";
+    assert.deepEqual(await (await call("?entry=roofing")).json(), {
+      active: true,
+      roofingEntry: 0,
+    });
+    c.fail = "team_assignments";
+    assert.deepEqual(await (await call("?entry=roofing")).json(), { active: true });
+    c.fail = null;
+    c.rows.team_assignments.push({ organization_id: id, module_id: "landscaping" });
+    assert.deepEqual(await (await call("?entry=roofing")).json(), { active: true });
+    c.rows.team_members = [{ organization_id: id, role: "owner" }];
+    c.reads.length = 0;
+    assert.deepEqual(await (await call("?entry=roofing")).json(), { active: true });
+    assert.deepEqual(c.reads, ["team_members", "team_entitlements"]);
   }));

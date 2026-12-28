@@ -18,6 +18,19 @@ export function learningLinkIdentity({
   return appliedFor === identity ? null : identity;
 }
 
+/** The generated Core Basics URL and a plain app launch are both default entries. */
+export function isDefaultTeamLearningEntry(current: string) {
+  const url = new URL(current, "https://team-entry.invalid");
+  const params = url.searchParams;
+  return (
+    url.pathname === "/" &&
+    (!url.hash || url.hash === "#learning-space") &&
+    (!params.has("module") || params.get("module") === "core") &&
+    (!params.has("tab") || params.get("tab") === "core30" || params.get("tab") === "reader") &&
+    Array.from(params.keys()).every((key) => ["module", "tab", "target", "native"].includes(key))
+  );
+}
+
 /** Exam/support return links preserve the assessed language pair and exact activity. */
 export function moduleLessonUrl({
   moduleId,

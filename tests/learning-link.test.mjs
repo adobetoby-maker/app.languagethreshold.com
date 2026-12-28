@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { learningLinkIdentity } from "../src/lib/learning-link.ts";
+import { isDefaultTeamLearningEntry, learningLinkIdentity } from "../src/lib/learning-link.ts";
 
 const ready = {
   hydrated: true,
@@ -168,4 +168,22 @@ test("the Reader auto-return and the pill share one address rewrite for the mark
     ),
     null,
   );
+});
+
+test("team landing can replace Core Basics but preserves explicit activity links", () => {
+  assert.equal(isDefaultTeamLearningEntry("/"), true);
+  assert.equal(
+    isDefaultTeamLearningEntry("/?module=core&tab=core30&target=Spanish&native=English"),
+    true,
+  );
+  for (const path of [
+    "/team",
+    "/?module=foundation-roofing&tab=core30",
+    "/?module=core&tab=core30&lesson=1",
+    "/?tab=speak",
+    "/?panel=settings",
+    "/?code=auth",
+    "/#reset",
+  ])
+    assert.equal(isDefaultTeamLearningEntry(path), false, path);
 });

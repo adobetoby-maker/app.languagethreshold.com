@@ -20,6 +20,8 @@ interface SubscriptionContextValue {
   loading: boolean;
   isActive: boolean;
   teamActive: boolean;
+  roofingEntry: number | null;
+  teamEntryReady: boolean;
   promoExpiresAt: string | null;
   demoMode: boolean;
   refresh: () => Promise<void>;
@@ -39,6 +41,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [teamActive, setTeamActive] = useState(false);
+  const [teamEntry, setTeamEntry] = useState<{ userId: string; lesson: number | null } | null>(
+    null,
+  );
+  const teamEntryReady = actor === null || teamEntry?.userId === actor;
+  const roofingEntry = teamEntry?.userId === actor ? teamEntry.lesson : null;
   const [promoAccess, setPromoAccess] = useState<{
     userId: string;
     expiresAt: string | null;
@@ -60,6 +67,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setTeamActive(false);
       setPromoAccess(null);
       setResolvedActor(null);
+      setTeamEntry(null);
       setLoading(false);
       return;
     }
@@ -74,11 +82,34 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       if (session.data.session?.access_token) {
         try {
           const headers = { Authorization: `Bearer ${session.data.session.access_token}` };
+          const teamLookup = fetch("/api/team-entitlement?entry=roofing", {
+            headers,
+            signal: AbortSignal.timeout(6000),
+          })
+            .then(async (r) =>
+              r.ok ? ((await r.json()) as { active?: boolean; roofingEntry?: number }) : null,
+            )
+            .catch(() => null)
+            .then((team) => {
+              if (current()) {
+                const lesson = team?.roofingEntry;
+                setTeamEntry({
+                  userId,
+                  lesson:
+                    team?.active === true &&
+                    typeof lesson === "number" &&
+                    Number.isInteger(lesson) &&
+                    lesson >= 0 &&
+                    lesson <= 30
+                      ? lesson
+                      : null,
+                });
+              }
+              return team;
+            });
           const [apple, team, promo] = await Promise.all([
             supabase.rpc("my_v4_apple_plan" as never).maybeSingle(),
-            fetch("/api/team-entitlement", { headers })
-              .then(async (r) => (r.ok ? ((await r.json()) as { active?: boolean }) : null))
-              .catch(() => null),
+            teamLookup,
             fetch("/api/reddit-offer", { headers })
               .then(async (r) =>
                 r.ok ? ((await r.json()) as { redemption?: { expires_at?: string } | null }) : null,
@@ -106,6 +137,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setPromoAccess(null);
     } finally {
       if (current()) {
+        setTeamEntry((entry) => (entry?.userId === userId ? entry : { userId, lesson: null }));
         setResolvedActor(userId);
         setLoading(false);
       }
@@ -151,8 +183,28 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     });
 
   const value = useMemo<SubscriptionContextValue>(
-    () => ({ status, loading, isActive, teamActive, promoExpiresAt, demoMode, refresh }),
-    [status, loading, isActive, teamActive, promoExpiresAt, demoMode, refresh],
+    () => ({
+      status,
+      loading,
+      isActive,
+      teamActive,
+      roofingEntry,
+      teamEntryReady,
+      promoExpiresAt,
+      demoMode,
+      refresh,
+    }),
+    [
+      status,
+      loading,
+      isActive,
+      teamActive,
+      roofingEntry,
+      teamEntryReady,
+      promoExpiresAt,
+      demoMode,
+      refresh,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -163,6 +215,8 @@ const fallback: SubscriptionContextValue = {
   loading: false,
   isActive: false,
   teamActive: false,
+  roofingEntry: null,
+  teamEntryReady: true,
   promoExpiresAt: null,
   demoMode: true,
   refresh: async () => {},

@@ -260,6 +260,44 @@ test("a tab in the background does not open a second payment page", async ({ pag
   expect(seen.checkouts).toHaveLength(0);
 });
 
+test("with email open in a second window, only the window with the link opens payment", async ({
+  page,
+  context,
+}) => {
+  // Both windows are in view here, as they are side by side on a desk.
+  const first = await standIns(page);
+  await choose(page, "Choose Individual annual");
+  await page.getByPlaceholder("Email").fill(EMAIL);
+  await page.getByPlaceholder(/^Password/).fill("not-a-real-password");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Check your email");
+  const link = await context.newPage();
+  const second = await standIns(link);
+  await link.goto(first.signupReturn + signedInHash());
+  await expect(link).toHaveURL(STRIPE);
+  await expect(page.getByRole("alert")).toHaveText(CHOOSE_AGAIN);
+  await page.waitForTimeout(1500);
+  expect([first.checkouts.length, second.checkouts.length]).toEqual([0, 1]);
+});
+
+test("a wrong password, then the right one, still goes on to payment", async ({ page }) => {
+  const seen = await standIns(page);
+  await page.route("**/auth/v1/token**", (route) =>
+    route.fulfill({ status: 400, json: { code: "invalid_credentials", msg: "Invalid login" } }),
+  );
+  await choose(page, "Choose Individual annual");
+  await page.getByRole("button", { name: /back to sign in/i }).click();
+  await page.getByPlaceholder("Email").fill(EMAIL);
+  await page.getByPlaceholder("Password").fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Incorrect email or password.");
+  await page.unroute("**/auth/v1/token**");
+  await page.getByPlaceholder("Password").fill("not-a-real-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(STRIPE);
+  expect(seen.checkouts).toHaveLength(1);
+});
+
 test("the Junior plan waits for a press, because the app cannot tell if it was already bought", async ({
   page,
 }) => {

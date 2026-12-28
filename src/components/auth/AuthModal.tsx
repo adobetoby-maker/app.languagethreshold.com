@@ -19,8 +19,11 @@ export function AuthModal({
   open,
   onOpenChange,
   initialMode = "signin",
+  onAttempt,
 }: {
   initialMode?: "signup" | "signin";
+  /** True when a password sign-in or sign-up starts here, false if it did not sign anyone in. */
+  onAttempt?: (active: boolean) => void;
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
@@ -60,14 +63,16 @@ export function AuthModal({
     if (password.length < 6) { setErr("Password must be at least 6 characters."); return; }
 
     setBusy(true);
+    onAttempt?.(true);
     if (mode === "signin") {
       const { error } = await signIn(email, password);
       setBusy(false);
-      if (error) { setErr(error); return; }
+      if (error) { onAttempt?.(false); setErr(error); return; }
       onOpenChange(false);
     } else {
       const { error, needsConfirmation } = await signUp(email, password);
       setBusy(false);
+      if (error || needsConfirmation) onAttempt?.(false);
       if (error) { setErr(error); return; }
       trackEvent("sign_up", { method: "email" });
       if (needsConfirmation) {

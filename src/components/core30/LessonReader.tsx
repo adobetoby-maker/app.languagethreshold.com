@@ -69,7 +69,7 @@ export function LessonReader({
 }) {
   const { state, dispatch } = useApp();
   const { state: lib, dispatch: libDispatch } = useLibrary();
-  const { speakSentence, speakSentences, stop, playing, activeSentenceIndex, rate, setRate } =
+  const { speakSentence, speakSentences, stop, playing, activeSentenceIndex, rate, setRate, samoanReview } =
     useSpeech();
   const language = state.selectedLanguage;
   const [cardIndex, setCardIndex] = useState(0);
@@ -286,6 +286,7 @@ export function LessonReader({
   if (nativeCards && sentences.length) {
     const index = Math.min(cardIndex, sentences.length - 1);
     const line = sentences[index];
+    const textOnly = isTextPreview(catalogPack) && !(catalogPack?.code === "sm" && samoanReview?.status === "ready");
     const play = (speed: number) => {
       onInteract();
       setRate(speed);
@@ -300,7 +301,7 @@ export function LessonReader({
           </span>
         </div>
         <p className="lt-native-reading-hint">
-          {isTextPreview(catalogPack)
+          {textOnly
             ? "Text preview · Read the sentence aloud and check its meaning."
             : "Connect the meaning. Listen, notice, and read aloud."}
         </p>
@@ -318,7 +319,7 @@ export function LessonReader({
             )}
           </p>
           {translationAvailable && <p className="lt-native-reading-translation">{line.en}</p>}
-          {!isTextPreview(catalogPack) && (
+          {!textOnly && (
             <div className="flex gap-2">
               <button onClick={() => play(1)}>
                 <Volume2 size={20} /> Listen

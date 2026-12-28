@@ -33,7 +33,7 @@ async function fixture(run) {
     );
     await build({
       stdin: {
-        contents: `import {useEffect,useMemo,useRef,useState} from 'react';import {useAuth} from '@/state/auth-state';import {useApp} from '@/state/app-state';import {usePracticeLifecycle} from '@/hooks/use-practice-lifecycle';import {ownedTeamRequest} from '@/lib/team-client';import {catalogLessonPack} from '@/data/language-packs/catalog-lessons';const trackEvent=()=>false;const notifyRatingSessionCompleted=()=>{};import {createTeamCompletionJournal,browserTeamCompletionStorage} from '@/lib/team-completion-device';import {c,toast,core30ScopeKey,getCurriculum} from 'fixture';type TeamRequestOwner=any;${wrapper}function OwnedLessonRunner({moduleId,lesson,enrollmentId,onComplete}){${setup}const coursePractice=null,grammarPassed=true;const [marking,setMarking]=useState(false);const completionLock=useRef(false);const isCurrentSequential=(state.lessonProgress[progressKey]??0)+1===lesson.n;${effect}${actions}return {markMastered,recordAlreadyMastered,leaveLesson,retrySavedTeamCompletion,marking,progressKey};}export {c};`,
+        contents: `import {useEffect,useMemo,useRef,useState} from 'react';import {useAuth} from '@/state/auth-state';import {useApp} from '@/state/app-state';import {usePracticeLifecycle} from '@/hooks/use-practice-lifecycle';import {ownedTeamRequest} from '@/lib/team-client';import {catalogLessonPack} from '@/data/language-packs/catalog-lessons';const trackEvent=()=>false;const notifyRatingSessionCompleted=()=>{};import {createTeamCompletionJournal,browserTeamCompletionStorage} from '@/lib/team-completion-device';import {c,toast,core30ScopeKey,getCurriculum} from 'fixture';type TeamRequestOwner=any;${wrapper}function OwnedLessonRunner({moduleId,lesson,enrollmentId,totalLessons,hasNextStage,onComplete}){${setup}const coursePractice=null,grammarPassed=true;const [marking,setMarking]=useState(false);const completionLock=useRef(false);const isCurrentSequential=(state.lessonProgress[progressKey]??0)+1===lesson.n;${effect}${actions}return {markMastered,recordAlreadyMastered,leaveLesson,retrySavedTeamCompletion,marking,progressKey};}export {c};`,
         resolveDir: process.cwd(),
         loader: "tsx",
       },
@@ -116,6 +116,8 @@ export const toast={error:message=>c.errors.push(message)};export const core30Sc
           props: {
             moduleId: "roofing",
             lesson: { n: 1 },
+            totalLessons: 4,
+            hasNextStage: false,
             onComplete: () => c.navigations++,
             ...opts,
           },

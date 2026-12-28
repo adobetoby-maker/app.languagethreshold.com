@@ -327,9 +327,15 @@ export function LibraryDrawer({ open, onClose }: { open: boolean; onClose: () =>
               )}
             </div>
             {customEntries.length === 0 ? (
-              <p className="px-1 font-mono text-[11px] text-muted-foreground">
-                Paste any passage to begin.
-              </p>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setAddOpen(true)}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-gold/40 px-3 py-2 text-base font-medium text-gold hover:bg-gold/10"
+              >
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                Upload a file or paste text
+              </button>
             ) : (
               <div className="space-y-2">
                 {customEntries.map((e) => (
@@ -542,10 +548,7 @@ function SavedWordCard({
   word: SavedVocabWord;
   onRemove: (id: string) => void;
 }) {
-  const { speak } = useListeningSpeaker(
-    JSON.stringify(["saved-word", w.id]),
-    usePack(w.language),
-  );
+  const { speak } = useListeningSpeaker(JSON.stringify(["saved-word", w.id]), usePack(w.language));
   return (
     <div className="rounded-xl border border-gold/30 bg-gold/[0.04] p-3">
       <div className="flex items-start gap-3">

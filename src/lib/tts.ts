@@ -1,3 +1,4 @@
+import { samoaReviewEnabled, samoaTestClip } from "./samoan-listening-test";
 import { recordedSpanishHdPath } from "./recorded-spanish";
 import { recordedPathForGender, recordedPathForVoice } from "./recorded-audio";
 import {
@@ -71,6 +72,7 @@ function hdFailureReason(error: unknown, owner?: SpeakingRequestOwner): Listenin
 
 /** True when playback should use a selected server voice or needs the Pashto fallback. */
 export function needsRemoteTTS(locale: string, preferredVoiceURI?: string | null): boolean {
+  if (locale === "sm-AS" && samoaReviewEnabled()) return true;
   if (selectedGoogleVoice(locale, preferredVoiceURI)) return true;
   if (!remoteFallbackLanguage(locale)) return false;
   return getVoicesForLocale(locale).length === 0;
@@ -311,7 +313,19 @@ export async function speakRemote(
       else opts?.onerror?.(reason);
     };
     const rate = opts?.rate ?? 1;
-    const googleVoice = opts?.deviceOnly ? null : selectedGoogleVoice(locale, opts?.voiceURI);
+    // The free listening trial has no on-demand synthesis. Do not send private
+    // passages to a provider or pronounce unknown Samoan using a device default.
+    const reviewing = locale === "sm-AS" && samoaReviewEnabled() && !opts?.deviceOnly && opts?.usage !== "mission";
+    if (reviewing) {
+      const clip = samoaTestClip(text);
+      if (!clip) {
+        toast.message("This phrase isn’t in the Samoan recordings yet.", { id: "sm-review-missing" });
+        notify(false, "unavailable");
+        return;
+      }
+      speakRecordingUrl = URL.createObjectURL(clip);
+    }
+    const googleVoice = opts?.deviceOnly || reviewing ? null : selectedGoogleVoice(locale, opts?.voiceURI);
     // A recording made by the selected cloud voice, or (when the caller allows it) the public
     // recording for this accent and gender. Neither lookup needs an account.
     const speakRecording =
@@ -410,6 +424,11 @@ export async function speakRemote(
       // A missing or unplayable clip follows the existing Google/device fallback.
       source = "device";
       recordingFailed = true;
+      if (reviewing) {
+        toast.message("Couldn’t play that recording. Tap to retry.");
+        notify(false, failedRecordingReason());
+        return;
+      }
       if (opts?.cloudOnly && (libraryRecording || !googleVoice || opts?.cloudAllowed === false)) {
         notify(false, failedRecordingReason());
         return;

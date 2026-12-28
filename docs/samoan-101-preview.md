@@ -34,3 +34,11 @@ python3 scripts/audio-library/prepare-samoan.py --project "$GOOGLE_CLOUD_PROJECT
 ```
 
 This checks the Google voice catalog and writes a recording sheet and JSON queue only. Both clients must match exactly. There are 545 unique texts for 720 study items and 240 repeated passage lines. Reuse one recorded rendition per text and voice across clients. Keep each provider and speaker version in a separate folder. Confirm American Samoan pronunciation and usage with a local reviewer before recording the full course.
+
+## Private listening test on the web
+
+The invitation opens the Samoan Reader. It carries a key in the URL fragment that the landing page removes immediately. The current tab keeps the key in session storage. Share the complete invitation only with listening testers. Keep it out of logs, analytics and this repository. Anyone with the link can open the test. Choose **End listening test** to clear the selection and key from the tab.
+
+Only invited tabs fetch a voice bank. Each bank holds 545 distinct course recordings and 10 extra prompts, covering 720 study items and 240 passage lines. The Original, Lower and Higher choices are three versions of one synthetic voice. Matching ignores punctuation, folds keyboard apostrophes and preserves glottal stops and macrons. Arbitrary uploaded text has no new speech generated for it.
+
+Source audio was synthesized with [Meta MMS Samoan](https://huggingface.co/facebook/mms-tts-smo), with alternate pitch processing for the listening test. Keep this a private noncommercial evaluation under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Public course playback, speech recognition, and Speak runs remain disabled for Samoan. A future bank needs a fresh versioned path because the public audio directory is cached as immutable.

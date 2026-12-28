@@ -19,6 +19,7 @@ import rehypeRaw from "rehype-raw";
 import { Sparkles, Send, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/state/app-state";
+import { useAuth } from "@/state/auth-state";
 import { useLibrary, flagFor } from "@/state/library-state";
 import { useTutor, type TutorMessage } from "@/state/tutor-state";
 import { getModule } from "@/data/modules";
@@ -68,6 +69,8 @@ export function TutorPanel() {
   const tutor = useTutor();
   useOverlayHistory(tutor.state.open, () => tutor.setOpen(false));
   const { gated } = useAiGate();
+  const { session, canUseReader } = useAuth();
+  const actor = session?.user.id;
 
   const lessonSearch = typeof window === "undefined" ? "" : window.location.search;
   const lessonReference = useMemo(
@@ -106,6 +109,8 @@ export function TutorPanel() {
     width: 440,
     avoidWordCard: true,
   });
+
+  useEffect(() => () => abortRef.current?.abort(), [actor]);
 
   // Pull in pending prefill from Word Card / external triggers
   useEffect(() => {
@@ -177,6 +182,12 @@ export function TutorPanel() {
   };
 
   const doSend = async (trimmed: string) => {
+    // Raw fetch does not run the server-function middleware that authenticates word lookups.
+    // Keep the draft and selected sentence intact if sign-out has started.
+    if ((actor && !canUseReader(actor)) || (!session?.access_token && !import.meta.env.DEV)) {
+      setError("Sign in again to ask Tutor about this passage.");
+      return;
+    }
     const settleRating = ratingSession.begin();
     setError(null);
     // Reader context belongs to the first contextual turn only. Later free-form
@@ -209,7 +220,11 @@ export function TutorPanel() {
     try {
       const resp = await fetch("/api/tutor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        cache: "no-store",
         signal: controller.signal,
         body: JSON.stringify({
           messages: recentConversationMessages([...messages, userMsg]),
@@ -289,6 +304,10 @@ export function TutorPanel() {
 
       if (!resp.ok || !resp.body) {
         const j = await resp.json().catch(() => ({ error: "Request failed" }));
+        if (resp.status === 401 || resp.status === 403)
+          throw new Error("Sign in again to ask Tutor about this passage.");
+        if (j.error === "AI request failed.")
+          throw new Error("Tutor couldn’t answer just now. Please try again in a moment.");
         throw new Error(j.error ?? `Request failed (${resp.status})`);
       }
 

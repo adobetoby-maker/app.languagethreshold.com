@@ -1,3 +1,4 @@
+import { useSamoanReview } from "@/hooks/use-samoan-review";
 import { hdCourseVoice } from "@/lib/hd-course-voice";
 import {
   DEFAULT_STANDARD_VOICES,
@@ -50,6 +51,7 @@ interface PlaybackInfo {
 }
 
 interface SpeechCtx {
+  samoanReview: ReturnType<typeof useSamoanReview>;
   // Settings
   rate: number;
   setRate: (n: number) => void;
@@ -344,6 +346,8 @@ export function SpeechProvider({
   useEffect(() => {
     stop();
   }, [hdOnly, allowRemoteSpeech, stop]);
+
+  const samoanReview = useSamoanReview(accent, stop);
 
   const setVoiceSettings = useCallback(
     (patch: Partial<StandardVoiceSettings>) => {
@@ -813,6 +817,7 @@ export function SpeechProvider({
 
   const value = useMemo(
     () => ({
+      samoanReview,
       rate,
       setRate,
       accent,
@@ -843,6 +848,7 @@ export function SpeechProvider({
       listenedCount,
     }),
     [
+      samoanReview,
       rate,
       setRate,
       accent,

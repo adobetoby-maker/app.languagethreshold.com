@@ -207,7 +207,8 @@ export function AddTextModal({
 
   const totalChars = chunks ? chunks.reduce((n, c) => n + c.text.length, 0) : text.length;
   const chapterCount = chunks?.length ?? 0;
-  const canSubmit = (chunks ? chunks.length > 0 : text.trim().length >= 10) && !loading;
+  const canSubmit =
+    (chunks ? chunks.length > 0 : text.trim().length >= 10) && !loading && !extracting;
 
   return (
     <Dialog
@@ -216,11 +217,11 @@ export function AddTextModal({
         if (!loading) onOpenChange(v);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="gap-3 p-4 sm:max-w-lg sm:gap-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Add Text or Book</DialogTitle>
-          <DialogDescription className="font-mono text-[11px] uppercase tracking-[0.18em]">
-            Paste a passage or upload a PDF / EPUB / TXT — aligned to {state.selectedLanguage}
+          <DialogDescription className="text-base">
+            Paste a passage or choose a file to read in {state.selectedLanguage}.
           </DialogDescription>
         </DialogHeader>
 
@@ -288,7 +289,7 @@ export function AddTextModal({
                 variant="outline"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={extracting}
-                className="border-gold/40 text-gold hover:bg-gold/10"
+                className="min-h-11 w-full border-gold/40 text-gold hover:bg-gold/10"
               >
                 {extracting ? (
                   <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
@@ -297,9 +298,6 @@ export function AddTextModal({
                 )}
                 {extracting ? "Reading file…" : "Upload PDF / EPUB / TXT"}
               </Button>
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                or paste below
-              </span>
             </div>
             <Textarea
               placeholder="Paste any passage in English or your target language…"
@@ -309,7 +307,7 @@ export function AddTextModal({
                 // Editing the textarea drops back to single-chapter mode.
                 if (chunks) setChunks(null);
               }}
-              className="min-h-[180px] font-display text-base"
+              className="min-h-[clamp(7rem,21dvh,180px)] font-display text-base"
             />
             {totalChars > 0 && (
               <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
@@ -329,7 +327,7 @@ export function AddTextModal({
               <Button
                 onClick={submit}
                 disabled={!canSubmit}
-                className="bg-gold text-midnight hover:bg-gold/90"
+                className="h-auto min-h-11 whitespace-normal bg-gold text-midnight hover:bg-gold/90"
               >
                 <Sparkle className="mr-1 h-3.5 w-3.5" fill="currentColor" />
                 {chapterCount > 1

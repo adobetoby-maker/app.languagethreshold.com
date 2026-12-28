@@ -1,6 +1,8 @@
+import { SamoanReview } from "@/components/reader/SamoanReview";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  BookUp,
   Library,
   Type,
   Languages,
@@ -29,6 +31,7 @@ import { SelectionMenu, type SelectionInfo } from "./SelectionMenu";
 import { NoteBubble } from "./NoteBubble";
 import { NotesPanel } from "./NotesPanel";
 import { MiniPlayer } from "./MiniPlayer";
+import { AddTextModal } from "@/components/library/AddTextModal";
 import { LibraryDrawer } from "@/components/library/LibraryDrawer";
 import { ModuleMatchPanel } from "@/components/modules/ModuleMatchPanel";
 import { ModuleStudyGuide } from "@/components/modules/ModuleStudyGuide";
@@ -89,6 +92,52 @@ const SIZE_CLASS: Record<TextSize, string> = {
   M: "text-[17px] leading-[1.85]",
   L: "text-[20px] leading-[1.9]",
 };
+
+// No selected reading means the usual library toolbar has no title to render.
+// Keep first-time uploads available without requiring a built-in reading.
+function EmptyReader({ language }: { language: string }) {
+  const [adding, setAdding] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+
+  return (
+    <div className="reader-page mx-auto w-full max-w-6xl">
+      <LessonReturnPill kind="see" />
+      <section
+        aria-labelledby="reader-my-texts"
+        className="mx-auto mt-3 max-w-lg rounded-2xl border border-border bg-card p-5 sm:p-6"
+      >
+        <h2 id="reader-my-texts" className="font-display text-2xl font-semibold">
+          My Texts
+        </h2>
+        <p className="mt-2 text-base text-muted-foreground">
+          Start reading in {language}. Paste a passage or upload a PDF, EPUB or TXT file.
+        </p>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setAdding(true)}
+            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gold px-4 font-semibold text-midnight hover:bg-gold/90"
+          >
+            <BookUp aria-hidden="true" className="h-5 w-5" />
+            Add Text or Book
+          </button>
+          <button
+            type="button"
+            onClick={() => setBrowsing(true)}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border px-4 font-medium hover:border-gold/60"
+          >
+            <Library aria-hidden="true" className="h-5 w-5 text-gold" />
+            Open Library
+          </button>
+        </div>
+      </section>
+      <SamoanReview sample />
+      <AddTextModal open={adding} onOpenChange={setAdding} />
+      {browsing && <LibraryDrawer open onClose={() => setBrowsing(false)} />}
+    </div>
+  );
+}
 
 export function ParallelReader() {
   const studyGuideRef = useRef<HTMLDetailsElement>(null);
@@ -634,17 +683,14 @@ export function ParallelReader() {
   }
 
   if (selected.id === "__loading__") {
-    return (
-      <p role="status" className="mx-auto max-w-6xl p-6 text-muted-foreground">
-        No reading is available for this language and module yet.
-      </p>
-    );
+    return <EmptyReader key={state.selectedLanguage} language={state.selectedLanguage} />;
   }
 
   return (
     <div className="fade-in reader-page mx-auto w-full max-w-6xl">
       <LessonReturnPill kind="see" />
 
+      <SamoanReview />
       {/* Library readings are separate from the module's Core 30 lessons. */}
       {lessonIds.length > 1 && (
         <div className="reader-reading-nav mb-3 flex items-center gap-2 rounded-xl border border-border/50 bg-card/40 px-3 py-2">

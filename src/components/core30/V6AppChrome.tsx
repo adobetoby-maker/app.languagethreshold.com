@@ -1,3 +1,5 @@
+import { SamoanReview } from "@/components/reader/SamoanReview";
+import { useSpeech } from "@/state/speech-state";
 import { defaultLearningEntryTab } from "@/lib/app-navigation";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronDown, Copy, CircleEllipsis, Sparkles } from "lucide-react";
@@ -110,12 +112,14 @@ export function V6Dock({
   onSpeak,
   textOnly = false,
   driveOpen,
+  listeningTest = false,
 }: {
   active: V6Destination | null;
   onSelect: (mode: V6Destination) => void;
   onSpeak?(): void;
   textOnly?: boolean;
   driveOpen?: boolean;
+  listeningTest?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -146,7 +150,7 @@ export function V6Dock({
       )}
       <div inert={!ready}>
         {textOnly && modes.some((id) => id === active) ? (
-          <p className="pb-2 text-center text-xs text-muted-foreground">Text preview · Audio and chat are unavailable</p>
+          listeningTest ? <SamoanReview /> : <p className="pb-2 text-center text-xs text-muted-foreground">Text preview · Audio and chat are unavailable</p>
         ) : (
           <V4StudySpeakBar
             chatting={!studying}
@@ -164,6 +168,7 @@ export function V6Dock({
 
 /** Native-style navigation over the existing website providers and activities. */
 export function V6AppNavigation() {
+  const { samoanReview } = useSpeech();
   const { state, dispatch, profileReadyUserId } = useApp();
   const { user, loading } = useAuth();
   const textOnly = isTextPreview(packFor(state.selectedLanguage));
@@ -377,6 +382,7 @@ export function V6AppNavigation() {
         }
         onSelect={select}
         textOnly={textOnly}
+        listeningTest={!!samoanReview}
         onSpeak={textOnly ? undefined : () => select("drive")}
         driveOpen={Boolean(driveSource)}
       />

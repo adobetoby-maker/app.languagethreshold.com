@@ -868,7 +868,7 @@ const READER = `
  export const useLibrary=()=>({selected:controls.entries.find(entry=>entry.id===controls.selectedId),state:{entries:controls.entries,selectedId:controls.selectedId,selectionScope:null},dispatch,readyToSelect:true,seedError:null,retrySeeds(){}});
  const notes={add(){},forText:()=>[],annotations:[]},tutor={contextFor:()=>undefined,clearSourceContext(){}};
  export const useNotes=()=>notes,useTutor=()=>tutor,useOverlayHistory=()=>{};
- export const AnnotatedSentence='annotated-sentence',FuriganaText='furigana',HangulText='hangul',PinyinText='pinyin',WordCard='word-card',SelectionMenu='selection-menu',NoteBubble='note-bubble',NotesPanel='notes-panel',MiniPlayer='mini-player',LibraryDrawer='library-drawer',ModuleMatchPanel='module-match',ModuleStudyGuide='module-guide',ActionHint='action-hint',LessonReturnPill='return-pill';
+ export const AnnotatedSentence='annotated-sentence',FuriganaText='furigana',HangulText='hangul',PinyinText='pinyin',WordCard='word-card',SelectionMenu='selection-menu',NoteBubble='note-bubble',NotesPanel='notes-panel',MiniPlayer='mini-player',AddTextModal='add-text-modal',LibraryDrawer='library-drawer',ModuleMatchPanel='module-match',ModuleStudyGuide='module-guide',ActionHint='action-hint',LessonReturnPill='return-pill';
  export const getAvailableModuleLessons=()=>[],recordPaneTap=()=>{},browserReturnStorage=()=>null,readLessonReturn=()=>null,pointAddressAtLessonReturn=()=>{},moduleReaderSelection=()=>null,readerSelectionScope=()=>'scope';
 `;
 
@@ -877,7 +877,7 @@ test("Reader (the real ParallelReader and provider): opening another text or cha
     entry: "src/components/reader/ParallelReader.tsx",
     exports: ["ParallelReader"],
     replace:
-      /^(@\/hooks\/use-overlay-history|@\/state\/(app|library|notes|tutor)-state|\.\/(AnnotatedSentence|FuriganaText|HangulText|PinyinText|WordCard|SelectionMenu|NoteBubble|NotesPanel|MiniPlayer)|@\/components\/library\/LibraryDrawer|@\/components\/modules\/(ModuleMatchPanel|ModuleStudyGuide)|@\/data\/module-starters|@\/components\/onboarding\/AppTour|@\/lib\/(learning-guidance|lesson-return|learning-link|reader-selection)|@\/components\/core30\/LessonReturnPill)$/,
+      /^(@\/hooks\/use-overlay-history|@\/state\/(app|library|notes|tutor)-state|\.\/(AnnotatedSentence|FuriganaText|HangulText|PinyinText|WordCard|SelectionMenu|NoteBubble|NotesPanel|MiniPlayer)|@\/components\/library\/(LibraryDrawer|AddTextModal)|@\/components\/modules\/(ModuleMatchPanel|ModuleStudyGuide)|@\/data\/module-starters|@\/components\/onboarding\/AppTour|@\/lib\/(learning-guidance|lesson-return|learning-link|reader-selection)|@\/components\/core30\/LessonReturnPill)$/,
     standins: READER + PROBE,
     provider: true,
   });

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Samoan listening test · Language Threshold</title>
+<body style="background:#09111b;color:#edf4fa;font:1rem/1.55 system-ui;padding:2rem;margin:auto;max-width:34rem">
+<h1>Samoan listening test</h1>
+<p id="status" role="status">Opening your private listening test…</p>
+<a href="/?module=foundation-samoan-basics-sm&amp;target=Samoan&amp;native=English&amp;tab=reader" style="color:#efc36a">Open Samoan Reader</a>
+<script>
+  // This page has no analytics. Only the tab that opened the invitation gets the key.
+  const key = location.hash.slice(1)
+  history.replaceState(null, "", location.pathname)
+  try {
+    if (!/^[a-zA-Z0-9_-]{43}$/.test(key)) throw new Error()
+    sessionStorage.setItem("lt.sm-review.1", key)
+    location.replace(document.querySelector("a").href)
+  } catch {
+    document.querySelector("#status").textContent = "Open the full invitation in a browser that allows tab storage to try the recordings."
+  }
+</script>
+</body>
+</html>

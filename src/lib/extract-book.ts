@@ -18,7 +18,7 @@ const MAX_PDF_PAGES = 400;
 
 function clean(text: string): string {
   return text
-    .replace(/\u0000/g, "")
+    .replaceAll("\0", "")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -52,7 +52,7 @@ function splitIntoChunks(text: string): string[] {
       window.lastIndexOf("？"),
     );
     const space = window.lastIndexOf(" ");
-    let cut =
+    const cut =
       para > MAX_CHARS_PER_CHUNK * 0.5
         ? para + 2
         : sent > MAX_CHARS_PER_CHUNK * 0.5
@@ -181,14 +181,17 @@ async function extractEpubSections(file: File): Promise<{ title: string; text: s
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const it: any = item;
     try {
-      const doc = await it.load(book.load.bind(book));
-      const text =
-        (doc?.body?.textContent as string | undefined) ??
-        (doc?.documentElement?.textContent as string | undefined) ??
-        "";
-      const trimmed = clean(text);
-      it.unload?.();
-      if (trimmed.length < 80) continue; // skip cover / blank pages
+      // epub.js returns the chapter's root element, not necessarily a Document.
+      // Read the body in either case, keeping the chapter metadata out of the text.
+      const root: Element | Document = await it.load(book.load.bind(book));
+      const body = root.querySelector("body");
+      if (!body) continue;
+      body.querySelectorAll("script, style").forEach((node) => node.remove());
+      body
+        .querySelectorAll("p, li, br, h1, h2, h3, h4, h5, h6")
+        .forEach((node) => node.after("\n"));
+      const trimmed = clean(body.textContent ?? "");
+      if (trimmed.length < 10) continue; // The translation endpoint requires at least 10 characters.
       chapterNum += 1;
       const href = String(it.href ?? "").split("#")[0];
       const title = titleByHref.get(href) ?? `Chapter ${chapterNum}`;
@@ -197,8 +200,11 @@ async function extractEpubSections(file: File): Promise<{ title: string; text: s
       if (total > HARD_TOTAL_CAP) break;
     } catch {
       /* skip chapter */
+    } finally {
+      it.unload?.();
     }
   }
+  book.destroy?.();
   if (sections.length === 0) throw new Error("Couldn't read text from this EPUB.");
   return sections;
 }

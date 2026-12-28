@@ -31,6 +31,7 @@ const FIXTURE = `
  export const useAuth=()=>({user:null,isCurrentUser:()=>false});
  export const useFlashcards=()=>({addCard(){},hasCard:()=>false});
  export const ACCENTS_BY_LANGUAGE={Spanish:[{code:'es-CR'}],English:[{code:'en-US'}]};
+ export const useSpeech=()=>({samoanReview:null});
  export const useListeningSpeaker=(scope,language,card)=>{R.speakers.push({scope,language,card});return {speak:text=>R.spoken.push(text),stop(){},locale:'es-CR'};};
 `;
 

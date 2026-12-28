@@ -41,9 +41,9 @@ test("word details follow their reading pane and the tutor leaves text scrollabl
   const readingBox = (await reading.boundingBox())!;
   expect(rightBox.x).toBeGreaterThan(readingBox.x + readingBox.width);
 
-  const workspace = page.locator("#learning-space");
+  // Aim at the reading itself. The tutor now covers the left edge of the workspace.
+  await reading.hover({ position: { x: readingBox.width / 2, y: 20 } });
   const before = await page.evaluate(() => window.scrollY);
-  await workspace.hover({ position: { x: 600, y: 200 } });
   await page.mouse.wheel(0, 500);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
   await expect(tutor).toBeVisible();

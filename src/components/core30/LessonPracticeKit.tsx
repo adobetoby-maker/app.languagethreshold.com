@@ -1,3 +1,4 @@
+import { useSpeech } from "@/state/speech-state";
 import { notifyRatingSessionCompleted } from "@/lib/app-rating";
 import { useAuth } from "@/state/auth-state";
 import { soundSpellingMatches } from "@/lib/sound-practice-core";
@@ -146,6 +147,11 @@ const panel = "rounded-xl border border-border/50 bg-card/30 p-4";
 
 // ─── Target-language speech (the learner's listening voice from Settings) ─────
 
+function useTextOnly(pack: Parameters<typeof isTextPreview>[0]) {
+  const { samoanReview } = useSpeech();
+  return isTextPreview(pack) && !(pack?.code === "sm" && samoanReview?.status === "ready");
+}
+
 /**
  * Every tap on a target-language word in the kit (match tiles, cards, verb forms, study rows,
  * listening, typing and writing) is read by the learner's chosen listening voice: recorded HD
@@ -158,9 +164,10 @@ const panel = "rounded-xl border border-border/50 bg-card/30 p-4";
 function useTargetSpeaker(card?: string | number | null): (text: string) => void {
   const { pack } = useKitLanguages();
   const { speak } = useListeningSpeaker("lesson-kit", pack, card);
+  const textOnly = useTextOnly(pack);
   return useCallback((text: string) => {
-    if (!isTextPreview(pack)) speak(text);
-  }, [pack, speak]);
+    if (!textOnly) speak(text);
+  }, [textOnly, speak]);
 }
 
 function SpeakButton({
@@ -173,7 +180,7 @@ function SpeakButton({
   className?: string;
 }) {
   const { target, pack } = useKitLanguages();
-  if (isTextPreview(pack)) return null;
+  if (useTextOnly(pack)) return null;
   return (
     <button
       type="button"
@@ -1799,6 +1806,7 @@ export function LessonPracticeKit({
     [language, nativeLanguage, moduleId],
   );
   const targetLang = language as Language;
+  const textOnly = useTextOnly(languages.pack);
   const { addCard, hasCard } = useFlashcards();
   const [internalMode, setInternalMode] = useState<PracticeMode>(initialMode);
   // Verbs show only inside a lesson (controlled kit) that has them.
@@ -1993,7 +2001,7 @@ export function LessonPracticeKit({
                   onComplete={() => complete("match")}
                 />
               )}
-              {mode === "listen" && isTextPreview(languages.pack) && (
+              {mode === "listen" && textOnly && (
                 <div className={panel}>
                   <p>Recordings for {language} are not available in this preview.</p>
                   <button type="button" className={ghostBtn} onClick={() => setMode("type")}>
@@ -2001,7 +2009,7 @@ export function LessonPracticeKit({
                   </button>
                 </div>
               )}
-              {mode === "listen" && !isTextPreview(languages.pack) && (
+              {mode === "listen" && !textOnly && (
                 <ListenMode
                   words={listeningItems ?? words}
                   contextual={listeningItems !== undefined && listeningItems !== words}

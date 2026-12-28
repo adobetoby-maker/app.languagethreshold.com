@@ -175,12 +175,12 @@ export function Core30Review({
           Review complete
         </p>
         <h3 className="mt-1 text-lg font-semibold text-white">
-          {stillOk.length} of {items.length} lessons still mastered
+          You still know {stillOk.length} of {items.length} lessons
         </h3>
         {needs.length > 0 ? (
           <p className="mt-2 text-sm text-amber-300">
             Practice again: {needs.map((it) => `Lesson ${it.lesson.n}`).join(", ")}. They stay on
-            your list until you mark them mastered again.
+            your list until you finish them again.
           </p>
         ) : (
           <p className="mt-2 text-sm text-white/60">
@@ -208,12 +208,11 @@ export function Core30Review({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-gold/70">
-              Review · {items.length} lesson{items.length === 1 ? "" : "s"} previously marked
-              mastered
+              Review · {items.length} lesson{items.length === 1 ? "" : "s"}
             </p>
             <h3 className="mt-1 text-lg font-semibold text-white">Quick check</h3>
             <p className="mt-1 text-xs leading-relaxed text-white/60">
-              Say each word, tap it to check the meaning, then mark the lesson Still mastered or
+              Say each word, tap it to check the meaning, then mark the lesson Still know it or
               Needs practice.
             </p>
           </div>
@@ -230,7 +229,7 @@ export function Core30Review({
 
       {items.length === 0 && (
         <p className="rounded-xl border border-white/[0.08] bg-card/40 p-4 text-sm text-white/60">
-          No mastered lessons yet. Mark a lesson mastered and it will appear here.
+          No finished lessons yet. Finish a lesson and it will appear here.
         </p>
       )}
 
@@ -291,7 +290,7 @@ export function Core30Review({
                 )}
               >
                 {result === true && <CheckCircle2 className="h-3.5 w-3.5" />}
-                Still mastered
+                Still know it
               </button>
               <button
                 type="button"

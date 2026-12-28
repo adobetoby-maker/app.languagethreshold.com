@@ -34,11 +34,33 @@ test("team signup returns a new admin to company setup once", () => {
 
 test("only supported pages can set a short-lived return", () => {
   const saved = storage();
-  rememberAuthReturn("/pricing", saved, 1000);
+  rememberAuthReturn("/support", saved, 1000);
   assert.equal(consumeAuthReturn("/", true, saved, 2000), null);
   rememberAuthReturn("/module-request", saved, 1000);
   assert.equal(consumeAuthReturn("/team", true, saved, 2000), null);
   assert.equal(consumeAuthReturn("/", true, saved, 901001), null);
+});
+
+test("a buyer comes back from email or Google to the plan they chose, and nothing else in the link survives", () => {
+  assert.equal(authReturnPath("/pricing"), "/pricing");
+  assert.equal(authReturnPath("/pricing?plan=annual"), "/pricing?plan=annual");
+  const chosen = "/pricing?buy=family-monthly";
+  assert.equal(
+    authReturnPath(chosen + "&access_token=secret&returnTo=https://outside.invalid#token=secret"),
+    chosen,
+  );
+  assert.equal(
+    authenticationRedirectUrl("https://owned-preview.invalid" + chosen),
+    "https://owned-preview.invalid" + chosen,
+  );
+  // An unknown plan can never open checkout.
+  assert.equal(authReturnPath("/pricing?buy=free-forever"), "/pricing");
+  assert.equal(authReturnPath("/pricing?buy="), "/pricing");
+  assert.equal(authReturnPath("/pricing?buy=free-forever&plan=annual"), "/pricing?plan=annual");
+  const saved = storage();
+  rememberAuthReturn(chosen, saved, 1000);
+  assert.equal(consumeAuthReturn("/", true, saved, 2000), chosen);
+  assert.equal(consumeAuthReturn("/", true, saved, 2000), null);
 });
 
 test("blocked browser storage does not interrupt authentication", () => {
@@ -145,7 +167,7 @@ test("direct callbacks and newer incoming links clear a stale fallback instead o
   }
   const saved = storage();
   rememberAuthReturn("/exam-content", saved, 1000);
-  rememberAuthReturn("/pricing", saved, 2000);
+  rememberAuthReturn("/support", saved, 2000);
   assert.equal(consumeAuthReturn("/", true, saved, 3000), null);
 });
 
@@ -188,7 +210,7 @@ test("OAuth targets stay on the current origin and preserve only the existing in
     "https://owned-preview.invalid/exams?",
   );
   assert.equal(
-    authenticationRedirectUrl("https://owned-preview.invalid/pricing"),
+    authenticationRedirectUrl("https://owned-preview.invalid/support"),
     "https://owned-preview.invalid/",
   );
   assert.throws(() => authenticationRedirectUrl("javascript:alert(1)"), /Unsupported/);

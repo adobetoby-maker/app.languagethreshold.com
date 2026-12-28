@@ -696,6 +696,7 @@ test("routes are matched case-insensitively and after percent-decoding", () =>
       ["/SUBSCRIBE/success", "subscribe"],
       ["/subscribe/succe%73s", "subscribe"],
       ["/?CODE=abc", "auth-return"],
+      ["/Pricing?buy=annual#access_token=x", "auth-return"],
     ]) {
       assert.equal(m.deferralRoute(base + path), route, path);
     }
@@ -715,8 +716,32 @@ test("routes are matched case-insensitively and after percent-decoding", () =>
       "/te%zz",
       "/Subscribe/success?EMAIL=a%40b.com",
       "/?TOKEN=t",
+      "/pricing?plan=p1#access_token=x",
+      "/pricing?org=o1#access_token=x",
+      "/pricing?email=a%40b.com#access_token=x",
     ])
       assert.equal(m.deferralRoute(base + path), null, path);
+  }));
+
+test("a buyer who signs up on the pricing page is counted, by email and by Google", () =>
+  withModule((m) => {
+    const held = "https://app.languagethreshold.com/pricing?buy=annual";
+    const byEmail = browser({ url: held });
+    assert.equal(m.trackEvent("sign_up", { method: "email" }), true);
+    assert.deepEqual(
+      byEmail.calls.map((call) => call[1]),
+      ["sign_up"],
+    );
+    // Google returns with credentials in the address, so the event waits until they are gone.
+    const byGoogle = browser({ url: held + "#access_token=x&refresh_token=y" });
+    assert.equal(m.trackEvent("sign_up", { method: "google" }, "sign_up:google:u9"), false);
+    assert.equal(byGoogle.calls.length, 0);
+    goTo("https://app.languagethreshold.com/pricing");
+    assert.equal(m.trackEvent("begin_checkout", { plan: "annual", currency: "USD" }), true);
+    assert.deepEqual(
+      byGoogle.calls.map((call) => call[1]),
+      ["sign_up", "begin_checkout"],
+    );
   }));
 
 test("private paths in any case or encoding are never sent, and never deferred from exam pages", () =>

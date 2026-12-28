@@ -4,7 +4,10 @@ import { individualCheckoutUrl } from "@/lib/individual-checkout";
 import { INDIVIDUAL_PRICES, INDIVIDUAL_PAYMENT_LINKS } from "@/lib/individual-pricing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
+import { AuthModal } from "@/components/auth/AuthModal";
+import { BUY_PARAM, isBillingPlan, type BillingPlan } from "@/lib/pricing-resume";
 import { CheckCircle, ChevronRight, Users } from "lucide-react";
 import { AuthProvider, useAuth } from "@/state/auth-state";
 import { SubscriptionProvider, useSubscription } from "@/state/subscription-state";
@@ -46,8 +49,7 @@ async function startCheckout(
   if (!priceId) throw new Error("This plan is temporarily unavailable. Please try again shortly.");
   const { data: auth } = await supabase.auth.getSession();
   if (!auth.session || auth.session.user.id !== userId) {
-    window.location.href = "/?redirect=pricing";
-    return;
+    throw new Error("Your sign-in has ended. Refresh this page, then choose your plan again.");
   }
   const res = await fetch("/api/create-checkout", {
     method: "POST",
@@ -98,41 +100,63 @@ const PLAN_GROUPS = [
   },
 ] as const;
 
-type BillingPlan = "monthly" | "annual" | "family-monthly" | "family" | "junior";
-function isBillingPlan(value: string | null): value is BillingPlan {
-  return value === "monthly" || value === "annual" || value === "family-monthly" || value === "family" || value === "junior";
-}
+const SELECTED_KEY = "lt.pricing.plan.v1";
+/**
+ * True when the sign-in happened in this very tab: with a password here, or by arriving from an
+ * email or Google link. Checkout only continues by itself then. A tab that opens already signed in,
+ * or that another tab signs in, waits for a press, so one buyer never gets two payment pages. It
+ * lives outside the page component because signing in rebuilds the page.
+ */
+let signedInHere = false;
+const PLAN_CHECK_LIMIT_MS = 12_000;
+const PLAN_UNKNOWN =
+  "You're signed in, but we couldn't confirm whether this account already has a plan, so we didn't open checkout. If you're new here, choose your plan again. If you already subscribe, email support@languagethreshold.com before paying.";
+
+const CHOOSE_AGAIN = "You're signed in. Choose your plan to continue to checkout.";
 
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
-  const { teamActive, status } = useSubscription();
+  const { teamActive, status, resolvedUserId, noPlanConfirmed } = useSubscription();
   const hasPlan = teamActive || status === "active" || status === "trialing";
   const [billing, setBilling] = useState<BillingPlan>("monthly");
   const [loadingPlan, setLoadingPlan] = useState<BillingPlan | null>(null);
+  // A signed-out buyer's plan waits here while they create an account or sign in.
+  const [pendingPlan, setPendingPlan] = useState<BillingPlan | null>(null);
+  const [authMode, setAuthMode] = useState<"signup" | "signin" | null>(null);
+  const [checkoutError, setCheckoutError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  // The message sits above the plans, out of sight for someone who chose one further down.
   useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("plan");
+    if (checkoutError) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [checkoutError]);
+
+  /** Keeps the plan in the address too, so the email link and Google both come back to it. */
+  const holdPlan = useCallback((plan: BillingPlan | null) => {
+    setPendingPlan(plan);
+    const url = new URL(window.location.href);
+    if (plan) {
+      url.searchParams.delete("plan");
+      url.searchParams.set(BUY_PARAM, plan);
+    } else url.searchParams.delete(BUY_PARAM);
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const held = params.get(BUY_PARAM);
+    const requested = isBillingPlan(held) ? held : params.get("plan");
     try {
-      const selected = requested ?? sessionStorage.getItem("lt.pricing.plan.v1");
+      const selected = requested ?? sessionStorage.getItem(SELECTED_KEY);
       if (isBillingPlan(selected)) setBilling(selected);
-      if (isBillingPlan(requested)) sessionStorage.setItem("lt.pricing.plan.v1", requested);
+      if (isBillingPlan(requested)) sessionStorage.setItem(SELECTED_KEY, requested);
     } catch {
       if (isBillingPlan(requested)) setBilling(requested);
     }
+    if (isBillingPlan(held)) setPendingPlan(held);
+    if (/(?:^|[#&])access_token=/.test(window.location.hash)) signedInHere = true;
   }, []);
 
-  const [checkoutError, setCheckoutError] = useState("");
-  const handleSubscribe = async (plan: BillingPlan) => {
-    if (authLoading) return;
-    setBilling(plan);
-    if (!user) {
-      try {
-        sessionStorage.setItem("lt.pricing.plan.v1", plan);
-      } catch {
-        /* Keep sign-in usable when storage is blocked. */
-      }
-      window.location.href = "/?redirect=pricing";
-      return;
-    }
+  const openCheckout = useCallback(async (plan: BillingPlan, buyer: User) => {
     setLoadingPlan(plan);
     setCheckoutError("");
     try {
@@ -148,7 +172,7 @@ export default function PricingPage() {
               : plan === "family-monthly"
                 ? FAMILY_MONTHLY_PRICE_ID
               : FAMILY_PRICE_ID;
-        await startCheckout(plan, priceId, user.id, user.email ?? undefined);
+        await startCheckout(plan, priceId, buyer.id, buyer.email ?? undefined);
       }
     } catch (error) {
       setCheckoutError(
@@ -157,10 +181,94 @@ export default function PricingPage() {
     } finally {
       setLoadingPlan(null);
     }
+  }, []);
+
+  const handleSubscribe = (plan: BillingPlan) => {
+    if (authLoading) return;
+    setBilling(plan);
+    if (user) {
+      void openCheckout(plan, user);
+      return;
+    }
+    try {
+      sessionStorage.setItem(SELECTED_KEY, plan);
+    } catch {
+      /* Storage is blocked. The address still carries the plan. */
+    }
+    signedInHere = false;
+    holdPlan(plan);
+    setAuthMode("signup");
   };
+
+  useEffect(() => {
+    if (!pendingPlan || authLoading) return;
+    if (!user) {
+      // Back from an expired or already used email link: the account exists, so offer sign-in.
+      setAuthMode((mode) => mode ?? "signin");
+      return;
+    }
+    // Wait for this account's real plan, or an existing customer could be sold a second one.
+    if (resolvedUserId !== user.id) return;
+    setAuthMode(null);
+    // Removing the marker first keeps the Back button from reopening checkout.
+    holdPlan(null);
+    const justSignedIn = signedInHere;
+    signedInHere = false;
+    if (hasPlan) return;
+    if (!noPlanConfirmed) setCheckoutError(PLAN_UNKNOWN);
+    // Junior purchases are not recorded on the account, so it may already have been bought.
+    else if (
+      !justSignedIn ||
+      pendingPlan === "junior" ||
+      document.visibilityState !== "visible"
+    )
+      setCheckoutError(CHOOSE_AGAIN);
+    else void openCheckout(pendingPlan, user);
+  }, [
+    pendingPlan,
+    authLoading,
+    user,
+    resolvedUserId,
+    hasPlan,
+    noPlanConfirmed,
+    holdPlan,
+    openCheckout,
+  ]);
+
+  // A lookup that never answers must not leave every plan button waiting.
+  const waitingFor = pendingPlan && user && resolvedUserId !== user.id ? user.id : null;
+  useEffect(() => {
+    if (!waitingFor) return;
+    const timer = setTimeout(() => {
+      setAuthMode(null);
+      holdPlan(null);
+      setCheckoutError(PLAN_UNKNOWN);
+    }, PLAN_CHECK_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [waitingFor, holdPlan]);
+
+  const closeAuth = async () => {
+    setAuthMode(null);
+    // Signing in closes the window too. Only someone still signed out has changed their mind.
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) holdPlan(null);
+  };
+  const busyPlan = loadingPlan ?? (user ? pendingPlan : null);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {authMode && (
+        <AuthModal
+          open
+          initialMode={authMode}
+          onAttempt={(active) => {
+            signedInHere = active;
+          }}
+          onOpenChange={(open) => {
+            if (!open) void closeAuth();
+          }}
+        />
+      )}
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
         {/* Header */}
         <div className="text-center mb-10">
@@ -202,8 +310,9 @@ export default function PricingPage() {
 
         {checkoutError && (
           <p
+            ref={errorRef}
             role="alert"
-            className="mb-6 rounded-lg border border-red-500/40 bg-card p-4 text-sm text-foreground"
+            className={`mb-6 rounded-lg border ${checkoutError === CHOOSE_AGAIN ? "border-gold/40" : "border-red-500/40"} bg-card p-4 text-sm text-foreground`}
           >
             {checkoutError}
           </p>
@@ -252,11 +361,11 @@ export default function PricingPage() {
                     <button
                       type="button"
                       onClick={() => handleSubscribe(plan)}
-                      disabled={hasPlan || authLoading || loadingPlan !== null || unavailable}
+                      disabled={hasPlan || authLoading || busyPlan !== null || unavailable}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-bold text-background hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {hasPlan ? "Your access is active" : unavailable ? "Checkout being prepared" : loadingPlan === plan ? "Preparing checkout…" : `Choose ${group.title} ${option.name.toLowerCase()}`}
-                      {!hasPlan && !unavailable && loadingPlan !== plan && <ChevronRight className="h-4 w-4" />}
+                      {hasPlan ? "Your access is active" : unavailable ? "Checkout being prepared" : busyPlan === plan ? "Preparing checkout…" : `Choose ${group.title} ${option.name.toLowerCase()}`}
+                      {!hasPlan && !unavailable && busyPlan !== plan && <ChevronRight className="h-4 w-4" />}
                     </button>
                     <p className="mt-3 text-center text-xs text-muted-foreground">
                       {unavailable ? "Monthly pricing preview · Checkout is not available yet" : "7-day trial · Review renewal terms in checkout"}
@@ -316,10 +425,10 @@ export default function PricingPage() {
                   </ul>
                   <button
                     onClick={() => handleSubscribe("junior")}
-                    disabled={loadingPlan !== null || authLoading}
+                    disabled={busyPlan !== null || authLoading}
                     className="w-full flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-6 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
-                    {loadingPlan === "junior" ? (
+                    {busyPlan === "junior" ? (
                       "Preparing checkout…"
                     ) : (
                       <>

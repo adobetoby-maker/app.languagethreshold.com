@@ -44,6 +44,7 @@ test("private assessment, account and team pages and links are excluded from pag
   for (const value of [
     "/",
     "/pricing",
+    "/pricing?buy=annual",
     "/Pricing",
     "/?module=roofing&target=Spanish",
     "/exams-faq",

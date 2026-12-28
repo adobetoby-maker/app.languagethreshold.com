@@ -37,6 +37,7 @@ import { core30ScopeKey, type Core30ProgressContext } from "@/lib/core30-scope";
 import {
   core60Eyebrow,
   core60PathOfPair,
+  nextCore60Step,
   core60StageName,
   stageLessonLabel,
   stageLessonShort,
@@ -786,6 +787,7 @@ function OwnedLessonRunner({
   initialSection,
   syncLocation = false,
   onComplete,
+  hasNextStage,
   onExit,
   onNavigate,
   onSectionChange,
@@ -797,7 +799,8 @@ function OwnedLessonRunner({
   /** Section to open on (a learner returning from the Speak tab or the full Reader). */
   initialSection?: SectionId;
   syncLocation?: boolean;
-  onComplete: () => void;
+  onComplete: (stageFinished: boolean) => void;
+  hasNextStage: boolean;
   onExit: () => void;
   onNavigate: (n: number) => void;
   onSectionChange?: (section: SectionId) => void;
@@ -1247,7 +1250,7 @@ function OwnedLessonRunner({
     let n = fromN + 1;
     while (n <= total && lessonsLog[String(n)]?.masteredAt) {
       let sessions: Record<string, string> = {};
-      if (!current()) return;
+      if (!current()) break;
       if (owner) {
         try {
           const saved = journalRef.current?.read(progressKey, n, moduleId)[0];
@@ -1258,35 +1261,36 @@ function OwnedLessonRunner({
                 "/api/team-activity",
                 { action: "lesson_start", moduleId, lessonNumber: n },
               );
-          if (!current()) return;
+          if (!current()) break;
           sessions = started.sessions ?? {};
         } catch (error) {
           if (current())
             toast.error(
               error instanceof Error ? error.message : "Team lesson tracking is unavailable.",
             );
-          return;
+          break;
         }
       }
-      if (!(await postTeamLesson(n, sessions, owner, current)) || !current()) return;
+      if (!(await postTeamLesson(n, sessions, owner, current)) || !current()) break;
       dispatch({ type: "COMPLETE_LESSON", payload: { moduleId, context: progressContext } });
       dispatch({ type: "ADD_XP", payload: 50 });
       n += 1;
     }
+    return n - 1;
   }
 
   /**
    * Team post + sequential counter + XP for THIS lesson, then the chain over later lessons that
    * are already mastered. COMPLETE_LESSON only ever fires for the lesson the counter is on.
-   * Returns false when nothing was recorded (team post failed, or not the current lesson).
+   * Returns null when nothing was recorded (team post failed, or not the current lesson).
    */
   async function recordSequentialCompletion(
     owner: TeamRequestOwner | null,
     current: () => boolean,
-  ): Promise<boolean> {
-    if (!current()) return false;
-    if (completionLock.current) return false;
-    if ((state.lessonProgress[progressKey] ?? 0) + 1 !== lesson.n) return false;
+  ): Promise<number | null> {
+    if (!current()) return null;
+    if (completionLock.current) return null;
+    if ((state.lessonProgress[progressKey] ?? 0) + 1 !== lesson.n) return null;
     completionLock.current = true;
     try {
       let sessions = teamSessions.current;
@@ -1304,7 +1308,7 @@ function OwnedLessonRunner({
             sessionStart.current = start;
           }
           const started = await start;
-          if (!current()) return false;
+          if (!current()) return null;
           sessions = started.sessions ?? {};
           teamSessions.current = sessions;
         } catch (error) {
@@ -1314,14 +1318,14 @@ function OwnedLessonRunner({
               error instanceof Error ? error.message : "Team lesson tracking is unavailable.",
             );
           }
-          return false;
+          return null;
         }
       }
-      if (!(await postTeamLesson(lesson.n, sessions, owner, current)) || !current()) return false;
+      if (!(await postTeamLesson(lesson.n, sessions, owner, current)) || !current()) return null;
       dispatch({ type: "COMPLETE_LESSON", payload: { moduleId, context: progressContext } });
       dispatch({ type: "ADD_XP", payload: 50 });
-      await advancePastMastered(lesson.n, owner, current);
-      return current();
+      const lastCompleted = await advancePastMastered(lesson.n, owner, current);
+      return current() ? lastCompleted : null;
     } finally {
       completionLock.current = false;
     }
@@ -1352,7 +1356,8 @@ function OwnedLessonRunner({
     try {
       const sequential = isCurrentSequential;
       if (!mark && !sequential) return;
-      if (sequential && !(await recordSequentialCompletion(owner, current))) return;
+      const lastCompleted = sequential ? await recordSequentialCompletion(owner, current) : null;
+      if (sequential && lastCompleted === null) return;
       if (!current()) return;
       if (mark)
         dispatch({
@@ -1387,10 +1392,9 @@ function OwnedLessonRunner({
           );
       }
       completed.current = sequential;
-      if (sequential) onComplete();
-      const roofingCoreHandoff =
-        sequential && moduleId === "foundation-roofing" && lesson.n === totalLessons;
-      if ((mark || sequential) && !roofingCoreHandoff)
+      const stageFinished = lastCompleted === totalLessons;
+      if (sequential) onComplete(stageFinished);
+      if ((mark || sequential) && !(stageFinished && hasNextStage))
         notifyRatingSessionCompleted("study", userId ?? null);
     } finally {
       if (lease.isCurrent() && markFlight.current === controller) setMarking(false);
@@ -2384,6 +2388,11 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
   const onramp = onrampFor(state.selectedLanguage, state.nativeLanguage);
   const { user } = useAuth();
   const moduleId = state.activeModuleId ?? "";
+  const path = useMemo(
+    () => core60PathOfPair(moduleId, state.selectedLanguage, state.nativeLanguage),
+    [moduleId, state.selectedLanguage, state.nativeLanguage],
+  );
+  const nextStage = nextCore60Step(path);
   const downloadPackId = offlineLessonPackId(
     moduleId,
     state.selectedLanguage,
@@ -2602,7 +2611,6 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
   const totalLessons = curriculum.lessons.length;
   const progressPct = (completedCount / totalLessons) * 100;
   const allDone = completedCount >= totalLessons;
-  const roofingFoundationComplete = allDone && moduleId === "foundation-roofing";
   const planStarted = planToday(core30Log, totalLessons, toDateKey(new Date())).started;
 
   function openLessonFromPlan(n: number, way: SectionId = "see") {
@@ -2636,8 +2644,11 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
     scrollLessonPageToTop();
   }
 
-  function handleComplete() {
-    if (moduleId === "foundation-roofing" && openLessonN === totalLessons) scrollLessonPageToTop();
+  function handleComplete(stageFinished: boolean) {
+    if (stageFinished && nextStage) {
+      dispatch({ type: "DISMISS_LEVEL_UP" });
+      scrollLessonPageToTop();
+    }
     setInitialWay(undefined);
     setOpenLessonN(null);
     setJustCompleted(true);
@@ -2907,15 +2918,17 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
             </div>
           )}
 
-          {roofingFoundationComplete && !reviewOpen && !runnerActive && (
+          {allDone && path && nextStage && !reviewOpen && !runnerActive && (
             <section className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 p-4">
-              <p className="font-semibold text-foreground">Roofing Foundation complete</p>
+              <p className="font-semibold text-foreground">
+                {path.tradeLabel} {path.current === "foundation" ? "Foundation" : "Core"} complete
+              </p>
               <button
                 type="button"
-                onClick={() => openCore30Of("roofing", 1)}
+                onClick={() => openCore30Of(nextStage.moduleId, 1)}
                 className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 font-semibold text-black hover:bg-gold/90"
               >
-                Continue to Roofing Core
+                Continue to {path.tradeLabel} {nextStage.stage === "core" ? "Core" : "Master"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </section>
@@ -2943,6 +2956,7 @@ function Core30Section({ restoreView = false }: { restoreView?: boolean }) {
               onSectionChange={setInitialWay}
               syncLocation={restoreView}
               onComplete={handleComplete}
+              hasNextStage={Boolean(nextStage)}
               onExit={() => setOpenLessonN(null)}
               onNavigate={openLessonFromPlan}
             />

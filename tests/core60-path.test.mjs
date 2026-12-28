@@ -14,6 +14,8 @@ import {
   core60PathsFromManifest,
   core60Eyebrow,
   core60PathOf,
+  core60PathOfPair,
+  nextCore60Step,
   core60StageName,
   hasCore30Checkpoints,
   showFoundationNudge,
@@ -46,6 +48,22 @@ test("roofing has one Core 60 path of three stages in order", () => {
   for (const id of ["no-such-trade", "", null, undefined, "foundation-no-such-trade", "master-no-such-trade"]) {
     assert.equal(core60PathOf(id), null, String(id));
   }
+});
+
+test("completion continues only to the next published stage in the learner's language pair", () => {
+  const paths = core60PathsFromManifest([
+    { base: "electrician", language: "Spanish", foundation: {}, master: {} },
+    { base: "plumber", language: "Spanish", foundation: {} },
+    { base: "drywall", language: "Spanish", master: {} },
+  ]);
+  assert.equal(nextCore60Step(core60PathOf("foundation-electrician", paths))?.moduleId, "electrician");
+  assert.equal(nextCore60Step(core60PathOf("electrician", paths))?.moduleId, "master-electrician");
+  assert.equal(nextCore60Step(core60PathOf("master-electrician", paths)), undefined);
+  assert.equal(nextCore60Step(core60PathOf("foundation-plumber", paths))?.moduleId, "plumber");
+  assert.equal(nextCore60Step(core60PathOf("plumber", paths)), undefined);
+  assert.equal(nextCore60Step(core60PathOf("drywall", paths))?.moduleId, "master-drywall");
+  assert.equal(nextCore60Step(core60PathOfPair("foundation-roofing", "French", "English")), undefined);
+  assert.equal(nextCore60Step(core60PathOfPair("foundation-roofing", "Spanish", "English"))?.moduleId, "roofing");
 });
 
 test("path lesson counts match the curricula (Master once its content has landed)", () => {

@@ -188,6 +188,15 @@ export function core60PathOf(
   return null;
 }
 
+/** A continuation only points to the immediately following published stage. */
+export function nextCore60Step(path: Core60Path | null): Core60Step | undefined {
+  if (!path) return;
+  const index = path.steps.findIndex((step) => step.stage === path.current);
+  if (index < 0) return;
+  const next = path.steps[index + 1];
+  return next?.available ? next : undefined;
+}
+
 /** True when the module's trade has a path whose three stages all exist (the full banner text). */
 export function core60PathComplete(moduleId: string | null | undefined): boolean {
   const path = core60PathOf(moduleId);

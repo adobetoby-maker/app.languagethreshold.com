@@ -178,9 +178,18 @@ export default function PricingPage() {
       setCheckoutError(
         error instanceof Error ? error.message : "We could not open checkout. Please try again.",
       );
-    } finally {
+      // Only after a failure. A second press while Stripe loads would close the page being opened.
       setLoadingPlan(null);
     }
+  }, []);
+
+  // The Back button can restore this page just as it was left, with the plan buttons still waiting.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) setLoadingPlan(null);
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
   }, []);
 
   const handleSubscribe = (plan: BillingPlan) => {

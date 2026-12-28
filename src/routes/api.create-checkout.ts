@@ -79,6 +79,8 @@ export const Route = createFileRoute("/api/create-checkout")({
             line_items: [{ price: prepared.data.priceId, quantity: 1 }],
             subscription_data: { trial_period_days: 7, metadata: { userId: user.id } },
             client_reference_id: user.id,
+            // An hour, not Stripe's 24: a forgotten page could still be paid after buying elsewhere.
+            expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
             customer_email: user.email,
             success_url: `${origin}/subscribe/success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${origin}/pricing`,

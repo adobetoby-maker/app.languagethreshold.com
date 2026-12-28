@@ -117,7 +117,8 @@ export async function keepOnlyThisCheckout(
       (other.created === session.created && other.id > session.id),
   );
   if (newerExists) {
-    await stripe.checkout.sessions.expire(session.id);
+    // The newer tab may have closed it already. Either way this page is never handed over.
+    await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
     return false;
   }
   const closed = await Promise.all(

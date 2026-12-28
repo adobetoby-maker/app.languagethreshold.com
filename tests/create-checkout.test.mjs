@@ -136,6 +136,8 @@ test("a new buyer gets one payment page tied to their account", () =>
     assert.equal(session.client_reference_id, USER.id);
     assert.equal(session.subscription_data.metadata.userId, USER.id);
     assert.equal(session.subscription_data.trial_period_days, 7);
+    const minutes = (session.expires_at - Date.now() / 1000) / 60;
+    assert.ok(minutes > 30 && minutes <= 60, "Stripe needs more than 30 minutes");
   }));
 
 test("a plan on our records, a team seat or an Apple plan is refused before Stripe is asked", () =>
@@ -251,7 +253,7 @@ test("two pages made in the same second never both stay open, whichever id sorts
       const handedOver = results.filter((result) => result.status === 200).map(({ url }) => url);
       assert.ok(handedOver.includes(open()[0].url), "the open page belongs to a buyer's tab");
       for (const result of results.filter(({ status }) => status !== 200))
-        assert.match(result.error, /already open in another tab/);
+        assert.match(result.error, /already open in another tab/, "never the generic error");
     }
   }));
 
@@ -269,6 +271,7 @@ test("three tabs racing in any order leave exactly one page that can be paid", (
         }),
       );
       assert.equal(open().length, 1, `round ${round}`);
+      assert.ok(results.every((result) => [200, 409].includes(result.status)));
       assert.ok(
         results.some((result) => result.url === open()[0].url),
         `round ${round}: the open page was handed to a tab`,

@@ -298,6 +298,22 @@ test("a wrong password, then the right one, still goes on to payment", async ({ 
   expect(seen.checkouts).toHaveLength(1);
 });
 
+test("a second press while Stripe loads cannot replace the page being opened", async ({ page }) => {
+  const seen = await standIns(page);
+  await page.route(STRIPE, async (route) => {
+    await new Promise((done) => setTimeout(done, 4000));
+    await route.fulfill({ contentType: "text/html", body: "<h1>Payment page stand-in</h1>" });
+  });
+  await page.goto("/pricing" + signedInHash());
+  await plan(page, "Choose Individual annual").click();
+  await expect.poll(() => seen.checkouts.length).toBe(1);
+  await page.waitForTimeout(1000);
+  await expect(plan(page, "Preparing checkout…")).toBeDisabled();
+  await expect(plan(page, "Choose Individual monthly")).toBeDisabled();
+  await expect(page).toHaveURL(STRIPE);
+  expect(seen.checkouts).toHaveLength(1);
+});
+
 test("a buyer who already has a plan is told why checkout did not open", async ({ page }) => {
   await standIns(page);
   const reason =

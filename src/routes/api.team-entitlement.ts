@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticatedTeamUser, json, teamAdminClient, scopedTeamError } from "@/lib/team-server";
 
+const FOUNDATION = "foundation-roofing";
+const CORE = "roofing";
+
 export const Route = createFileRoute("/api/team-entitlement")({
   server: {
     handlers: {
@@ -47,25 +50,41 @@ export const Route = createFileRoute("/api/team-entitlement")({
             .eq("user_id", user.id)
             .in("organization_id", learners)
             .retry(false);
+          const assigned = assignments.data ?? [];
+          const organizationId = assigned[0]?.organization_id;
+          const modules = new Set(assigned.map((row) => row.module_id));
           if (
             assignments.error ||
-            assignments.data?.length !== 1 ||
-            assignments.data[0].module_id !== "roofing"
+            !organizationId ||
+            assigned.some((row) => row.organization_id !== organizationId) ||
+            [...modules].some((moduleId) => moduleId !== FOUNDATION && moduleId !== CORE)
           )
             return json({ active });
 
           const completion = await db
             .from("team_lesson_completions")
-            .select("lesson_number")
-            .eq("organization_id", assignments.data[0].organization_id)
+            .select("module_id,lesson_number")
+            .eq("organization_id", organizationId)
             .eq("user_id", user.id)
-            .eq("module_id", "roofing")
+            .in("module_id", [...modules])
             .retry(false);
-          // A failed completion read opens the course overview rather than guessing a lesson.
-          const completed = new Set((completion.data ?? []).map((row) => row.lesson_number));
-          const roofingEntry = completion.error
-            ? 0
-            : (Array.from({ length: 30 }, (_, i) => i + 1).find((n) => !completed.has(n)) ?? 0);
+          const completed = completion.data ?? [];
+          const nextLesson = (moduleId: string, count: number) => {
+            const numbers = new Set(
+              completed.filter((row) => row.module_id === moduleId).map((row) => row.lesson_number),
+            );
+            return Array.from({ length: count }, (_, i) => i + 1).find((n) => !numbers.has(n)) ?? 0;
+          };
+          const foundationLesson = nextLesson(FOUNDATION, 10);
+          const coreLesson = nextLesson(CORE, 30);
+          const useFoundation =
+            modules.has(FOUNDATION) &&
+            (!modules.has(CORE) ||
+              (foundationLesson !== 0 && !completed.some((row) => row.module_id === CORE)));
+          const roofingEntry = {
+            moduleId: useFoundation ? FOUNDATION : CORE,
+            lesson: completion.error ? 0 : useFoundation ? foundationLesson : coreLesson,
+          };
           return json({ active, roofingEntry });
         } catch (error) {
           return scopedTeamError(error);

@@ -226,11 +226,11 @@ function UrlModuleBridge({ onReady }: { onReady: (identity: string) => void }) {
         window.history.state,
         "",
         moduleLessonUrl({
-          moduleId: "roofing",
+          moduleId: roofingEntry.moduleId,
           target: "Spanish",
           native: "English",
-          lesson: roofingEntry || undefined,
-          way: roofingEntry ? "see" : undefined,
+          lesson: roofingEntry.lesson || undefined,
+          way: roofingEntry.lesson ? "see" : undefined,
         }),
       );
     const params = new URLSearchParams(window.location.search);

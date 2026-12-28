@@ -15,12 +15,14 @@ import { useAuth } from "@/state/auth-state";
 
 export type SubscriptionStatus = "active" | "trialing" | "canceled" | "none";
 
+type RoofingEntry = { moduleId: "foundation-roofing" | "roofing"; lesson: number };
+
 interface SubscriptionContextValue {
   status: SubscriptionStatus;
   loading: boolean;
   isActive: boolean;
   teamActive: boolean;
-  roofingEntry: number | null;
+  roofingEntry: RoofingEntry | null;
   teamEntryReady: boolean;
   promoExpiresAt: string | null;
   demoMode: boolean;
@@ -41,11 +43,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [teamActive, setTeamActive] = useState(false);
-  const [teamEntry, setTeamEntry] = useState<{ userId: string; lesson: number | null } | null>(
+  const [teamEntry, setTeamEntry] = useState<{ userId: string; entry: RoofingEntry | null } | null>(
     null,
   );
   const teamEntryReady = actor === null || teamEntry?.userId === actor;
-  const roofingEntry = teamEntry?.userId === actor ? teamEntry.lesson : null;
+  const roofingEntry = teamEntry?.userId === actor ? teamEntry.entry : null;
   const [promoAccess, setPromoAccess] = useState<{
     userId: string;
     expiresAt: string | null;
@@ -87,21 +89,22 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
             signal: AbortSignal.timeout(6000),
           })
             .then(async (r) =>
-              r.ok ? ((await r.json()) as { active?: boolean; roofingEntry?: number }) : null,
+              r.ok ? ((await r.json()) as { active?: boolean; roofingEntry?: RoofingEntry }) : null,
             )
             .catch(() => null)
             .then((team) => {
               if (current()) {
-                const lesson = team?.roofingEntry;
+                const entry = team?.roofingEntry;
                 setTeamEntry({
                   userId,
-                  lesson:
+                  entry:
                     team?.active === true &&
-                    typeof lesson === "number" &&
-                    Number.isInteger(lesson) &&
-                    lesson >= 0 &&
-                    lesson <= 30
-                      ? lesson
+                    entry &&
+                    (entry.moduleId === "roofing" || entry.moduleId === "foundation-roofing") &&
+                    Number.isInteger(entry.lesson) &&
+                    entry.lesson >= 0 &&
+                    entry.lesson <= (entry.moduleId === "foundation-roofing" ? 10 : 30)
+                      ? entry
                       : null,
                 });
               }
@@ -137,7 +140,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setPromoAccess(null);
     } finally {
       if (current()) {
-        setTeamEntry((entry) => (entry?.userId === userId ? entry : { userId, lesson: null }));
+        setTeamEntry((entry) => (entry?.userId === userId ? entry : { userId, entry: null }));
         setResolvedActor(userId);
         setLoading(false);
       }

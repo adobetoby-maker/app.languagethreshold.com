@@ -135,14 +135,39 @@ test("an active learner with a single Roofing assignment resumes the first unrec
     c.rows.team_members = [{ organization_id: id, role: "learner" }];
     c.rows.team_entitlements = [{ organization_id: id, status: "active" }];
     c.rows.team_assignments = [{ organization_id: id, module_id: "roofing" }];
-    c.rows.team_lesson_completions = [{ lesson_number: 1 }, { lesson_number: 3 }];
+    c.rows.team_lesson_completions = [
+      { module_id: "roofing", lesson_number: 1 },
+      { module_id: "roofing", lesson_number: 3 },
+    ];
     let response = await call("?entry=roofing");
     privacy(response);
-    assert.deepEqual(await response.json(), { active: true, roofingEntry: 2 });
+    assert.deepEqual(await response.json(), {
+      active: true,
+      roofingEntry: { moduleId: "roofing", lesson: 2 },
+    });
+    c.rows.team_assignments.push({ organization_id: id, module_id: "foundation-roofing" });
+    assert.deepEqual(await (await call("?entry=roofing")).json(), {
+      active: true,
+      roofingEntry: { moduleId: "roofing", lesson: 2 },
+    });
+    c.rows.team_lesson_completions = [{ module_id: "foundation-roofing", lesson_number: 1 }];
+    assert.deepEqual(await (await call("?entry=roofing")).json(), {
+      active: true,
+      roofingEntry: { moduleId: "foundation-roofing", lesson: 2 },
+    });
+    c.rows.team_lesson_completions = Array.from({ length: 10 }, (_, i) => ({
+      module_id: "foundation-roofing",
+      lesson_number: i + 1,
+    }));
+    assert.deepEqual(await (await call("?entry=roofing")).json(), {
+      active: true,
+      roofingEntry: { moduleId: "roofing", lesson: 1 },
+    });
+    c.rows.team_assignments.pop();
     c.fail = "team_lesson_completions";
     assert.deepEqual(await (await call("?entry=roofing")).json(), {
       active: true,
-      roofingEntry: 0,
+      roofingEntry: { moduleId: "roofing", lesson: 0 },
     });
     c.fail = "team_assignments";
     assert.deepEqual(await (await call("?entry=roofing")).json(), { active: true });

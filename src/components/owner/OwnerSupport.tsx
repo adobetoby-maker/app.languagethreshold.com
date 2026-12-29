@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { useOwnerResource } from "./use-owner-resource";
 import { ConfirmAction, OwnerMessage, ownerButton, ownerField, ownerPanel } from "./owner-ui";
 import type { SupportPage, SupportTicket } from "@/lib/owner-support";
+import type { SupportAdvice } from "@/lib/support-assistant";
+import { SupportAssistantSettings } from "./SupportAssistantSettings";
 
 type Inbox = SupportPage & { configured: boolean };
 export function OwnerSupport() {
@@ -36,6 +38,7 @@ export function OwnerSupport() {
         Open support mail in Gmail
       </a>
       <OwnerMessage error={inbox.error} />
+      <SupportAssistantSettings />
       {inbox.loading && <p role="status">Loading support requests…</p>}
       {inbox.data?.configured === false && (
         <p className="mt-4" role="status">
@@ -140,9 +143,24 @@ function SupportConversation({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [advice, setAdvice] = useState<SupportAdvice | null>(null);
   const requestId = useRef(crypto.randomUUID());
   const ticket = resource.data?.ticket;
   if (!resource.allowed) return null;
+  async function askAssistant() {
+    setError("");
+    try {
+      const result = await resource.run<{ advice: SupportAdvice }>({
+        action: "assist",
+        id,
+        instruction,
+      });
+      if (result) setAdvice(result.advice);
+    } catch {
+      setError("The assistant could not prepare a draft. Your reply is unchanged.");
+    }
+  }
   async function changeStatus() {
     if (!ticket) return;
     setError("");
@@ -209,6 +227,56 @@ function SupportConversation({
           >
             {ticket.status === "resolved" ? "Reopen request" : "Mark resolved"}
           </button>
+          <fieldset
+            className="mt-4 grid gap-2 rounded-lg border border-border p-3"
+            disabled={resource.busy || attempted}
+          >
+            <legend className="px-1 font-semibold">Ask the support assistant</legend>
+            <p className="text-sm">
+              The message preview and saved help guide are shared with the existing AI provider when
+              you ask. The assistant drafts only; it cannot look up accounts, change billing or send
+              email.
+            </p>
+            <label>
+              Instructions for this request
+              <textarea
+                className={ownerField}
+                rows={3}
+                maxLength={2000}
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                placeholder="Acknowledge the cancellation and offer a free month after we verify the account."
+              />
+            </label>
+            <button
+              type="button"
+              className={ownerButton}
+              disabled={resource.busy || attempted || !ticket.preview || ticket.previewUnavailable}
+              onClick={() => void askAssistant()}
+            >
+              {resource.busy ? "Working…" : "Prepare reply and next steps"}
+            </button>
+            {advice && (
+              <div aria-label="Assistant recommendation" className="space-y-3">
+                <p>{advice.summary}</p>
+                <h4 className="font-semibold">Owner actions to verify</h4>
+                <ol className="list-decimal space-y-1 pl-5">
+                  {advice.nextSteps.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+                <h4 className="font-semibold">Suggested reply</h4>
+                <pre className="whitespace-pre-wrap break-words font-sans">{advice.reply}</pre>
+                <button type="button" className={ownerButton} onClick={() => setText(advice.reply)}>
+                  Copy draft into reply editor
+                </button>
+                <p className="text-sm">
+                  No account changes have been made. Check every claim before sending. Edit a useful
+                  example into the help guide to teach future drafts.
+                </p>
+              </div>
+            )}
+          </fieldset>
           <label className="mt-4 block text-sm">
             Reply to {ticket.from}
             <textarea

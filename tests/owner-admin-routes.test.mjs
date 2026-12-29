@@ -94,6 +94,7 @@ async function fixture(run) {
 }
 
 const reads = [
+  ["support", "/api/owner-support?assistant=1"],
   ["support", "/api/owner-support"],
   ["support", "/api/owner-support?id=8200000000000-00000000-0000-4000-8000-000000000001"],
   ["analytics", "/api/owner-analytics?part=app&range=30"],
@@ -107,6 +108,23 @@ const reads = [
   ["french101Drafts", "/api/owner-french101-drafts"],
 ];
 const writes = [
+  [
+    "support",
+    "/api/owner-support",
+    {
+      action: "policy",
+      policy: { mode: "review", instructions: "", knowledge: "", courtesyDays: 30 },
+    },
+  ],
+  [
+    "support",
+    "/api/owner-support",
+    {
+      action: "assist",
+      id: "8200000000000-00000000-0000-4000-8000-000000000001",
+      instruction: "Help",
+    },
+  ],
   [
     "support",
     "/api/owner-support",
@@ -189,7 +207,9 @@ test("platform owner can inspect 60 unregistered Japanese Dinner drafts", () =>
 test("platform owner can inspect partial Japanese Lunch drafts without releasing them", () =>
   fixture(async (api, c, req) => {
     c.role = "owner";
-    const response = await api.japaneseLunchDrafts.server.handlers.GET({ request: req("/api/owner-japanese-lunch-drafts") });
+    const response = await api.japaneseLunchDrafts.server.handlers.GET({
+      request: req("/api/owner-japanese-lunch-drafts"),
+    });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     const data = await response.json();
@@ -201,26 +221,72 @@ test("platform owner can inspect partial Japanese Lunch drafts without releasing
     assert.equal(data.lessons.length, 60);
     assert.equal(data.lessons[0].stableId, "foundation-travel-lunch:1:ja-en");
     assert.equal(data.lessons.at(-1).stableId, "master-travel-lunch:20:ja-en");
-    assert.deepEqual(["foundation", "core", "master"].map((stage) => data.lessons.filter((lesson) => lesson.stage === stage).length), [10, 30, 20]);
+    assert.deepEqual(
+      ["foundation", "core", "master"].map(
+        (stage) => data.lessons.filter((lesson) => lesson.stage === stage).length,
+      ),
+      [10, 30, 20],
+    );
     assert.ok(data.lessons.every((lesson) => lesson.reviewed === false));
-    assert.ok(data.lessons.slice(0, 10).every((lesson) => lesson.forms.length === 3 &&
-      lesson.speaking.objectives.length >= 3 && lesson.speaking.wordBankAuthored === true &&
-      lesson.reviewGaps.length === 1));
-    assert.ok(data.lessons.slice(10, 40).every((lesson) => lesson.forms.length === 3 &&
-      lesson.speaking.objectives.length >= 3 && lesson.speaking.wordBankAuthored === true &&
-      lesson.reviewGaps.length === 1));
-    assert.ok(data.lessons.slice(40, 52).every((lesson) => lesson.forms.length === 3 &&
-      lesson.speaking.objectives.length >= 3 && lesson.speaking.wordBankAuthored === true &&
-      lesson.reviewGaps.length === 1));
-    assert.ok(data.lessons.slice(52).every((lesson) => lesson.forms.length === 0 &&
-      lesson.speaking.objectives.length === 0 && lesson.speaking.wordBankAuthored === false &&
-      lesson.reviewGaps.length === 2));
-    assert.ok(data.lessons.filter((lesson) => lesson.stage === "master" && lesson.n >= 13)
-      .every((lesson) => lesson.sourceParityWarning?.includes("Source conflict:")));
-    assert.ok(data.lessons.find((lesson) => lesson.stableId === "master-travel-lunch:15:ja-en")
-      .sourceParityWarning.includes("911"));
-    assert.ok(data.lessons.filter((lesson) => lesson.stage !== "master" || lesson.n < 13)
-      .every((lesson) => lesson.sourceParityWarning === null));
+    assert.ok(
+      data.lessons
+        .slice(0, 10)
+        .every(
+          (lesson) =>
+            lesson.forms.length === 3 &&
+            lesson.speaking.objectives.length >= 3 &&
+            lesson.speaking.wordBankAuthored === true &&
+            lesson.reviewGaps.length === 1,
+        ),
+    );
+    assert.ok(
+      data.lessons
+        .slice(10, 40)
+        .every(
+          (lesson) =>
+            lesson.forms.length === 3 &&
+            lesson.speaking.objectives.length >= 3 &&
+            lesson.speaking.wordBankAuthored === true &&
+            lesson.reviewGaps.length === 1,
+        ),
+    );
+    assert.ok(
+      data.lessons
+        .slice(40, 52)
+        .every(
+          (lesson) =>
+            lesson.forms.length === 3 &&
+            lesson.speaking.objectives.length >= 3 &&
+            lesson.speaking.wordBankAuthored === true &&
+            lesson.reviewGaps.length === 1,
+        ),
+    );
+    assert.ok(
+      data.lessons
+        .slice(52)
+        .every(
+          (lesson) =>
+            lesson.forms.length === 0 &&
+            lesson.speaking.objectives.length === 0 &&
+            lesson.speaking.wordBankAuthored === false &&
+            lesson.reviewGaps.length === 2,
+        ),
+    );
+    assert.ok(
+      data.lessons
+        .filter((lesson) => lesson.stage === "master" && lesson.n >= 13)
+        .every((lesson) => lesson.sourceParityWarning?.includes("Source conflict:")),
+    );
+    assert.ok(
+      data.lessons
+        .find((lesson) => lesson.stableId === "master-travel-lunch:15:ja-en")
+        .sourceParityWarning.includes("911"),
+    );
+    assert.ok(
+      data.lessons
+        .filter((lesson) => lesson.stage !== "master" || lesson.n < 13)
+        .every((lesson) => lesson.sourceParityWarning === null),
+    );
     assert.ok(data.lessons.every((lesson) => !Object.hasOwn(lesson, "internalReviewNote")));
   }));
 
@@ -242,8 +308,9 @@ test("platform owner can inspect 60 unregistered French Lunch drafts without int
     assert.equal(data.lessons[0].stableId, "foundation-travel-lunch:1:fr-en");
     assert.equal(data.lessons.at(-1).stableId, "master-travel-lunch:20:fr-en");
     assert.deepEqual(
-      ["foundation", "core", "master"].map((stage) =>
-        data.lessons.filter((lesson) => lesson.stage === stage).length),
+      ["foundation", "core", "master"].map(
+        (stage) => data.lessons.filter((lesson) => lesson.stage === stage).length,
+      ),
       [10, 30, 20],
     );
     assert.ok(data.lessons.every((lesson) => lesson.reviewed === false));
@@ -253,7 +320,9 @@ test("platform owner can inspect 60 unregistered French Lunch drafts without int
 test("platform owner can inspect pinned French 101 Foundation 1–10 and Core 1–21 without learner release", () =>
   fixture(async (api, c, req) => {
     c.role = "owner";
-    const response = await api.french101Drafts.server.handlers.GET({ request: req("/api/owner-french101-drafts") });
+    const response = await api.french101Drafts.server.handlers.GET({
+      request: req("/api/owner-french101-drafts"),
+    });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     const data = await response.json();
@@ -262,15 +331,30 @@ test("platform owner can inspect pinned French 101 Foundation 1–10 and Core 1�
     assert.equal(data.reviewed, false);
     assert.equal(data.registered, false);
     assert.equal(data.audioRegistered, false);
-    assert.deepEqual(data.lessons.map((lesson) => lesson.stableId), [
-      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `foundation-french-basics:${n}:fr-en`),
-      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map((n) => `french-basics:${n}:fr-en`),
-    ]);
-    assert.ok(data.lessons.every((lesson) => lesson.reviewed === false &&
-      (lesson.stage === "foundation" ? lesson.forms.length === 3 : lesson.stage === "core" && lesson.forms.length >= 4) &&
-      lesson.cards.length > 0 && lesson.reader.length > 0 &&
-      Object.keys(lesson.modes).length === 6 && lesson.modes.hear.recordedAudio === false &&
-      !Object.hasOwn(lesson, "sourceObjectiveEnglish") && !Object.hasOwn(lesson, "internalReviewNote")));
+    assert.deepEqual(
+      data.lessons.map((lesson) => lesson.stableId),
+      [
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `foundation-french-basics:${n}:fr-en`),
+        ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].map(
+          (n) => `french-basics:${n}:fr-en`,
+        ),
+      ],
+    );
+    assert.ok(
+      data.lessons.every(
+        (lesson) =>
+          lesson.reviewed === false &&
+          (lesson.stage === "foundation"
+            ? lesson.forms.length === 3
+            : lesson.stage === "core" && lesson.forms.length >= 4) &&
+          lesson.cards.length > 0 &&
+          lesson.reader.length > 0 &&
+          Object.keys(lesson.modes).length === 6 &&
+          lesson.modes.hear.recordedAudio === false &&
+          !Object.hasOwn(lesson, "sourceObjectiveEnglish") &&
+          !Object.hasOwn(lesson, "internalReviewNote"),
+      ),
+    );
   }));
 
 test("platform owner can inspect 60 unregistered French Dinner drafts without internal notes", () =>
@@ -291,8 +375,12 @@ test("platform owner can inspect 60 unregistered French Dinner drafts without in
     assert.equal(data.lessons[0].stableId, "foundation-travel-dinner:1:fr-en");
     assert.equal(data.lessons.at(-1).stableId, "master-travel-dinner:20:fr-en");
     assert.equal(data.lessons.at(-1).speaking.objectives.length, 7);
-    assert.deepEqual(["foundation", "core", "master"].map((stage) =>
-      data.lessons.filter((lesson) => lesson.stage === stage).length), [10, 30, 20]);
+    assert.deepEqual(
+      ["foundation", "core", "master"].map(
+        (stage) => data.lessons.filter((lesson) => lesson.stage === stage).length,
+      ),
+      [10, 30, 20],
+    );
     assert.ok(data.lessons.every((lesson) => lesson.reviewed === false));
     assert.ok(data.lessons.every((lesson) => !("internalReviewNote" in lesson)));
   }));

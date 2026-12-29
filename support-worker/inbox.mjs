@@ -124,6 +124,36 @@ export async function inboxRequest(request, env) {
   if (!(await authorized(request, env))) return json({ error: "Unauthorized" }, 401);
   const url = new URL(request.url);
   try {
+    if (url.pathname === "/assistant-policy") {
+      if (request.method === "GET")
+        return json({ policy: await env.APP_SUPPORT.get("lt:assistant:policy", "json") });
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      const bytes = request.body && (await limitedBytes(request.body, 64 * 1024));
+      if (!bytes) return json({ error: "Request too large" }, 413);
+      let policy;
+      try {
+        policy = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return json({ error: "Invalid policy" }, 400);
+      }
+      if (
+        !policy ||
+        typeof policy !== "object" ||
+        Array.isArray(policy) ||
+        Object.keys(policy).sort().join(",") !== "courtesyDays,instructions,knowledge,mode" ||
+        policy.mode !== "review" ||
+        typeof policy.instructions !== "string" ||
+        policy.instructions.length > 4000 ||
+        typeof policy.knowledge !== "string" ||
+        policy.knowledge.length > 10000 ||
+        !Number.isInteger(policy.courtesyDays) ||
+        policy.courtesyDays < 0 ||
+        policy.courtesyDays > 31
+      )
+        return json({ error: "Invalid policy" }, 400);
+      await env.APP_SUPPORT.put("lt:assistant:policy", JSON.stringify(policy));
+      return json({ policy });
+    }
     if (url.pathname === "/tickets" && request.method === "GET") {
       const cursor = url.searchParams.get("cursor") || undefined;
       if (cursor && cursor.length > 1500) return json({ error: "Invalid cursor" }, 400);

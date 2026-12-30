@@ -242,7 +242,7 @@ export function LessonResponsePractice({
         ))}
       </fieldset>
       <p className="text-xs text-muted-foreground">
-        This is practice and self-review. It does not mark the lesson mastered or create an exam
+        This is practice and self-review. It does not mark the lesson finished or create an exam
         score.
       </p>
     </section>

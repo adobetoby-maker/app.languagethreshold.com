@@ -163,7 +163,7 @@ function gaIsActive(): boolean {
 
 /**
  * The only private routes where an event may wait for a public page: the team workspace return,
- * the individual subscribe success page, and the sign-in return to `/`. Anything with an
+ * the individual subscribe success page, and the sign-in return to `/` or `/pricing`. Anything with an
  * assessment, enrollment or identity parameter, or an exam/owner/account page, is refused.
  */
 export function deferralRoute(href: string): DeferralRoute | null {
@@ -186,7 +186,8 @@ export function deferralRoute(href: string): DeferralRoute | null {
   if (path === "/team") return credentialInQuery || has("code") || credentialInHash ? null : "team";
   if (path === "/subscribe/success")
     return credentialInQuery || has("code") || has("org") || credentialInHash ? null : "subscribe";
-  if (path === "/" && !has("org") && (has("code") || credentialInHash)) return "auth-return";
+  if (["/", "/pricing"].includes(path) && !has("org") && (has("code") || credentialInHash))
+    return "auth-return";
   return null;
 }
 

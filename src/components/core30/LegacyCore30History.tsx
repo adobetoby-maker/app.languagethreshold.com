@@ -33,7 +33,7 @@ export function LegacyCore30History({
         or plan.
       </p>
       <p className="mt-2">
-        {summary.mastered} self-marked mastered · {summary.lessonsOpened} lessons opened ·{" "}
+        {summary.mastered} lessons marked finished · {summary.lessonsOpened} lessons opened ·{" "}
         {completed} sequential lessons recorded
       </p>
       {legacy?.startDate && <p className="mt-1">Earlier plan start: {legacy.startDate}</p>}

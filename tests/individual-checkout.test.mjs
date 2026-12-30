@@ -12,6 +12,23 @@ test("checkout errors do not silently substitute an immediate-charge payment lin
       /could not open checkout/,
     );
 });
+test("a refused second plan shows the server's reason", async () => {
+  await assert.rejects(
+    individualCheckoutUrl(
+      Response.json({ error: "Your account already has a plan." }, { status: 409 }),
+    ),
+    /^Error: Your account already has a plan\.$/,
+  );
+  for (const body of [{}, { error: "" }, { error: 7 }])
+    await assert.rejects(
+      individualCheckoutUrl(Response.json(body, { status: 409 })),
+      /could not open checkout/,
+    );
+  await assert.rejects(
+    individualCheckoutUrl(new Response("<html>", { status: 409 })),
+    /could not open checkout/,
+  );
+});
 test("missing or unrelated redirect destinations are rejected", async () => {
   for (const url of [
     null,

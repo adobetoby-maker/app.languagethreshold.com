@@ -60,8 +60,8 @@ export function BasicsCheck({
     >
       <h3 className="text-lg font-semibold">Try it without the model</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        Complete all {checks.length} gaps correctly before marking this lesson mastered. Accents
-        and characters matter. Review the explanation and retry any mistakes.
+        Complete all {checks.length} gaps correctly before finishing this lesson. Accents and
+        characters matter. Review the explanation and retry any mistakes.
       </p>
       <form
         onSubmit={(event) => {
@@ -133,8 +133,7 @@ export function BasicsCheck({
         )}
         {passed ? (
           <p role="status" className="mt-4 font-semibold text-gold-ink">
-            {checks.length} of {checks.length} correct. Now decide whether you can use this grammar
-            independently.
+            {checks.length} of {checks.length} correct. You can tap Finished lesson below.
           </p>
         ) : (
           <button

@@ -20,6 +20,10 @@ type RoofingEntry = { moduleId: "foundation-roofing" | "roofing"; lesson: number
 interface SubscriptionContextValue {
   status: SubscriptionStatus;
   loading: boolean;
+  /** The account this answer belongs to. Right after sign-in it still differs from the user. */
+  resolvedUserId: string | null;
+  /** True only when every lookup worked and found no plan. A failed lookup is not "no plan". */
+  noPlanConfirmed: boolean;
   isActive: boolean;
   teamActive: boolean;
   roofingEntry: RoofingEntry | null;
@@ -28,6 +32,15 @@ interface SubscriptionContextValue {
   demoMode: boolean;
   refresh: () => Promise<void>;
 }
+
+/** Anything else, such as past_due or paused, is a subscription that can still bill the customer. */
+const NO_SUBSCRIPTION: readonly unknown[] = [
+  undefined,
+  null,
+  "none",
+  "canceled",
+  "incomplete_expired",
+];
 
 const Ctx = createContext<SubscriptionContextValue | null>(null);
 
@@ -43,6 +56,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [teamActive, setTeamActive] = useState(false);
+  const [noPlanConfirmed, setNoPlanConfirmed] = useState(false);
   const [teamEntry, setTeamEntry] = useState<{ userId: string; entry: RoofingEntry | null } | null>(
     null,
   );
@@ -61,6 +75,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     const current = () => loadSerial.current === serial && actorRef.current === userId;
     setLoading(true);
     setStatus("none");
+    setNoPlanConfirmed(false);
     setTeamActive(false);
     setPromoAccess(null);
     setAppleAccess(null);
@@ -74,7 +89,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      const [{ data }, session] = await Promise.all([
+      const [{ data, error }, session] = await Promise.all([
         supabase.from("profiles").select("data").eq("id", userId).single(),
         supabase.auth.getSession(),
       ]);
@@ -123,6 +138,14 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
           const currentApple = apple.data as { expires_at: string } | null;
           if (currentApple) setAppleAccess({ userId, expiresAt: currentApple.expires_at });
           setTeamActive(team?.active === true);
+          // PGRST116 means the account has no profile row yet, which is a real "no plan".
+          setNoPlanConfirmed(
+            (!error || error.code === "PGRST116") &&
+              NO_SUBSCRIPTION.includes(s) &&
+              !apple.error &&
+              !currentApple &&
+              team?.active === false,
+          );
           setPromoAccess({ userId, expiresAt: promo?.redemption?.expires_at ?? null });
         } catch {
           if (!current()) return;
@@ -189,6 +212,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       loading,
+      resolvedUserId: resolvedActor,
+      noPlanConfirmed,
       isActive,
       teamActive,
       roofingEntry,
@@ -200,6 +225,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     [
       status,
       loading,
+      resolvedActor,
+      noPlanConfirmed,
       isActive,
       teamActive,
       roofingEntry,
@@ -216,6 +243,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 const fallback: SubscriptionContextValue = {
   status: "none",
   loading: false,
+  resolvedUserId: null,
+  noPlanConfirmed: false,
   isActive: false,
   teamActive: false,
   roofingEntry: null,

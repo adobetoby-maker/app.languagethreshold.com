@@ -38,14 +38,6 @@ export const Route = createFileRoute("/account")({
   }),
 });
 
-// Stripe payment links
-const ANNUAL_LINK = import.meta.env.VITE_STRIPE_PRICE_ANNUAL
-  ? null
-  : "https://buy.stripe.com/bJe7sN2Dx29v0vD76mbfO09";
-const MONTHLY_LINK = import.meta.env.VITE_STRIPE_PRICE_MONTHLY
-  ? null
-  : "https://buy.stripe.com/14A9AVemfg0l1zH8aqbfO08";
-
 const CANCEL_REASONS = [
   { id: "too_busy", label: "Time — life got busy" },
   { id: "wrong_content", label: "Not the vocab area I needed" },
@@ -244,9 +236,6 @@ function AccountPage() {
     await refresh();
   }
 
-  const giftLink =
-    ANNUAL_LINK ?? `${typeof window !== "undefined" ? window.location.origin : ""}/pricing`;
-
   return (
     <>
       {showCancel && (
@@ -344,21 +333,22 @@ function AccountPage() {
           {/* ── Upgrade to annual ── */}
           {(status === "active" || status === "trialing") && (
             <section className="rounded-2xl border border-gold/30 bg-gold/5 overflow-hidden mb-4">
-              <div className="px-5 py-4 flex items-center gap-3">
-                <TrendingUp className="h-4 w-4 text-gold shrink-0" />
+              <div className="px-5 py-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <TrendingUp className="hidden h-4 w-4 text-gold shrink-0 sm:block" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-foreground">
                     Switch to annual — save 35%
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    $149/year instead of $228 across 12 monthly payments. Save $79 a year.
+                    $149/year instead of $228 across 12 monthly payments. Save $79 a year. Email us
+                    and we'll switch your plan, so you never pay for two.
                   </p>
                 </div>
                 <a
-                  href={ANNUAL_LINK ?? "/pricing?plan=annual"}
-                  className="shrink-0 rounded-lg bg-gold px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-midnight font-semibold hover:opacity-90 transition-opacity"
+                  href="mailto:support@languagethreshold.com?subject=Switch%20my%20plan%20to%20annual"
+                  className="self-start sm:self-auto shrink-0 rounded-lg bg-gold px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-midnight font-semibold hover:opacity-90 transition-opacity"
                 >
-                  {ANNUAL_LINK ? "Upgrade →" : "Compare plans →"}
+                  Ask to switch →
                 </a>
               </div>
             </section>
@@ -378,16 +368,14 @@ function AccountPage() {
             <div className="px-5 py-4">
               <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
                 Give someone a year of Language Threshold — great for a coworker, spouse, or anyone
-                learning Spanish on the job.
+                learning Spanish on the job. Email us and we'll set it up for them.
               </p>
               <a
-                href={giftLink}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:support@languagethreshold.com?subject=Gift%20a%20subscription"
                 className="inline-flex items-center gap-2 rounded-lg border border-violet-500/40 bg-violet-500/8 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-violet-400 hover:opacity-80 transition-opacity"
               >
                 <Gift className="h-3 w-3" />
-                Send a gift link →
+                Ask about a gift →
               </a>
             </div>
           </section>

@@ -36,7 +36,7 @@ function PrivacyPolicy() {
           </li>
           <li>
             <strong className="text-foreground">Learning progress:</strong> your chosen languages and
-            modules, lessons and steps you open, lessons you mark mastered, plan dates, review
+            modules, lessons and steps you open, lessons you mark finished, plan dates, review
             results, words you save, notes, and your written and handwritten answers.
           </li>
           <li>

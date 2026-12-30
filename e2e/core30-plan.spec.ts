@@ -408,6 +408,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await openCore30(page, STARTED_TODAY);
     await openLesson1(page);
     await goSection(page, "recall");
+    await expect(page.getByTestId("core30-mastered-button")).toHaveText("Finished lesson");
     await page.getByTestId("core30-mastered-button").click();
     await expect.poll(async () => (await readLog(page))?.lessons["1"]?.masteredAt).toBeTruthy();
 
@@ -421,7 +422,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await page.getByTestId("core30-all-lessons-toggle").click();
     await page.getByRole("button", { name: /1\. Name the Roof System/ }).click();
     await goSection(page, "recall");
-    await expect(page.getByTestId("core30-mastered-status")).toContainText("Mastered on");
+    await expect(page.getByTestId("core30-mastered-status")).toContainText("Finished on");
     await expect(page.getByTestId("core30-mastered-button")).toHaveCount(0);
     // No way to take the verdict back from the lesson view.
     await expect(
@@ -447,7 +448,7 @@ test.describe("Core 30 plan: Roofing", () => {
     await card.getByRole("button", { name: /Start today.s review/ }).click();
 
     const review = page.getByTestId("core30-review");
-    await expect(review.getByText("Review · 2 lessons previously marked mastered")).toBeVisible();
+    await expect(review.getByText("Review · 2 lessons")).toBeVisible();
     await expect(review.getByRole("heading", { name: /^Lesson 1 —/ })).toBeVisible();
     await expect(review.getByRole("heading", { name: /^Lesson 2 —/ })).toBeVisible();
 
@@ -462,13 +463,13 @@ test.describe("Core 30 plan: Roofing", () => {
     await expect(finish).toBeDisabled();
     const lesson1 = review.locator("section").filter({ hasText: /^Lesson 1 —/ });
     const lesson2 = review.locator("section").filter({ hasText: /^Lesson 2 —/ });
-    await lesson1.getByRole("button", { name: "Still mastered" }).click();
+    await lesson1.getByRole("button", { name: "Still know it" }).click();
     await lesson2.getByRole("button", { name: "Needs practice" }).click();
     await expect(finish).toBeEnabled();
     await finish.click();
 
     await expect(page.getByText("Review complete")).toBeVisible();
-    await expect(page.getByText("1 of 2 lessons still mastered")).toBeVisible();
+    await expect(page.getByText("You still know 1 of 2 lessons")).toBeVisible();
     await expect(page.getByText(/Practice again: Lesson 2/)).toBeVisible();
     await expect.poll(async () => (await readLog(page))?.lastReviewAt).toBeTruthy();
     const afterReview = await readLog(page);
@@ -485,10 +486,10 @@ test.describe("Core 30 plan: Roofing", () => {
     await page.getByRole("button", { name: /2\. Deck, Underlayment/ }).click();
     await goSection(page, "recall");
     await expect(page.getByText("Needs practice — review again")).toBeVisible();
-    await page.getByRole("button", { name: "I've mastered it again" }).click();
+    await page.getByRole("button", { name: "Finished lesson again" }).click();
     await expect.poll(async () => (await readLog(page))?.lessons["2"]?.needsPractice).toBe(false);
     await goSection(page, "recall");
-    await expect(page.getByTestId("core30-mastered-status")).toContainText("Mastered on");
+    await expect(page.getByTestId("core30-mastered-status")).toContainText("Finished on");
   });
 
   test("6. Say it prepares the lesson on Speak and returns to the same step", async ({ page }) => {

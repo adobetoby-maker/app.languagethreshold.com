@@ -81,6 +81,24 @@ function FoundationSignInPrompt({ moduleId }: { moduleId: string }) {
   );
 }
 
+/** Opens sign-in over the locked lesson, so a subscriber lands back on what they were opening. */
+function PaywallSignIn() {
+  const [authOpen, setAuthOpen] = useState(false);
+  return (
+    <p className="mt-3 text-xs text-muted-foreground">
+      Already subscribed?{" "}
+      <button
+        type="button"
+        onClick={() => setAuthOpen(true)}
+        className="text-gold underline underline-offset-2"
+      >
+        Sign in
+      </button>
+      <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
+    </p>
+  );
+}
+
 interface Props {
   currentTab: TabKey;
   children: ReactNode;
@@ -299,14 +317,7 @@ export function SubscriptionGate({ currentTab, children }: Props) {
                 </button>
               )}
 
-              {!user && (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Already subscribed?{" "}
-                  <Link to="/" className="text-gold underline underline-offset-2">
-                    Sign in
-                  </Link>
-                </p>
-              )}
+              {!user && <PaywallSignIn />}
 
               <p className="mt-3 text-xs text-muted-foreground">
                 <Link

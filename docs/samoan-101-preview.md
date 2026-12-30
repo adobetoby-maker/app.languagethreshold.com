@@ -19,7 +19,7 @@ Check the phone and Watch resource changes before updating the V4 pack lock. Kee
 
 ## Spelling corrections, December 30, 2026
 
-137 corrections in 39 lessons were checked against published dictionaries and grammars, not by a Samoan speaker. Most add a missing macron or glottal stop. Another 65 possible changes, grouped into 19 questions, are waiting for a Samoan speaker and remain as they were. Typed answers must match the marks, so change the cache name in `public/sw.js` whenever lesson text changes. Otherwise a returning learner can be graded against the saved older lesson.
+137 corrections in 39 lessons were checked against published dictionaries and grammars, not by a Samoan speaker. Most add a missing macron or glottal stop. Another 65 possible changes, grouped into 19 questions, are waiting for a Samoan speaker and remain as they were. Typed answers must match the marks. Lesson files are requested by pack version, so a returning learner never gets a saved older copy.
 
 ## Preview verification
 

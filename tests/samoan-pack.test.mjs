@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const { packFor } = await import("../src/data/language-packs/registry.ts");
-const { parseCatalogModuleFile } = await import("../src/data/language-packs/catalog.ts");
+const { loadCatalogModule, parseCatalogModuleFile } = await import("../src/data/language-packs/catalog.ts");
 const { catalogContentFile } = await import("../src/data/language-packs/catalog-lessons.ts");
 const { isTextPreview } = await import("../src/data/language-packs/pack-rules.ts");
 const { isCorrectTypedAnswer } = await import("../src/lib/lesson-words-core.ts");
@@ -71,6 +71,14 @@ test("corrected spellings stay in the lessons, so the correct answer is never ma
   for (const lesson of course.lessons)
     for (const { prompt, answer } of lesson.grammarChecks)
       assert.ok(lesson.passage.some((line) => line.target === prompt.replace("____", answer)), prompt);
+});
+
+test("a returning learner gets the corrected lesson, not the older copy their browser saved", async () => {
+  const current = JSON.parse(readFileSync("content/language-packs/sm/samoan-basics.json", "utf8"));
+  // The address every earlier release used. Its saved copy fails the version check.
+  const saved = new Map([["/lesson-content/sm/catalog/samoan-basics.json", { ...current, packVersion: "sm@older" }]]);
+  const loaded = await loadCatalogModule(pack, "samoan-basics", async (url) => Response.json(saved.get(String(url)) ?? current));
+  assert.equal(loaded?.lessons.length, 60);
 });
 
 test("the local listening trial enables the full study bar only when ready", () => {

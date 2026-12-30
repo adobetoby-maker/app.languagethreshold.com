@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { isBundledPack, packIndexEntry, type LanguagePack } from "@/data/language-packs/registry";
 import { appData } from "@/data/language-packs/app-data";
+import { catalogFileUrl } from "@/data/language-packs/catalog";
 import { getModule } from "@/data/modules";
 import { nativeLanguageName } from "@/data/languages";
 import type { DictWord, VerbFormSlot, VerbProfile, WordCategory } from "./types";
@@ -68,9 +69,7 @@ const cache = new Map<string, Promise<DictWord[] | null>>();
 function loadCatalogDictionary(pack: LanguagePack): Promise<DictWord[] | null> {
   const existing = cache.get(pack.code);
   if (existing) return existing;
-  const pending = fetch(
-    `/lesson-content/${encodeURIComponent(pack.code)}/catalog/dictionary-index.json`,
-  )
+  const pending = fetch(catalogFileUrl(pack, "dictionary-index"))
     .then((response) => (response.ok ? response.json() : null))
     .then((raw) => parseCatalogDictionary(raw, pack))
     .catch(() => {

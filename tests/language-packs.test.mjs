@@ -136,7 +136,10 @@ test("catalog module files are refused unless they match the asking pack exactly
   assert.equal(parseCatalogModuleFile(good, es, "not-listed"), null);
   assert.equal(parseCatalogModuleFile({ ...good, module: { ...good.module, lessons: lessons.slice(1) } }, es, listed.id), null);
   assert.equal(parseCatalogModuleFile(good, getPack("de"), listed.id), null, "a legacy adapter has no catalog");
-  assert.equal(catalogModuleUrl(es, "roofing"), "/lesson-content/es/catalog/roofing.json");
+  assert.equal(
+    catalogModuleUrl(es, "roofing"),
+    "/lesson-content/es/catalog/roofing.json?v=" + encodeURIComponent(packIndexEntry(es).packVersion),
+  );
 });
 
 test("text, keyboard and voice helpers read only the pack", () => {

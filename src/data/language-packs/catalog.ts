@@ -79,9 +79,18 @@ export function catalogHasModule(pack: LanguagePack, moduleId: string): boolean 
   return catalogModules(pack).some((module) => module.id === moduleId);
 }
 
+/**
+ * Site-relative URL of one catalog file. It carries the pack version, because a saved copy of an
+ * older file fails the version check and would leave a returning learner with no lesson.
+ */
+export function catalogFileUrl(pack: LanguagePack, name: string): string {
+  const version = encodeURIComponent(packIndexEntry(pack)?.packVersion ?? "");
+  return `/lesson-content/${encodeURIComponent(pack.code)}/catalog/${encodeURIComponent(name)}.json?v=${version}`;
+}
+
 /** Site-relative URL of one catalog module of a bundled pack. */
 export function catalogModuleUrl(pack: LanguagePack, moduleId: string): string {
-  return `/lesson-content/${encodeURIComponent(pack.code)}/catalog/${encodeURIComponent(moduleId)}.json`;
+  return catalogFileUrl(pack, moduleId);
 }
 
 /**

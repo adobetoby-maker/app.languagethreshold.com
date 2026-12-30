@@ -58,6 +58,21 @@ test("all 60 lessons have authored practice, paired dialogue and unique card IDs
   }
 });
 
+test("corrected spellings stay in the lessons, so the correct answer is never marked wrong", () => {
+  const { module: course } = JSON.parse(readFileSync("content/language-packs/sm/samoan-basics.json", "utf8"));
+  const words = new Set(
+    course.lessons.flatMap((lesson) => [...lesson.items, ...lesson.passage])
+      .flatMap((line) => line.target.toLowerCase().match(/[\p{L}\p{M}ʻ]+/gu) ?? []),
+  );
+  for (const [right, wrong] of [["mālōlō", "malolo"], ["matāfaga", "matafaga"], ["nonō", "nōnō"], ["ʻaiseā", "aiseā"], ["ʻuma", "uma"], ["taugatā", "taugata"]]) {
+    assert.ok(words.has(right), right);
+    assert.ok(!words.has(wrong), wrong);
+  }
+  for (const lesson of course.lessons)
+    for (const { prompt, answer } of lesson.grammarChecks)
+      assert.ok(lesson.passage.some((line) => line.target === prompt.replace("____", answer)), prompt);
+});
+
 test("the local listening trial enables the full study bar only when ready", () => {
   assert.equal(isTextPreview(pack, false), true);
   assert.equal(isTextPreview(pack, true), false);

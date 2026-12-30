@@ -169,10 +169,13 @@ test("lesson-words loads the catalog lesson before looking up a cached alternate
       SUPABASE_URL: "https://database.invalid",
       SUPABASE_SERVICE_ROLE_KEY: "fixture-only",
     });
+    const frenchVersion = JSON.parse(
+      readFileSync("content/language-packs/fr/orthopedics.json", "utf8"),
+    ).packVersion;
     const urls = [];
     globalThis.fetch = async (url) => {
       urls.push(String(url));
-      if (String(url).endsWith("/catalog/orthopedics.json"))
+      if (new URL(String(url)).pathname.endsWith("/catalog/orthopedics.json"))
         return Response.json(
           JSON.parse(readFileSync("content/language-packs/fr/orthopedics.json", "utf8")),
         );
@@ -193,7 +196,7 @@ test("lesson-words loads the catalog lesson before looking up a cached alternate
       assert.equal(result.cached, true);
       assert.deepEqual(result.words, words);
       assert.deepEqual(urls, [
-        "https://app.languagethreshold.com/lesson-content/fr/catalog/orthopedics.json",
+        `https://app.languagethreshold.com/lesson-content/fr/catalog/orthopedics.json?v=${encodeURIComponent(frenchVersion)}`,
         "https://database.invalid/rest/v1/rpc/claim_lesson_word_draft",
       ]);
     } finally {

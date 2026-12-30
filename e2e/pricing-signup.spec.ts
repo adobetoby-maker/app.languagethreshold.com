@@ -86,7 +86,7 @@ async function standIns(page: Page, lookups: Lookups = {}) {
       return route.fulfill({ status: 500, json: { code: "XX000", message: "stand-in failure" } });
     return route.fulfill({ json: null });
   });
-  await page.route("**/api/team-entitlement", (route) =>
+  await page.route(/\/api\/team-entitlement(\?|$)/, (route) =>
     lookups.team === "fails"
       ? route.fulfill({ status: 503, json: { error: "stand-in failure" } })
       : route.fulfill({ json: { active: false } }),

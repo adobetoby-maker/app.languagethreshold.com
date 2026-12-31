@@ -16,7 +16,7 @@ async function readPage(db: TeamDb, search: string, page: number): Promise<Page>
   return (result.data ?? {}) as Page;
 }
 
-export async function loadDirectoryUsers(db: TeamDb, search: string) {
+export async function loadDirectoryUsers(db: TeamDb, search: string, includeDetails = true) {
   const first = await readPage(db, search, 0);
   const total = Number(first.total ?? 0);
   if (!Number.isFinite(total) || total < 0)
@@ -32,5 +32,39 @@ export async function loadDirectoryUsers(db: TeamDb, search: string) {
     );
     for (const page of batch) for (const user of page.users ?? []) byId.set(user.id, user);
   }
-  return { users: [...byId.values()], total, truncated: total > DIRECTORY_MAX_PAGES * 50 };
+  const users = [...byId.values()];
+  if (!includeDetails) return { users, total, truncated: total > DIRECTORY_MAX_PAGES * 50 };
+  // The existing directory RPC reports practice within 30 days only. Recover
+  // older activity before classifying accounts as never having practiced.
+  const missing = users.filter((u) => !u.lastPracticeAt);
+  for (const u of missing) u.practiceHistoryKnown = false;
+  for (let start = 0; start < Math.min(missing.length, 250); start += CONCURRENCY) {
+    await Promise.all(missing.slice(start, Math.min(start + CONCURRENCY, 250)).map(async (u) => {
+      const result = await db.from("platform_activity_intervals").select("started_at")
+        .eq("user_id", u.id).order("started_at", { ascending: false }).limit(1).maybeSingle();
+      if (!result.error) {
+        u.lastPracticeAt = result.data?.started_at ?? null;
+        u.practiceHistoryKnown = true;
+      }
+    }));
+    requireCurrentTeamRequest(db);
+  }
+  for (let start = 0; start < users.length; start += 50) {
+    const batch = users.slice(start, start + 50);
+    const ids = batch.map((u) => u.id);
+    const [profiles, memberships] = await Promise.all([
+      db.from("profiles").select("id,language:data->>selectedLanguage").in("id", ids),
+      db.from("team_members").select("user_id,role").in("user_id", ids).eq("status","active"),
+    ]);
+    requireCurrentTeamRequest(db);
+    for (const u of batch) {
+      if (!profiles.error) u.language = String(profiles.data?.find((p) => p.id === u.id)?.language ?? "");
+      if (!memberships.error) {
+        const roles = memberships.data?.filter((m) => m.user_id === u.id).map((m) => m.role) ?? [];
+        const learner = roles.includes("learner"), admin = roles.includes("owner") || roles.includes("admin");
+        u.membership = learner && admin ? "both" : learner ? "learner" : admin ? "admin" : "none";
+      }
+    }
+  }
+  return { users, total, truncated: total > DIRECTORY_MAX_PAGES * 50 };
 }

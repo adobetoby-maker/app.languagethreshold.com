@@ -101,6 +101,9 @@ export type OwnerUser = {
   activeSeconds30d: number;
   activeDays30d: number;
   lastPracticeAt: string | null;
+  practiceHistoryKnown?: boolean;
+  language?: string;
+  membership?: "none" | "learner" | "admin" | "both";
   freeUntil: string | null;
   freeActive: boolean;
 };

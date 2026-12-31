@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useOwnerResource } from "./use-owner-resource";
 import { ownerButton, ownerField, ownerPanel } from "./owner-ui";
-import type { LeadReport } from "@/lib/download-leads";
+import type { LeadReport, AcquisitionReport } from "@/lib/download-leads";
 
 export function OwnerDownloadLeads() {
   const [days, setDays] = useState("30");
@@ -9,6 +9,7 @@ export function OwnerDownloadLeads() {
   const r = useOwnerResource<LeadReport>(
     `/api/owner-download-leads?days=${days}&tests=${tests ? "1" : "0"}`,
   );
+  const acquisition = useOwnerResource<AcquisitionReport>(`/api/owner-download-leads?days=${days}&part=acquisition`);
   const d = r.data;
   if (!r.allowed) return null;
   return (
@@ -22,7 +23,7 @@ export function OwnerDownloadLeads() {
             not prove a file was opened, an email delivered or a subscription confirmed.
           </p>
         </div>
-        <button className={ownerButton} onClick={r.refresh} disabled={r.loading}>
+        <button className={ownerButton} onClick={() => { r.refresh(); acquisition.refresh(); }} disabled={r.loading}>
           {r.loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
@@ -47,6 +48,21 @@ export function OwnerDownloadLeads() {
         >
           Open Leader HQ CRM ↗
         </a>
+      </div>
+      <div className="my-5 rounded-xl border border-border p-4">
+        <h3 className="text-lg font-semibold">Acquisition drivers</h3>
+        <p className="my-2 text-sm text-muted-foreground">Unique non-test download leads, grouped by earliest captured request in this period. A registration is an email match created after that request, not proof of causation or payment. Unknown tags stay unknown.</p>
+        {acquisition.loading && <p role="status">Loading acquisition…</p>}
+        {acquisition.error && <p role="alert">{acquisition.error}</p>}
+        {acquisition.data?.truncated && <p role="status">Partial data: acquisition limits reached.</p>}
+        {acquisition.data?.rows.length === 0 && <p>No recorded leads in this period.</p>}
+        {acquisition.data?.rows.map((row) => (
+          <details key={JSON.stringify([row.site,row.source,row.campaign])} className="border-t border-border py-3">
+            <summary className="cursor-pointer"><strong>{row.source} · {row.campaign}</strong> — {row.site} · {row.leads} leads · {row.registrations} later registrations ({Math.round(row.registrations / row.leads * 100)}%)</summary>
+            <ul className="mt-2 space-y-2 text-sm">{row.contacts.map(c => <li key={c.email}>{c.email} · {c.registeredAt ? "Registered after lead" : "No later registration matched"} · <a className="underline" href="https://toby.leaderhq.io" target="_blank" rel="noreferrer">Find in CRM ↗</a></li>)}</ul>
+          </details>
+        ))}
+        <p className="mt-3 text-sm text-muted-foreground">Use distinct source, medium and campaign tags for Facebook and YouTube links. HeyCatch codes are not assigned to a channel unless their mapping is known.</p>
       </div>
       {r.error && (
         <p role="alert" className="mb-4 rounded-xl border border-destructive p-4 text-foreground">
